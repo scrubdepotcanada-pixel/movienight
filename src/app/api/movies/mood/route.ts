@@ -8,7 +8,7 @@ import db from "@/lib/db";
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
 export async function POST(req: NextRequest) {
-  const { memberId, mood, category = "mood", contentType = "movie", guestMaxRating, minDecade, excludeIds: priorExcludeIds } = await req.json();
+  const { memberId, mood, category = "mood", contentType = "movie", guestMaxRating, minDecade, excludeIds: priorExcludeIds, excludeTitles: priorExcludeTitles } = await req.json();
 
   if (!mood || typeof mood !== "string" || mood.trim().length === 0) {
     return NextResponse.json({ error: "Missing mood" }, { status: 400 });
@@ -20,7 +20,10 @@ export async function POST(req: NextRequest) {
 
   let maxRating: MaxRating | null = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;
   let watchedTitles: string[] = [];
-  let dislikedTitles: string[] = [];
+  // Guests have no DB — the client tracks their own session's dislikes/
+  // already-watched titles and sends them here so this exclusion isn't
+  // empty for every guest request the way it used to be.
+  let dislikedTitles: string[] = Array.isArray(priorExcludeTitles) ? priorExcludeTitles.map(String) : [];
   let excludeIds = new Set<number>(Array.isArray(priorExcludeIds) ? priorExcludeIds.map(Number) : []);
 
   if (memberId) {
@@ -31,7 +34,7 @@ export async function POST(req: NextRequest) {
     ]);
     maxRating = restrictions.maxRating;
     watchedTitles = watchedRows.rows.map((r) => String(r.title));
-    dislikedTitles = dislikedRows.rows.map((r) => String(r.title));
+    dislikedTitles = [...dislikedTitles, ...dislikedRows.rows.map((r) => String(r.title))];
     excludeIds = new Set([
       ...excludeIds,
       ...watchedRows.rows.map((r) => Number(r.tmdb_id)),

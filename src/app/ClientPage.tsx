@@ -203,6 +203,15 @@ export default function ClientPage() {
   const seedTitlesRef = useRef<string[]>([]);
   const shownIdsRef = useRef<Set<number>>(new Set());
   const guestLikedTitlesRef = useRef<string[]>([]);
+  // Guests have no DB — without this, a Nope/Less-like-this/Already-watched
+  // only removed a title from the CURRENT list; nothing stopped it from
+  // reappearing on the next search (or even a "find more" in the same
+  // search), since every exclusion elsewhere in this file is DB-backed and
+  // only applies to signed-in members. Persists for the whole guest
+  // session (not reset by a new search or "Pick Again" — only genuinely
+  // disliked/seen titles belong here, not just previously-shown ones).
+  const guestExcludedIdsRef = useRef<Set<number>>(new Set());
+  const guestExcludedTitlesRef = useRef<string[]>([]);
   const hasRestoredGuestRef = useRef(false);
 
   // Every movie/show object the user has seen this pick session (browse grid,
@@ -303,6 +312,8 @@ export default function ClientPage() {
     seedTitlesRef.current = Array.isArray(snap.seedTitles) ? (snap.seedTitles as string[]) : [];
     shownIdsRef.current = new Set(Array.isArray(snap.shownIds) ? (snap.shownIds as number[]) : []);
     guestLikedTitlesRef.current = Array.isArray(snap.guestLikedTitles) ? (snap.guestLikedTitles as string[]) : [];
+    guestExcludedIdsRef.current = new Set(Array.isArray(snap.guestExcludedIds) ? (snap.guestExcludedIds as number[]) : []);
+    guestExcludedTitlesRef.current = Array.isArray(snap.guestExcludedTitles) ? (snap.guestExcludedTitles as string[]) : [];
     setStep(snap.step as "pick" | "results");
   }, [status]);
 
@@ -351,6 +362,8 @@ export default function ClientPage() {
         seedTitles: seedTitlesRef.current,
         shownIds: Array.from(shownIdsRef.current),
         guestLikedTitles: guestLikedTitlesRef.current,
+        guestExcludedIds: Array.from(guestExcludedIdsRef.current),
+        guestExcludedTitles: guestExcludedTitlesRef.current,
         savedAt: Date.now(),
       }));
     } catch {}
@@ -603,6 +616,8 @@ export default function ClientPage() {
           category: "mood",
           contentType,
           guestMaxRating,
+          excludeIds: selectedMember ? undefined : Array.from(guestExcludedIdsRef.current),
+          excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
       const data = await res.json();
@@ -851,6 +866,8 @@ export default function ClientPage() {
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
           minDecade: null,
           guestMaxRating,
+          excludeIds: selectedMember ? undefined : Array.from(guestExcludedIdsRef.current),
+          excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
       const data = await res.json();
@@ -890,7 +907,8 @@ export default function ClientPage() {
             contentType,
             guestMaxRating,
             minDecade: effectiveDecade,
-            excludeIds: Array.from(shownIdsRef.current),
+            excludeIds: Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
+            excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
           }),
         });
         const data = await res.json();
@@ -920,6 +938,8 @@ export default function ClientPage() {
             genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
             minDecade: effectiveDecade,
             guestMaxRating,
+            excludeIds: Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
+            excludeTitles: guestExcludedTitlesRef.current,
           }),
         });
         const data = await res.json();
@@ -1050,6 +1070,12 @@ export default function ClientPage() {
     } else if (direction === "right") {
       // Guests have no DB — just remember this for seeding future "Load More" fetches
       guestLikedTitlesRef.current = [...guestLikedTitlesRef.current, movie.title].slice(-10);
+    } else {
+      // Guests have no DB — remember this so Nope/Less-like-this/Already-
+      // watched actually stick: excluded from every future fetch for the
+      // rest of the session, not just removed from the current list.
+      guestExcludedIdsRef.current.add(movie.id);
+      guestExcludedTitlesRef.current = [...new Set([...guestExcludedTitlesRef.current, movie.title])].slice(-200);
     }
   }, [selectedMember, activeCategory, fetchMoreRecs, regenerateFromLikes, minDecade, contentType, recBuffer]);
 

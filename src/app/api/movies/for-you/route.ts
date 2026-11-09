@@ -9,7 +9,7 @@ const DEFAULT_RATING = 5; // explicit picks with no star rating supplied are ass
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
 export async function POST(req: NextRequest) {
-  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating } = await req.json();
+  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   const picks: RatedMovie[] = Array.isArray(moviePicks) && moviePicks.length > 0
     ? moviePicks.map((p: { title: string; rating?: number }) => ({
@@ -28,8 +28,11 @@ export async function POST(req: NextRequest) {
 
   let maxRating = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;
   let watchedTitles: string[] = [];
-  let dislikedTitles: string[] = [];
-  let excludeIds = new Set<number>();
+  // Guests have no DB — the client tracks their own session's dislikes/
+  // already-watched titles and sends them here so this exclusion isn't
+  // empty for every guest request the way it used to be.
+  let dislikedTitles: string[] = Array.isArray(clientExcludeTitles) ? clientExcludeTitles.map(String) : [];
+  let excludeIds = new Set<number>(Array.isArray(clientExcludeIds) ? clientExcludeIds.map(Number) : []);
   const allLikedMovies: RatedMovie[] = [...picks];
 
   if (memberId) {
@@ -41,8 +44,9 @@ export async function POST(req: NextRequest) {
     ]);
     maxRating = restrictions.maxRating;
     watchedTitles = watchedRows.rows.map((r) => String(r.title));
-    dislikedTitles = dislikedRows.rows.map((r) => String(r.title));
+    dislikedTitles = [...dislikedTitles, ...dislikedRows.rows.map((r) => String(r.title))];
     excludeIds = new Set([
+      ...excludeIds,
       ...watchedRows.rows.map((r) => Number(r.tmdb_id)),
       ...dislikedRows.rows.map((r) => Number(r.tmdb_id)),
     ]);
