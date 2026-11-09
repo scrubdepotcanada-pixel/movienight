@@ -616,13 +616,16 @@ export default function ClientPage() {
           category: "mood",
           contentType,
           guestMaxRating,
-          excludeIds: selectedMember ? undefined : Array.from(guestExcludedIdsRef.current),
+          // Shown-this-session dedup applies to everyone, signed in or not —
+          // a different mood search 30 seconds later shouldn't resurface
+          // what the last one just showed.
+          excludeIds: Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
       const data = await res.json();
       const all = sortByRating(data.movies || []);
-      shownIdsRef.current = new Set(all.map((m: Movie) => m.id));
+      all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all.slice(0, 10));
       setRecBuffer(all.slice(10));
       setStep(all.length > 0 ? "results" : "pick");
@@ -669,6 +672,8 @@ export default function ClientPage() {
       } else if (guestMaxRating) {
         params.set("guestMaxRating", guestMaxRating);
       }
+      const excludeIds = Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current]));
+      if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
 
       const res = await fetch(`/api/movies/discover?${params}`);
       if (res.status === 403) {
@@ -678,7 +683,7 @@ export default function ClientPage() {
       }
       const data = await res.json();
       const all = sortByRating(data.movies || []);
-      shownIdsRef.current = new Set(all.map((m: Movie) => m.id));
+      all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all.slice(0, 10));
       setRecBuffer(all.slice(10));
       setStep(all.length > 0 ? "results" : "pick");
@@ -866,13 +871,16 @@ export default function ClientPage() {
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
           minDecade: null,
           guestMaxRating,
-          excludeIds: selectedMember ? undefined : Array.from(guestExcludedIdsRef.current),
+          // Shown-this-session dedup applies to everyone, signed in or
+          // not — picking a different 3-5 movies a minute later shouldn't
+          // resurface what the last round just showed.
+          excludeIds: Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
       const data = await res.json();
       const all = sortByRating(data.movies || []);
-      shownIdsRef.current = new Set(all.map((m: Movie) => m.id));
+      all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all.slice(0, 10));
       setRecBuffer(all.slice(10));
       setStep("results");
@@ -1127,7 +1135,9 @@ export default function ClientPage() {
     setEraExhausted(null);
     handleBackToDiscovery();
     seedTitlesRef.current = [];
-    shownIdsRef.current = new Set();
+    // Deliberately NOT clearing shownIdsRef — it accumulates for the whole
+    // session so "Pick Again" (and any other fresh search) doesn't forget
+    // what's already been shown and start repeating it.
     guestLikedTitlesRef.current = [];
     setStep("pick");
     loadGrid(1, false, activeGenre);

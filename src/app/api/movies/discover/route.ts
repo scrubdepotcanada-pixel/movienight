@@ -21,6 +21,10 @@ export async function GET(req: NextRequest) {
   const personId = req.nextUrl.searchParams.get("personId");
   const language = req.nextUrl.searchParams.get("language") || undefined;
   const languageName = req.nextUrl.searchParams.get("languageName") || undefined;
+  const excludeIdsParam = req.nextUrl.searchParams.get("excludeIds");
+  const excludeIds = new Set(
+    excludeIdsParam ? excludeIdsParam.split(",").map(Number).filter((n) => Number.isFinite(n)) : []
+  );
 
   // Platform filter is free for signed-in users; all other filters require premium
   const hasPremiumFilter = decade || minRating || maxRuntime || personId || language;
@@ -58,7 +62,10 @@ export async function GET(req: NextRequest) {
   const enriched = await enrichWithCertifications(movies.slice(0, 20), locale);
   // Defense in depth — TMDB's certification filter can be incomplete, so
   // re-check every result against the cap rather than trusting it alone.
-  const allowed = enriched.filter((m) => isMovieAllowed(m.certification, maxRating)).slice(0, 12);
+  const allowed = enriched
+    .filter((m) => isMovieAllowed(m.certification, maxRating))
+    .filter((m) => !excludeIds.has(m.id))
+    .slice(0, 12);
 
   const reason = providerName
     ? `Available on ${providerName}`
