@@ -1372,15 +1372,15 @@ export default function ClientPage() {
           {/* Who's watching — guests only, inline at the top, mandatory before results */}
           {guestMode && !selectedMember && (
             <div className="mb-4 bg-gray-900/60 border border-gray-800/50 rounded-2xl px-3 py-3">
-              <p className="text-gray-400 text-xs font-medium mb-2 text-center">
-                🔞 Who&apos;s watching? <span className="text-gray-600">(keeps picks age-appropriate)</span>
+              <p className="text-gray-400 text-sm font-medium mb-2 text-center">
+                🔞 Who&apos;s watching? <span className="text-gray-500">(keeps picks age-appropriate)</span>
               </p>
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {GUEST_RATING_TIERS.map((tier) => (
                   <button
                     key={tier.value}
                     onClick={() => handleGuestRatingSelect(tier.value)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
                       guestRatingTouched && guestMaxRating === tier.value
                         ? "bg-purple-600 text-white"
                         : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
@@ -1391,7 +1391,7 @@ export default function ClientPage() {
                 ))}
               </div>
               {!guestRatingTouched && (
-                <p className="text-amber-400/80 text-[11px] text-center mt-2">Tap one to confirm — required before you get results</p>
+                <p className="text-amber-400/80 text-xs text-center mt-2">Tap one to confirm — required before you get results</p>
               )}
             </div>
           )}
@@ -1400,7 +1400,7 @@ export default function ClientPage() {
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
               Find something to watch
             </h2>
-            <p className="text-gray-500 text-sm">
+            <p className="text-gray-400 text-base">
               Pick a few {label} you love, or tell us the mood — either way takes seconds
             </p>
           </div>
@@ -1434,26 +1434,26 @@ export default function ClientPage() {
           {/* Two equal entry points: Pick 5 vs Mood */}
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div className="bg-gradient-to-br from-purple-900/40 to-pink-900/20 border border-purple-700/40 rounded-2xl px-4 py-4 text-center">
-              <p className="text-white font-bold text-sm mb-1">🎬 Pick {count}/5 you love</p>
-              <p className="text-gray-400 text-xs">Browse below &amp; tap to select</p>
+              <p className="text-white font-bold text-base mb-1">🎬 Pick {count}/5 you love</p>
+              <p className="text-gray-300 text-sm">Browse below &amp; tap to select</p>
             </div>
             <button
               onClick={() => setShowMoodPanel(true)}
               className="bg-gray-900/60 hover:bg-gray-800/80 border border-gray-800/50 hover:border-purple-500/50 rounded-2xl px-4 py-4 text-center transition-all"
             >
-              <p className="text-white font-bold text-sm mb-1">✨ Describe a mood</p>
-              <p className="text-gray-400 text-xs">Skip picking — just tell us the vibe</p>
+              <p className="text-white font-bold text-base mb-1">✨ Describe a mood</p>
+              <p className="text-gray-300 text-sm">Skip picking — just tell us the vibe</p>
             </button>
           </div>
 
-          <p className="text-gray-600 text-xs text-center mb-3">
+          <p className="text-gray-400 text-sm text-center mb-3">
             ⭐ Tap the stars on a pick to rate it — higher ratings shape your recommendations more
           </p>
 
           {/* Watchable tonight — one-time streaming service preference */}
           <button
             onClick={() => setShowProvidersPanel(true)}
-            className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-gray-400 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2 mb-4 transition-all"
+            className="w-full flex items-center justify-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2.5 mb-4 transition-all"
           >
             📺{" "}
             {preferredProviders.length > 0
@@ -1466,7 +1466,7 @@ export default function ClientPage() {
             <>
               <button
                 onClick={() => setShowFilterBar((v) => !v)}
-                className="w-full flex items-center justify-center gap-1.5 text-xs font-medium text-gray-400 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2 mb-3 transition-all"
+                className="w-full flex items-center justify-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2.5 mb-3 transition-all"
               >
                 ⚙️ {hasActiveDiscoverFilter ? "Filters applied — tap to edit" : "Filter by platform, language, rating, or runtime"}
               </button>
@@ -1507,7 +1507,7 @@ export default function ClientPage() {
                 setSearchMode(e.target.value.trim().length >= 2 ? "search" : "browse");
               }}
               placeholder={`Search ${label} or people...`}
-              className="w-full bg-gray-800/60 border border-gray-700/50 rounded-full pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50"
+              className="w-full bg-gray-800/60 border border-gray-700/50 rounded-full pl-10 pr-4 py-2.5 text-base text-white placeholder-gray-500 focus:outline-none focus:border-purple-500/50"
             />
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500">🔍</span>
           </div>
@@ -1517,10 +1517,10 @@ export default function ClientPage() {
             <div className="flex gap-2 overflow-x-auto pb-4 mb-2 scrollbar-hide">
               <button
                 onClick={() => handleGenreChange(null)}
-                className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
                   !activeGenre
                     ? "bg-purple-600 text-white"
-                    : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
+                    : "bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700"
                 }`}
               >
                 All
@@ -1529,10 +1529,10 @@ export default function ClientPage() {
                 <button
                   key={g.id}
                   onClick={() => handleGenreChange(activeGenre === String(g.id) ? null : String(g.id))}
-                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                  className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
                     activeGenre === String(g.id)
                       ? "bg-purple-600 text-white"
-                      : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
+                      : "bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700"
                   }`}
                 >
                   {g.label}
@@ -1742,7 +1742,7 @@ export default function ClientPage() {
                   />
                 ))}
               </div>
-              <span className="text-gray-400 text-xs sm:text-sm">
+              <span className="text-gray-300 text-sm sm:text-base">
                 {count < MIN_PICKS
                   ? `${count} of ${MIN_PICKS} picks needed`
                   : count < MAX_PICKS
@@ -1754,7 +1754,7 @@ export default function ClientPage() {
             <button
               onClick={handleGetRecommendations}
               disabled={count < MIN_PICKS}
-              className={`px-6 py-2.5 rounded-full font-semibold text-sm transition-all shrink-0 ${
+              className={`px-6 py-2.5 rounded-full font-semibold text-base transition-all shrink-0 ${
                 count >= MIN_PICKS
                   ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500 shadow-lg shadow-purple-500/25"
                   : "bg-gray-800 text-gray-600 cursor-not-allowed"
