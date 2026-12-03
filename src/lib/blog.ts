@@ -14,7 +14,22 @@ export interface BlogSection {
   type: "paragraph" | "h2" | "h3" | "ul" | "ol";
   text?: string;
   items?: string[];
+  // Optional deep link for a heading (e.g. a movie title) — renders the
+  // heading as a link into the app instead of plain text.
+  href?: string;
+  // Optional, parallel to `items` by index — a link for that specific list
+  // item, or null/omitted to leave it as plain text. Shorter than `items`
+  // is fine; missing entries are treated as no link.
+  itemLinks?: (string | null | undefined)[];
 }
+
+// Deep links into the app's mood search, pre-filled to match each
+// Christmas-era post's category — consumed by ClientPage's pending-mood
+// handoff (?mood=...&type=movie) so every movie mention below is an actual
+// doorway into getting AI picks for that era, not just the closing CTA.
+const GOLDEN_AGE_MOOD_LINK = `/?mood=${encodeURIComponent("classic black-and-white Hollywood Christmas movie from the 1940s or 1950s")}&type=movie`;
+const EIGHTIES_NINETIES_MOOD_LINK = `/?mood=${encodeURIComponent("funny chaotic 80s or 90s Christmas movie")}&type=movie`;
+const MODERN_CHRISTMAS_MOOD_LINK = `/?mood=${encodeURIComponent("modern Christmas movie from the 2000s or later")}&type=movie`;
 
 export const BLOG_POSTS: BlogPost[] = [
   {
@@ -600,6 +615,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "It's a Wonderful Life (1946)",
+        href: GOLDEN_AGE_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -608,6 +624,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Miracle on 34th Street (1947)",
+        href: GOLDEN_AGE_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -616,6 +633,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "White Christmas (1954)",
+        href: GOLDEN_AGE_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -624,6 +642,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Scrooge / A Christmas Carol (1951)",
+        href: GOLDEN_AGE_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -641,6 +660,13 @@ export const BLOG_POSTS: BlogPost[] = [
           "Holiday Affair (1949) — a quieter, underseen Robert Mitchum romance set during the holidays",
           "It Happened on 5th Avenue (1947) — a comedy about strangers who move into a wealthy family's vacant mansion for the holidays",
           "We're No Angels (1955) — Humphrey Bogart leads three escaped convicts who end up helping a family on Christmas Eve",
+        ],
+        itemLinks: [
+          GOLDEN_AGE_MOOD_LINK,
+          GOLDEN_AGE_MOOD_LINK,
+          GOLDEN_AGE_MOOD_LINK,
+          GOLDEN_AGE_MOOD_LINK,
+          GOLDEN_AGE_MOOD_LINK,
         ],
       },
       {
@@ -670,6 +696,11 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "paragraph",
         text: "Classic films are notoriously hard to find through a normal streaming home screen — they rarely get pushed by the algorithm, and search results mix them in with everything else. On Next Movie, the fastest way in is mood search: describe what you want in plain language, something like \"old-fashioned black-and-white holiday classic\" or \"warm 1940s Christmas movie,\" and the AI will surface matches directly, no browsing required. It is free, and it works just as well for finding the next classic as it does for finding tonight's new release.",
+      },
+      {
+        type: "h3",
+        text: "🎄 Get AI picks for classic holiday movies",
+        href: GOLDEN_AGE_MOOD_LINK,
       },
     ],
   },
@@ -703,6 +734,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "A Christmas Story (1983)",
+        href: EIGHTIES_NINETIES_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -711,6 +743,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Home Alone (1990)",
+        href: EIGHTIES_NINETIES_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -719,6 +752,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "National Lampoon's Christmas Vacation (1989)",
+        href: EIGHTIES_NINETIES_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -727,6 +761,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Die Hard (1988)",
+        href: EIGHTIES_NINETIES_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -735,6 +770,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "The Nightmare Before Christmas (1993)",
+        href: EIGHTIES_NINETIES_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -752,6 +788,13 @@ export const BLOG_POSTS: BlogPost[] = [
           "Jingle All the Way (1996) — Arnold Schwarzenegger's frantic hunt for a sold-out toy on Christmas Eve, rated PG",
           "The Ref (1994) — a burglar takes a bickering couple hostage on Christmas Eve, rated R, sharp and very funny for adults",
           "Edward Scissorhands (1990) — framed as a grandmother's Christmas Eve bedtime story, rated PG-13",
+        ],
+        itemLinks: [
+          EIGHTIES_NINETIES_MOOD_LINK,
+          EIGHTIES_NINETIES_MOOD_LINK,
+          EIGHTIES_NINETIES_MOOD_LINK,
+          EIGHTIES_NINETIES_MOOD_LINK,
+          EIGHTIES_NINETIES_MOOD_LINK,
         ],
       },
       {
@@ -781,6 +824,11 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "paragraph",
         text: "The tricky part with this era is matching the movie to who is actually in the room — Home Alone and A Christmas Story work for everyone, while Die Hard and The Ref are strictly after-the-kids-are-in-bed viewing. On Next Movie, set each family member's age-rating cap once and the AI only ever surfaces the titles that fit who is actually watching, so you are not re-litigating what is appropriate every single night. Mood search works here too — try \"chaotic '90s Christmas comedy\" and see what comes back.",
+      },
+      {
+        type: "h3",
+        text: "🎄 Get AI picks for '80s and '90s Christmas movies",
+        href: EIGHTIES_NINETIES_MOOD_LINK,
       },
     ],
   },
@@ -814,6 +862,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Elf (2003)",
+        href: MODERN_CHRISTMAS_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -822,6 +871,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Klaus (2019)",
+        href: MODERN_CHRISTMAS_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -830,6 +880,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Violent Night (2022)",
+        href: MODERN_CHRISTMAS_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -838,6 +889,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "The Holiday (2006)",
+        href: MODERN_CHRISTMAS_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -846,6 +898,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "h3",
         text: "Spirited (2022)",
+        href: MODERN_CHRISTMAS_MOOD_LINK,
       },
       {
         type: "paragraph",
@@ -863,6 +916,13 @@ export const BLOG_POSTS: BlogPost[] = [
           "Krampus (2015) — a horror-comedy about the anti-Santa folklore figure, rated PG-13",
           "Noelle (2019) — Disney+'s gentle comedy about Santa's daughter taking over the family business, rated PG",
           "Red One (2024) — a big action-comedy built around rescuing a kidnapped Santa, rated PG-13",
+        ],
+        itemLinks: [
+          MODERN_CHRISTMAS_MOOD_LINK,
+          MODERN_CHRISTMAS_MOOD_LINK,
+          MODERN_CHRISTMAS_MOOD_LINK,
+          MODERN_CHRISTMAS_MOOD_LINK,
+          MODERN_CHRISTMAS_MOOD_LINK,
         ],
       },
       {
@@ -892,6 +952,11 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         type: "paragraph",
         text: "Next Movie's decade filter can narrow results to 2000s-and-newer titles directly, so you are not wading through decades of catalog to find this year's releases. Pair that with mood search — try \"new Christmas movie with an edge\" or \"cozy modern holiday romance\" — and the AI will surface fresh picks all season, not just the handful of titles every \"best of\" list keeps repeating.",
+      },
+      {
+        type: "h3",
+        text: "🎄 Get AI picks for modern Christmas movies",
+        href: MODERN_CHRISTMAS_MOOD_LINK,
       },
     ],
   },

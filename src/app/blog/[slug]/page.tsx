@@ -36,6 +36,33 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+// List items follow a "Title (Year) — description" convention. When a link
+// is provided for that item, only the title portion (before the dash)
+// becomes a link, so it reads naturally instead of turning the whole
+// sentence blue.
+function ListItemContent({ item, href }: { item: string; href?: string | null }) {
+  if (!href) return <>{item}</>;
+  const separator = " — "; // " — "
+  const dashIndex = item.indexOf(separator);
+  if (dashIndex === -1) {
+    return (
+      <Link href={href} className="text-purple-400 hover:text-purple-300 transition-colors">
+        {item}
+      </Link>
+    );
+  }
+  const title = item.slice(0, dashIndex);
+  const rest = item.slice(dashIndex);
+  return (
+    <>
+      <Link href={href} className="text-purple-400 hover:text-purple-300 font-medium transition-colors">
+        {title}
+      </Link>
+      {rest}
+    </>
+  );
+}
+
 function RenderSection({ section }: { section: BlogSection }) {
   switch (section.type) {
     case "h2":
@@ -45,7 +72,13 @@ function RenderSection({ section }: { section: BlogSection }) {
         </h2>
       );
     case "h3":
-      return (
+      return section.href ? (
+        <h3 className="text-lg font-bold mt-6 mb-2">
+          <Link href={section.href} className="text-purple-400 hover:text-purple-300 transition-colors">
+            {section.text} <span aria-hidden="true">→</span>
+          </Link>
+        </h3>
+      ) : (
         <h3 className="text-lg font-bold text-white mt-6 mb-2">
           {section.text}
         </h3>
@@ -59,7 +92,7 @@ function RenderSection({ section }: { section: BlogSection }) {
         <ul className="list-disc list-inside space-y-2 mb-4 text-gray-300">
           {section.items?.map((item, i) => (
             <li key={i} className="leading-relaxed">
-              {item}
+              <ListItemContent item={item} href={section.itemLinks?.[i]} />
             </li>
           ))}
         </ul>
@@ -69,7 +102,7 @@ function RenderSection({ section }: { section: BlogSection }) {
         <ol className="list-decimal list-inside space-y-2 mb-4 text-gray-300">
           {section.items?.map((item, i) => (
             <li key={i} className="leading-relaxed">
-              {item}
+              <ListItemContent item={item} href={section.itemLinks?.[i]} />
             </li>
           ))}
         </ol>

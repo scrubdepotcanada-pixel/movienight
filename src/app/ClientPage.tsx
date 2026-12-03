@@ -150,6 +150,21 @@ function consumePendingGenre(): { genreId: string; type: "movie" | "show" } | nu
   }
 }
 
+const PENDING_MOOD_KEY = "nextmovie_pending_mood";
+
+function consumePendingMood(): { mood: string; type: "movie" | "show" } | null {
+  try {
+    const raw = sessionStorage.getItem(PENDING_MOOD_KEY);
+    if (!raw) return null;
+    sessionStorage.removeItem(PENDING_MOOD_KEY);
+    const parsed = JSON.parse(raw);
+    if (!parsed?.mood || typeof parsed.mood !== "string") return null;
+    return { mood: parsed.mood, type: parsed.type === "show" ? "show" : "movie" };
+  } catch {
+    return null;
+  }
+}
+
 export default function ClientPage() {
   const { data: session, status } = useSession();
 
@@ -384,17 +399,23 @@ export default function ClientPage() {
   }, [status, guestMode]);
 
   // Capture a ?genre=<id>[&type=show] link (from /genres' "Browse X" cards)
-  // into sessionStorage so it survives both the guest flow and a full
-  // page navigation through Google sign-in, then clean the URL.
+  // or a ?mood=<text>[&type=show] link (from a blog post's "get picks like
+  // these" links) into sessionStorage so either survives both the guest
+  // flow and a full page navigation through Google sign-in, then clean
+  // the URL.
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
       const genre = params.get("genre");
+      const mood = params.get("mood");
+      const type = params.get("type") === "show" ? "show" : "movie";
       if (genre && /^\d+$/.test(genre)) {
-        sessionStorage.setItem(PENDING_GENRE_KEY, JSON.stringify({
-          genreId: genre,
-          type: params.get("type") === "show" ? "show" : "movie",
-        }));
+        sessionStorage.setItem(PENDING_GENRE_KEY, JSON.stringify({ genreId: genre, type }));
+      }
+      if (mood) {
+        sessionStorage.setItem(PENDING_MOOD_KEY, JSON.stringify({ mood, type }));
+      }
+      if (genre || mood) {
         window.history.replaceState({}, "", window.location.pathname);
       }
     } catch {}
@@ -708,6 +729,15 @@ export default function ClientPage() {
       } catch {}
     }
 
+    // A mood link (e.g. from a blog post) pre-fills and opens the mood
+    // panel — it doesn't take over the step on its own, so it composes
+    // with whichever branch below actually decides the step.
+    const pendingMood = consumePendingMood();
+    if (pendingMood) {
+      setMoodText(pendingMood.mood);
+      setShowMoodPanel(true);
+    }
+
     // A genre link (e.g. from /genres) takes priority over "Welcome back" —
     // clicking "Browse Action" is an explicit intent to go straight to it.
     const pending = consumePendingGenre();
@@ -716,6 +746,13 @@ export default function ClientPage() {
       setActiveGenre(pending.genreId);
       setStep("pick");
       loadGrid(1, false, pending.genreId, pending.type);
+      return;
+    }
+
+    if (pendingMood) {
+      setContentType(pendingMood.type);
+      setStep("pick");
+      loadGrid(1, false, null, pendingMood.type);
       return;
     }
 
@@ -788,14 +825,23 @@ export default function ClientPage() {
     setSelectedRatings({});
     setRecommendations([]);
     const pending = consumePendingGenre();
+    const pendingMood = consumePendingMood();
     if (pending) {
       setContentType(pending.type);
       setActiveGenre(pending.genreId);
       setStep("pick");
       loadGrid(1, false, pending.genreId, pending.type, guestMaxRating);
+    } else if (pendingMood) {
+      setContentType(pendingMood.type);
+      setStep("pick");
+      loadGrid(1, false, null, pendingMood.type, guestMaxRating);
     } else {
       setStep("pick");
       loadGrid(1, false, null, undefined, guestMaxRating);
+    }
+    if (pendingMood) {
+      setMoodText(pendingMood.mood);
+      setShowMoodPanel(true);
     }
   };
 
