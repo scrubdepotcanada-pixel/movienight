@@ -570,6 +570,331 @@ export const BLOG_POSTS: BlogPost[] = [
       },
     ],
   },
+  {
+    slug: "best-classic-christmas-movies-golden-age",
+    title: "The Best Classic Christmas Movies from Hollywood's Golden Age",
+    description:
+      "Before Die Hard, before Elf, there was It's a Wonderful Life. Here are the black-and-white and early-Technicolor Christmas classics still worth watching every December.",
+    date: "2026-12-01",
+    readTime: "6 min read",
+    image: "/popcorn--confused.png",
+    imageAlt: "Popcorn mascot admiring an old-fashioned film reel",
+    category: "Holiday Movies",
+    content: [
+      {
+        type: "paragraph",
+        text: "If you only watch one era of Christmas movies this year, make it this one. Between the mid-1940s and early 1960s, Hollywood produced the films that invented almost every Christmas-movie trope still in use today — the cynic who learns to believe again, the department-store Santa who might be the real thing, the family reunited at the last possible minute. Start with It's a Wonderful Life, Miracle on 34th Street, and White Christmas, then work backward from there.",
+      },
+      {
+        type: "h2",
+        text: "Why These Movies Still Hold Up",
+      },
+      {
+        type: "paragraph",
+        text: "Golden Age Christmas movies were not made as disposable seasonal content — they were A-list productions with A-list stars, built to run in theaters alongside every other prestige release of the year. That is part of why they still work: the writing is sharp, the performances are controlled, and the sentimentality is earned rather than manufactured. They are also almost universally family-safe, which makes them an easy, low-stress watch with grandparents, young kids, and skeptical teenagers all in the same room.",
+      },
+      {
+        type: "h2",
+        text: "The Essential Golden Age Christmas Movies",
+      },
+      {
+        type: "h3",
+        text: "It's a Wonderful Life (1946)",
+      },
+      {
+        type: "paragraph",
+        text: "Frank Capra's story of George Bailey, a man who gets to see what his town would look like if he had never been born, is the single most influential Christmas movie ever made. It is also darker than its reputation suggests — George spends most of the film in genuine despair before the famous ending arrives. Suitable for the whole family, and essential viewing at least once.",
+      },
+      {
+        type: "h3",
+        text: "Miracle on 34th Street (1947)",
+      },
+      {
+        type: "paragraph",
+        text: "A department-store Santa claims to be the real Kris Kringle, and it ends up in court. Funny, warm, and surprisingly sharp about commercialism and cynicism — themes that have not aged a day. Edmund Gwenn's performance as Kris Kringle won him an Oscar, and it is easy to see why.",
+      },
+      {
+        type: "h3",
+        text: "White Christmas (1954)",
+      },
+      {
+        type: "paragraph",
+        text: "Bing Crosby and Danny Kaye play two performers who help save a struggling Vermont inn by putting on a show. It is less a plot-driven movie than an excuse to showcase Irving Berlin songs and Technicolor production numbers, and that is exactly the point. Pure, old-fashioned comfort viewing.",
+      },
+      {
+        type: "h3",
+        text: "Scrooge / A Christmas Carol (1951)",
+      },
+      {
+        type: "paragraph",
+        text: "There have been dozens of adaptations of Dickens' A Christmas Carol, but Alastair Sim's performance as Ebenezer Scrooge is still considered the definitive one by most film historians. Genuinely moving by the end, and a good test case for whether your family prefers the classic version over a newer remake.",
+      },
+      {
+        type: "h2",
+        text: "Deeper Cuts Worth Seeking Out",
+      },
+      {
+        type: "ul",
+        items: [
+          "The Shop Around the Corner (1940) — Jimmy Stewart again, in the Ernst Lubitsch romance that later inspired You've Got Mail",
+          "The Bishop's Wife (1947) — Cary Grant plays an angel sent to help a struggling clergyman and his family",
+          "Holiday Affair (1949) — a quieter, underseen Robert Mitchum romance set during the holidays",
+          "It Happened on 5th Avenue (1947) — a comedy about strangers who move into a wealthy family's vacant mansion for the holidays",
+          "We're No Angels (1955) — Humphrey Bogart leads three escaped convicts who end up helping a family on Christmas Eve",
+        ],
+      },
+      {
+        type: "h2",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        text: "Is It's a Wonderful Life appropriate for young kids?",
+      },
+      {
+        type: "paragraph",
+        text: "Mostly yes, though some of the middle section — George's breakdown and the alternate-reality sequence — can feel intense for very young children. It plays best with kids around 8 and up, or younger kids watching alongside a parent who can talk through the sadder stretch.",
+      },
+      {
+        type: "h3",
+        text: "Why do so many classic Christmas movies get remade?",
+      },
+      {
+        type: "paragraph",
+        text: "Because the underlying stories are simple and durable — a cynic learns to believe, a family finds its way back together, a stranger turns out to be kinder than expected. Miracle on 34th Street alone has been remade at least three times. The originals usually still hold up best, but the remakes are a reasonable entry point if black-and-white is a hard sell in your house.",
+      },
+      {
+        type: "h2",
+        text: "Finding More Like These",
+      },
+      {
+        type: "paragraph",
+        text: "Classic films are notoriously hard to find through a normal streaming home screen — they rarely get pushed by the algorithm, and search results mix them in with everything else. On Next Movie, the fastest way in is mood search: describe what you want in plain language, something like \"old-fashioned black-and-white holiday classic\" or \"warm 1940s Christmas movie,\" and the AI will surface matches directly, no browsing required. It is free, and it works just as well for finding the next classic as it does for finding tonight's new release.",
+      },
+    ],
+  },
+  {
+    slug: "best-80s-90s-christmas-movies",
+    title: "The Best '80s and '90s Christmas Movies, Ranked by Rewatchability",
+    description:
+      "A Christmas Story, Home Alone, Die Hard, and the eternal debate over which one even counts. Here are the Christmas movies that defined two decades.",
+    date: "2026-12-02",
+    readTime: "6 min read",
+    image: "/popcorn--sad-film.png",
+    imageAlt: "Popcorn mascot reacting to a chaotic Christmas movie scene",
+    category: "Holiday Movies",
+    content: [
+      {
+        type: "paragraph",
+        text: "If the Golden Age invented the Christmas movie, the '80s and '90s made it chaotic, loud, and endlessly rewatchable. This is the era of booby traps, bumbling burglars, department-store terrorists, and — depending who you ask — one all-time action classic that just happens to take place on Christmas Eve. If you want a Christmas movie marathon with real variety, this is the decade range to raid.",
+      },
+      {
+        type: "h2",
+        text: "Why This Era Owns Christmas TV Marathons",
+      },
+      {
+        type: "paragraph",
+        text: "'80s and '90s Christmas movies lean hard into comedy and chaos rather than quiet sentiment, which makes them some of the most repeatable holiday viewing ever made. They are also the movies most people in their 30s, 40s, and 50s grew up with, which is exactly why cable networks run the same dozen titles on a loop every December. Once you know the list, you can skip the commercials and go straight to the ones worth your time.",
+      },
+      {
+        type: "h2",
+        text: "The Defining Movies of the Era",
+      },
+      {
+        type: "h3",
+        text: "A Christmas Story (1983)",
+      },
+      {
+        type: "paragraph",
+        text: "Ralphie wants a Red Ryder BB gun, everyone keeps telling him he'll shoot his eye out, and somehow a movie with barely any plot becomes one of the most quoted comedies of all time. Rated PG. Genuinely funny for every age, and the basis for the 24-hour TV marathon that still runs every Christmas Eve and Day.",
+      },
+      {
+        type: "h3",
+        text: "Home Alone (1990)",
+      },
+      {
+        type: "paragraph",
+        text: "An 8-year-old is accidentally left behind when his family flies to Paris for Christmas, and has to defend the house from two incompetent burglars using an arsenal of household booby traps. Rated PG. Still the gold standard for family Christmas comedy, and Home Alone 2: Lost in New York (1992) is a worthy, if slightly bigger, sequel.",
+      },
+      {
+        type: "h3",
+        text: "National Lampoon's Christmas Vacation (1989)",
+      },
+      {
+        type: "paragraph",
+        text: "Clark Griswold just wants a perfect family Christmas. He does not get one. Rated PG-13 for some language and innuendo that goes over younger kids' heads — this one plays best for tweens and up, and for any adult who has ever hosted a holiday gathering that went sideways.",
+      },
+      {
+        type: "h3",
+        text: "Die Hard (1988)",
+      },
+      {
+        type: "paragraph",
+        text: "Yes, it's a Christmas movie. An NYPD cop fights terrorists in a Los Angeles office tower during his estranged wife's office Christmas party, complete with a Christmas-party setting, a Santa hat sight gag, and \"Let It Snow\" needle-dropped over the credits. Rated R for violence and language — this is a Christmas movie for the adults in the house after the kids are in bed, not a family watch.",
+      },
+      {
+        type: "h3",
+        text: "The Nightmare Before Christmas (1993)",
+      },
+      {
+        type: "paragraph",
+        text: "Tim Burton produced and Henry Selick directed this stop-motion musical about Jack Skellington, the king of Halloween Town, who stumbles into Christmas Town and decides to take over the holiday. Rated PG. Visually unlike anything else on this list, and a genuine Halloween-meets-Christmas crossover that works in either season.",
+      },
+      {
+        type: "h2",
+        text: "More Worth Your Time",
+      },
+      {
+        type: "ul",
+        items: [
+          "Scrooged (1988) — Bill Murray as a cynical TV executive getting the Christmas Carol treatment, rated PG-13",
+          "Gremlins (1984) — a Christmas Eve gift goes horribly wrong; rated PG but much darker than that rating suggests, better suited to older kids and up",
+          "Jingle All the Way (1996) — Arnold Schwarzenegger's frantic hunt for a sold-out toy on Christmas Eve, rated PG",
+          "The Ref (1994) — a burglar takes a bickering couple hostage on Christmas Eve, rated R, sharp and very funny for adults",
+          "Edward Scissorhands (1990) — framed as a grandmother's Christmas Eve bedtime story, rated PG-13",
+        ],
+      },
+      {
+        type: "h2",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        text: "Is Die Hard actually a Christmas movie?",
+      },
+      {
+        type: "paragraph",
+        text: "It is set entirely on Christmas Eve, built around an office Christmas party, and ends with Christmas music playing over the credits — by any reasonable definition, yes. Whether it belongs on a family-friendly Christmas list is a separate question, and the honest answer there is no; save it for after the kids are asleep.",
+      },
+      {
+        type: "h3",
+        text: "What age is Home Alone appropriate for?",
+      },
+      {
+        type: "paragraph",
+        text: "Home Alone is rated PG and generally fine for most kids around 6 and up, though the cartoonish violence toward the burglars can be a lot for more sensitive younger viewers. It is one of the most reliable picks on this entire list for a true all-ages family watch.",
+      },
+      {
+        type: "h2",
+        text: "Building Your Own Marathon",
+      },
+      {
+        type: "paragraph",
+        text: "The tricky part with this era is matching the movie to who is actually in the room — Home Alone and A Christmas Story work for everyone, while Die Hard and The Ref are strictly after-the-kids-are-in-bed viewing. On Next Movie, set each family member's age-rating cap once and the AI only ever surfaces the titles that fit who is actually watching, so you are not re-litigating what is appropriate every single night. Mood search works here too — try \"chaotic '90s Christmas comedy\" and see what comes back.",
+      },
+    ],
+  },
+  {
+    slug: "best-modern-christmas-movies",
+    title: "The Best Modern Christmas Movies Worth Adding to Your Watchlist",
+    description:
+      "From Elf to Violent Night, here are the 2000s-and-later Christmas movies that actually hold up next to the classics — plus how to find this year's new releases.",
+    date: "2026-12-03",
+    readTime: "6 min read",
+    image: "/popcorn-ticket.png",
+    imageAlt: "Popcorn mascot holding a ticket to a new holiday release",
+    category: "Holiday Movies",
+    content: [
+      {
+        type: "paragraph",
+        text: "Christmas movies did not stop being made after the '90s — they just got harder to find, buried under a flood of lower-budget streaming originals released every November. A handful of modern Christmas movies are genuinely good enough to rewatch every year, from Elf's enduring charm to Violent Night's R-rated swing at the genre. Here is what actually earned its spot, and how to keep finding this year's new ones.",
+      },
+      {
+        type: "h2",
+        text: "Why Modern Christmas Movies Are Harder to Find",
+      },
+      {
+        type: "paragraph",
+        text: "Streaming platforms release an enormous number of original Christmas movies every year because the genre is cheap to make and reliably watched — but that volume makes it genuinely difficult to tell the ones worth your time from the interchangeable background noise. The good ones tend to either reinvent a familiar formula (Elf, Klaus) or deliberately subvert it (Violent Night), rather than just repeating the same small-town-romance plot for the hundredth time.",
+      },
+      {
+        type: "h2",
+        text: "The Modern Christmas Movies Worth Your Time",
+      },
+      {
+        type: "h3",
+        text: "Elf (2003)",
+      },
+      {
+        type: "paragraph",
+        text: "A human raised as one of Santa's elves travels to New York to find his birth father. Will Ferrell's performance is the whole movie, and it works completely — sweet, genuinely funny, and rated PG, making it one of the few modern entries that plays as well for young kids as it does for adults.",
+      },
+      {
+        type: "h3",
+        text: "Klaus (2019)",
+      },
+      {
+        type: "paragraph",
+        text: "A Netflix original that quietly became one of the best-reviewed animated films of its year — a clever, hand-drawn-style origin story for Santa Claus with real emotional weight. Rated PG. A genuine modern classic that deserves to be mentioned alongside the big studio names.",
+      },
+      {
+        type: "h3",
+        text: "Violent Night (2022)",
+      },
+      {
+        type: "paragraph",
+        text: "Santa Claus, played by David Harbour, gets drawn into a home-invasion siege and turns out to be a lot more dangerous than anyone expected. Rated R for violence — this is the Die Hard of its generation, made for adults who want their Christmas movie with an edge.",
+      },
+      {
+        type: "h3",
+        text: "The Holiday (2006)",
+      },
+      {
+        type: "paragraph",
+        text: "Two women, one in Los Angeles and one in the English countryside, swap houses over Christmas and unexpectedly find new relationships. Rated PG-13. The modern go-to for a cozy, low-stakes Christmas romance, and a reliable pick for a grown-up movie night.",
+      },
+      {
+        type: "h3",
+        text: "Spirited (2022)",
+      },
+      {
+        type: "paragraph",
+        text: "A big-budget musical take on A Christmas Carol starring Will Ferrell and Ryan Reynolds, released on Apple TV+. Rated PG-13. Not for everyone, but the musical numbers are genuinely well-produced and it is one of the more ambitious modern Christmas Carol riffs.",
+      },
+      {
+        type: "h2",
+        text: "More Recent Picks Worth Checking Out",
+      },
+      {
+        type: "ul",
+        items: [
+          "Arthur Christmas (2011) — Aardman's inventive take on Santa's logistics operation, rated PG and great for families",
+          "The Man Who Invented Christmas (2017) — a biopic imagining how Dickens wrote A Christmas Carol, rated PG",
+          "Krampus (2015) — a horror-comedy about the anti-Santa folklore figure, rated PG-13",
+          "Noelle (2019) — Disney+'s gentle comedy about Santa's daughter taking over the family business, rated PG",
+          "Red One (2024) — a big action-comedy built around rescuing a kidnapped Santa, rated PG-13",
+        ],
+      },
+      {
+        type: "h2",
+        text: "Frequently Asked Questions",
+      },
+      {
+        type: "h3",
+        text: "What is the best new Christmas movie to watch this year?",
+      },
+      {
+        type: "paragraph",
+        text: "That changes every single December, which is exactly the problem with a static list like this one — by the time a new release is a few months old, there are already several more competing for attention. The most reliable way to find the ones actually worth your time is an AI picker that updates with what's actually popular and well-rated right now, rather than a list someone wrote once and never touched again.",
+      },
+      {
+        type: "h3",
+        text: "Are modern Christmas movies as good as the classics?",
+      },
+      {
+        type: "paragraph",
+        text: "A small number are — Elf and Klaus are both genuinely rewatchable in a way that rivals the classics. But the sheer volume of modern Christmas content means the average quality is lower, even if the best individual titles can go toe-to-toe with anything from the '40s or the '90s.",
+      },
+      {
+        type: "h2",
+        text: "Keep Finding New Ones All Season",
+      },
+      {
+        type: "paragraph",
+        text: "Next Movie's decade filter can narrow results to 2000s-and-newer titles directly, so you are not wading through decades of catalog to find this year's releases. Pair that with mood search — try \"new Christmas movie with an edge\" or \"cozy modern holiday romance\" — and the AI will surface fresh picks all season, not just the handful of titles every \"best of\" list keeps repeating.",
+      },
+    ],
+  },
 ];
 
 export function getPostBySlug(slug: string): BlogPost | undefined {
