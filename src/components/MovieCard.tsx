@@ -52,9 +52,10 @@ const PROVIDER_SEARCH_NAMES: Record<number, string> = {
 const AMAZON_TAG = process.env.NEXT_PUBLIC_AMAZON_TAG || "nextmovie-20";
 const APPLE_TOKEN = process.env.NEXT_PUBLIC_APPLE_TOKEN || "";
 
-function getProviderUrl(providerId: number, title: string): string {
+function getProviderUrl(providerId: number, title: string, country: string): string {
   if (providerId === 9 || providerId === 10) {
-    return `https://www.amazon.ca/s?k=${encodeURIComponent(title)}&i=instant-video&tag=${AMAZON_TAG}`;
+    const domain = country === "CA" ? "amazon.ca" : "amazon.com";
+    return `https://www.${domain}/s?k=${encodeURIComponent(title)}&i=instant-video&tag=${AMAZON_TAG}`;
   }
   if (providerId === 350) {
     const base = `https://tv.apple.com/search?term=${encodeURIComponent(title)}`;
@@ -93,6 +94,7 @@ export default function MovieCard({
   const [providers, setProviders] = useState<WatchProvider[]>([]);
   const [loadingProviders, setLoadingProviders] = useState(false);
   const [credits, setCredits] = useState<{ director?: string; directorId?: number; cast: { id: number; name: string }[] } | null>(null);
+  const [country, setCountry] = useState("US");
 
   const posterSrc = movie.poster_path
     ? `https://image.tmdb.org/t/p/w342${movie.poster_path}`
@@ -105,6 +107,13 @@ export default function MovieCard({
     setShowProviders(false);
     setProviders([]);
   }, [movie.id]);
+
+  useEffect(() => {
+    fetch("/api/geo")
+      .then((r) => r.json())
+      .then((d) => { if (d.country) setCountry(d.country); })
+      .catch(() => {});
+  }, []);
 
   const handlePosterClick = () => {
     if (!showActions) {
@@ -305,7 +314,7 @@ export default function MovieCard({
                   {providers.map((p) => (
                     <a
                       key={p.provider_id}
-                      href={getProviderUrl(p.provider_id, movie.title)}
+                      href={getProviderUrl(p.provider_id, movie.title, country)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-gray-800/80 hover:bg-gray-700 transition-colors"

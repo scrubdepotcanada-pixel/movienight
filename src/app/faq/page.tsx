@@ -37,6 +37,11 @@ const FAQS = [
       "JustWatch and IMDb are great for browsing catalogs, but they do not learn your taste. Next Movie uses AI to study what you like and dislike. It gets smarter every time you rate a movie. It also filters by age rating, which makes it ideal for families.",
   },
   {
+    question: "Does Next Movie work for families in the United States?",
+    answer:
+      "Yes. Next Movie is built for US families and shows streaming availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime Video. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
+  },
+  {
     question: "Can I use Next Movie to find family-friendly movies in Canada?",
     answer:
       "Absolutely. Next Movie works in any country, including Canada. You can set each family member's age rating to G, PG, PG-13, or R. The AI only suggests movies that fit each person's rating. Streaming links show Canadian availability too.",
@@ -54,7 +59,7 @@ const FAQS = [
   {
     question: "What streaming services does Next Movie work with?",
     answer:
-      "Next Movie shows where each movie is available across Netflix, Disney+, Amazon Prime Video, Apple TV+, Crave, Hulu, and many more. Availability is shown by country, so you always know if you can watch it on a service you already pay for.",
+      "Next Movie shows where each movie is available across Netflix, Disney+, Amazon Prime Video, Apple TV+, Hulu, Max, Peacock, Crave, and many more. Availability is shown by country, so you always know if you can watch it on a service you already pay for.",
   },
   {
     question: "Is there a Next Movie app I can download?",

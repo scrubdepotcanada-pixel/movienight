@@ -164,7 +164,7 @@ export default function RootLayout({
                 "Language filter (Premium)",
                 "Rating and runtime filters (Premium)",
                 "Unlimited family members (Premium)",
-                "Works in Canada, USA, UK, Australia, and 50+ countries",
+                "Works in the USA, Canada, UK, Australia, and 50+ countries",
                 "No app download required — works in any browser",
               ],
               audience: {
@@ -174,7 +174,7 @@ export default function RootLayout({
               },
               screenshot: "https://nextmovie.app/api/og",
               softwareVersion: "1.0",
-              keywords: "movie recommendation app, family movie picker, AI movie suggestions, what to watch tonight, movies for kids, age appropriate movies, movie finder Canada, JustWatch alternative, Letterboxd for families, best movie app",
+              keywords: "movie recommendation app, family movie picker, AI movie suggestions, what to watch tonight, movies for kids, age appropriate movies, movie finder USA, movie finder Canada, JustWatch alternative, Letterboxd for families, best movie app",
             }),
           }}
         />
@@ -222,7 +222,15 @@ export default function RootLayout({
                   name: "What streaming services does Next Movie support?",
                   acceptedAnswer: {
                     "@type": "Answer",
-                    text: "Next Movie shows where each movie is available to stream, rent, or buy across Netflix, Disney+, Amazon Prime Video, Apple TV+, Crave, Hulu, and many more services. Availability is shown by country.",
+                    text: "Next Movie shows where each movie is available to stream, rent, or buy across Netflix, Disney+, Amazon Prime Video, Apple TV+, Hulu, Max, Peacock, Crave, and many more services. Availability is shown by country.",
+                  },
+                },
+                {
+                  "@type": "Question",
+                  name: "Does Next Movie work in the United States?",
+                  acceptedAnswer: {
+                    "@type": "Answer",
+                    text: "Yes. Next Movie is built for US families and shows streaming availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime Video. It detects your location automatically and only suggests age-appropriate movies based on each family member's rating limit.",
                   },
                 },
               ],

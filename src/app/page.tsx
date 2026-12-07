@@ -28,7 +28,7 @@ export default function Home() {
         <p>
           Next Movie does it all. Each family member gets their own profile.
           The AI picks films based on your taste, your mood, and your kids&apos; ages.
-          Then it shows where to watch — Netflix, Disney+, Prime, Crave, and more.
+          Then it shows where to watch — Netflix, Disney+, Prime, Hulu, Max, and more.
         </p>
 
         <h2>How Next Movie Works</h2>
@@ -51,8 +51,8 @@ export default function Home() {
           <li>Filter by actor or director name (Premium)</li>
           <li>Language filter — Korean, French, Hindi, Spanish, and more (Premium)</li>
           <li>Rating and runtime filters (Premium)</li>
-          <li>Stream links — see where to watch on Netflix, Disney+, Prime, Apple TV+, Crave</li>
-          <li>Works in Canada, USA, UK, Australia, and 50+ countries</li>
+          <li>Stream links — see where to watch on Netflix, Disney+, Prime, Apple TV+, Hulu, Max, Peacock</li>
+          <li>Works in the USA, Canada, UK, Australia, and 50+ countries</li>
           <li>No app to download — works on any phone, tablet, or laptop</li>
           <li>Free to use — premium adds actor/director search, language and rating/runtime filters, and unlimited family members</li>
         </ul>
@@ -62,6 +62,16 @@ export default function Home() {
           These are built and on the way, but not included in Next Movie or
           Premium yet: a personal watchlist, taste stats, and Family Swipe
           mode (everyone swipes, we find the title you all agree on).
+        </p>
+
+        <h2>Best Movie Recommendation App for Families in the United States</h2>
+        <p>
+          Next Movie is built for US families looking for what to watch tonight.
+          It shows streaming availability for Netflix, Disney+, Hulu, Max, Peacock,
+          and Amazon Prime Video, so you know right away if a pick is already on a
+          service you pay for. Set an age rating cap for each family member — G, PG,
+          PG-13, or R — and the AI only suggests movies that fit. It works on any
+          phone, tablet, or laptop in the US, no app download required.
         </p>
 
         <h2>Best Movie Recommendation App for Families in Canada</h2>
@@ -132,6 +142,12 @@ export default function Home() {
           Next Movie works in your browser at nextmovie.app. No download needed.
           It works on iPhone, Android, iPad, and any laptop or desktop.
           Just open the site and tap Start Movie Night.
+        </p>
+        <h3>Does Next Movie work in the United States?</h3>
+        <p>
+          Yes. Next Movie is built with US families in mind. It shows streaming
+          availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime
+          Video, and it detects your location automatically to show local providers.
         </p>
         <h3>Does Next Movie work in Canada?</h3>
         <p>
