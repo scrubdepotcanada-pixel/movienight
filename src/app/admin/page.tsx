@@ -120,6 +120,12 @@ export default function AdminPage() {
   const [facebookAds, setFacebookAds] = useState<FacebookAds | null>(null);
   const [facebookAdsError, setFacebookAdsError] = useState<string | null>(null);
   const [grantStatus, setGrantStatus] = useState<Record<string, "sending" | "sent" | "error">>({});
+  const [feedbackBroadcast, setFeedbackBroadcast] = useState<{
+    eligibleCount: number | null;
+    sending: boolean;
+    result: { sent: string[]; failed: { email: string; error: string }[]; remaining: number } | null;
+    error: string | null;
+  }>({ eligibleCount: null, sending: false, result: null, error: null });
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -154,6 +160,32 @@ export default function AdminPage() {
       .then(r => r.ok ? r.json() : null)
       .then(d => { if (d) setFilterStats(d); })
       .catch(() => {});
+  };
+
+  const loadFeedbackBroadcastPreview = () => {
+    fetch("/api/admin/send-feedback-broadcast")
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setFeedbackBroadcast(prev => ({ ...prev, eligibleCount: d?.eligibleCount ?? null })))
+      .catch(() => {});
+  };
+
+  const sendFeedbackBroadcast = () => {
+    const count = feedbackBroadcast.eligibleCount ?? 0;
+    if (count === 0) return;
+    if (!window.confirm(`Send the feedback request email to ${count} registered user${count === 1 ? "" : "s"}? This sends real emails and can't be undone.`)) {
+      return;
+    }
+    setFeedbackBroadcast(prev => ({ ...prev, sending: true, result: null, error: null }));
+    fetch("/api/admin/send-feedback-broadcast", { method: "POST" })
+      .then(async r => {
+        const data = await r.json();
+        if (!r.ok) throw new Error(data?.error || "Send failed");
+        setFeedbackBroadcast(prev => ({ ...prev, sending: false, result: data }));
+        loadFeedbackBroadcastPreview();
+      })
+      .catch(err => {
+        setFeedbackBroadcast(prev => ({ ...prev, sending: false, error: err instanceof Error ? err.message : String(err) }));
+      });
   };
 
   const loadFeedback = (key?: string) => {
@@ -290,6 +322,7 @@ export default function AdminPage() {
               onClick={() => {
                 setTab(t);
                 if (t === "feedback" && !feedbackList) loadFeedback(password);
+                if (t === "feedback" && feedbackBroadcast.eligibleCount === null) loadFeedbackBroadcastPreview();
                 if (t === "filters" && !filterStats) loadFilterStats(password);
               }}
               className={`flex-shrink-0 px-3 py-2 rounded-lg text-sm font-medium transition-all capitalize ${
@@ -1254,6 +1287,44 @@ export default function AdminPage() {
         {/* FEEDBACK TAB */}
         {tab === "feedback" && (
           <div className="space-y-4">
+            <div className="bg-gray-900 border border-gray-700/40 rounded-2xl p-6 mb-6">
+              <h2 className="text-lg font-bold mb-1">Request Feedback</h2>
+              <p className="text-gray-500 text-xs mb-4">
+                Sends a one-time "we'd love your feedback" email to every registered user who hasn&apos;t already gotten it.
+                Skips guests (no account) and anyone currently mid-way through the gifted-Premium feedback drip.
+              </p>
+              <div className="flex items-center gap-3 flex-wrap">
+                <button
+                  onClick={sendFeedbackBroadcast}
+                  disabled={feedbackBroadcast.sending || !feedbackBroadcast.eligibleCount}
+                  className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-sm font-bold px-4 py-2 rounded-lg transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {feedbackBroadcast.sending
+                    ? "Sending..."
+                    : feedbackBroadcast.eligibleCount === null
+                      ? "Checking eligible users..."
+                      : `Send to ${feedbackBroadcast.eligibleCount} user${feedbackBroadcast.eligibleCount === 1 ? "" : "s"}`}
+                </button>
+                <button onClick={loadFeedbackBroadcastPreview} className="text-gray-400 hover:text-white text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg transition-colors">
+                  Refresh count
+                </button>
+              </div>
+              {feedbackBroadcast.error && (
+                <p className="text-red-400 text-xs mt-3">{feedbackBroadcast.error}</p>
+              )}
+              {feedbackBroadcast.result && (
+                <div className="text-xs mt-3 space-y-1">
+                  <p className="text-green-400">Sent to {feedbackBroadcast.result.sent.length} user{feedbackBroadcast.result.sent.length === 1 ? "" : "s"}.</p>
+                  {feedbackBroadcast.result.failed.length > 0 && (
+                    <p className="text-red-400">{feedbackBroadcast.result.failed.length} failed — check server logs for details.</p>
+                  )}
+                  {feedbackBroadcast.result.remaining > 0 && (
+                    <p className="text-gray-500">{feedbackBroadcast.result.remaining} more eligible — click send again to continue.</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-lg font-bold">User Feedback</h2>
               <button onClick={() => loadFeedback(password)} className="text-gray-400 hover:text-white text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1.5 rounded-lg transition-colors">

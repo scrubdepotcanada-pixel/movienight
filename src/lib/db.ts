@@ -185,6 +185,10 @@ export async function initDB() {
     "ALTER TABLE watched_movies ADD COLUMN feedback_type TEXT DEFAULT 'watched'",
     "ALTER TABLE recommendations ADD COLUMN reason TEXT",
     "ALTER TABLE members ADD COLUMN preferred_providers TEXT",
+    // Dedup tracker for the general "we'd love your feedback" broadcast —
+    // separate from feedback_email_sent_at, which belongs to the gifted-
+    // premium day-7/day-30 drip and has its own dedup meaning.
+    "ALTER TABLE families ADD COLUMN general_feedback_email_sent_at TEXT",
   ];
   for (const sql of migrations) {
     try {

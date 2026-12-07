@@ -252,6 +252,60 @@ The Next Movie Team`,
   if (error) throw new Error(error.message);
 }
 
+// General feedback broadcast — sent to any registered user, independent of
+// the gifted-premium day-7/day-30 drip above. No "your free month" framing,
+// since most recipients were never gifted anything.
+export async function sendGeneralFeedbackRequestEmail(to: string, name: string | null) {
+  const firstName = name?.split(" ")[0] || "there";
+
+  const html = emailWrapper(`
+    <p style="margin:0 0 20px;font-size:17px;line-height:1.6;color:#e5e7eb;">Hi ${firstName},</p>
+
+    <p style="margin:0 0 20px;font-size:16px;line-height:1.7;color:#d1d5db;">
+      You've used Next Movie to find something to watch, and we'd genuinely love to know how it's going.
+    </p>
+
+    <p style="margin:0 0 24px;font-size:16px;line-height:1.7;color:#d1d5db;">
+      What's working, what's missing, what surprised you — good or bad, it all helps.
+      It takes about 2 minutes and directly shapes what we build next.
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+      <tr>
+        <td align="center">
+          <a href="https://nextmovie.app/feedback"
+             style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:12px;text-decoration:none;">
+            Share My Feedback →
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0;font-size:14px;color:#6b7280;line-height:1.6;">
+      Thanks,<br />
+      <strong style="color:#9ca3af;">The Next Movie Team</strong>
+    </p>
+  `);
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: "Quick question about Next Movie",
+    html,
+    text: `Hi ${firstName},
+
+You've used Next Movie to find something to watch, and we'd genuinely love to know how it's going.
+
+What's working, what's missing, what surprised you — good or bad, it all helps.
+It takes about 2 minutes: https://nextmovie.app/feedback
+
+Thanks,
+The Next Movie Team`,
+  });
+
+  if (error) throw new Error(error.message);
+}
+
 // Email 2: Sent 7 days after premium is granted
 export async function sendFeedbackRequestEmail(to: string, name: string | null) {
   const firstName = name?.split(" ")[0] || "there";
