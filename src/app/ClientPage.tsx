@@ -178,6 +178,11 @@ export default function ClientPage() {
   const apiBase = contentType === "show" ? "/api/shows" : "/api/movies";
   const [guestMaxRating, setGuestMaxRating] = useState<string | null>("PG"); // safe default until the guest actively confirms
   const [guestRatingTouched, setGuestRatingTouched] = useState(false);
+  // Purely a UI toggle (never affects the results-gate logic, which only
+  // ever checks guestRatingTouched) — once a guest has confirmed a tier,
+  // collapse the 4-button picker to a one-line summary so it isn't eating
+  // ~140px of above-the-fold space on every return visit.
+  const [guestRatingExpanded, setGuestRatingExpanded] = useState(false);
   const [preferredProviders, setPreferredProviders] = useState<number[]>([]);
   const [showProvidersPanel, setShowProvidersPanel] = useState(false);
   const [discoverFilters, setDiscoverFilters] = useState<{
@@ -855,6 +860,7 @@ export default function ClientPage() {
   const handleGuestRatingSelect = (rating: string) => {
     setGuestMaxRating(rating);
     setGuestRatingTouched(true);
+    setGuestRatingExpanded(false);
     setError(null);
     loadGrid(1, false, activeGenre, undefined, rating);
   };
@@ -1415,31 +1421,44 @@ export default function ClientPage() {
             <div className="text-red-400 text-center text-sm mb-4">{error}</div>
           )}
 
-          {/* Who's watching — guests only, inline at the top, mandatory before results */}
+          {/* Who's watching — guests only, inline at the top, mandatory before results.
+              Collapses to a one-line summary once confirmed, so it doesn't keep
+              eating ~140px of above-the-fold space on every return visit. */}
           {guestMode && !selectedMember && (
-            <div className="mb-4 bg-gray-900/60 border border-gray-800/50 rounded-2xl px-3 py-3">
-              <p className="text-gray-400 text-sm font-medium mb-2 text-center">
-                🔞 Who&apos;s watching? <span className="text-gray-500">(keeps picks age-appropriate)</span>
-              </p>
-              <div className="flex items-center justify-center gap-2 flex-wrap">
-                {GUEST_RATING_TIERS.map((tier) => (
-                  <button
-                    key={tier.value}
-                    onClick={() => handleGuestRatingSelect(tier.value)}
-                    className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
-                      guestRatingTouched && guestMaxRating === tier.value
-                        ? "bg-purple-600 text-white"
-                        : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
-                    }`}
-                  >
-                    <span>{tier.icon}</span> {tier.label}
-                  </button>
-                ))}
+            guestRatingTouched && !guestRatingExpanded ? (
+              <button
+                onClick={() => setGuestRatingExpanded(true)}
+                className="w-full flex items-center justify-center gap-2 text-sm text-gray-400 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2 mb-3 transition-all"
+              >
+                {GUEST_RATING_TIERS.find((t) => t.value === guestMaxRating)?.icon} Watching as{" "}
+                <span className="text-white font-medium">{GUEST_RATING_TIERS.find((t) => t.value === guestMaxRating)?.label}</span>
+                <span className="text-purple-400">· Change</span>
+              </button>
+            ) : (
+              <div className="mb-4 bg-gray-900/60 border border-gray-800/50 rounded-2xl px-3 py-3">
+                <p className="text-gray-400 text-sm font-medium mb-2 text-center">
+                  🔞 Who&apos;s watching? <span className="text-gray-500">(keeps picks age-appropriate)</span>
+                </p>
+                <div className="flex items-center justify-center gap-2 flex-wrap">
+                  {GUEST_RATING_TIERS.map((tier) => (
+                    <button
+                      key={tier.value}
+                      onClick={() => handleGuestRatingSelect(tier.value)}
+                      className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
+                        guestRatingTouched && guestMaxRating === tier.value
+                          ? "bg-purple-600 text-white"
+                          : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
+                      }`}
+                    >
+                      <span>{tier.icon}</span> {tier.label}
+                    </button>
+                  ))}
+                </div>
+                {!guestRatingTouched && (
+                  <p className="text-amber-400/80 text-xs text-center mt-2">Tap one to confirm — required before you get results</p>
+                )}
               </div>
-              {!guestRatingTouched && (
-                <p className="text-amber-400/80 text-xs text-center mt-2">Tap one to confirm — required before you get results</p>
-              )}
-            </div>
+            )
           )}
 
           <div className="text-center mb-4">
@@ -1773,6 +1792,10 @@ export default function ClientPage() {
             </>
           )}
         </div>
+
+        {/* Fade above the fixed bottom bar — a scroll affordance so content
+            that lands near the fold reads as "more below", not a hard clip */}
+        <div className="fixed bottom-[69px] left-0 right-0 h-10 bg-gradient-to-t from-[#0a0a1a] to-transparent pointer-events-none z-40" />
 
         {/* Bottom bar */}
         <div className="fixed bottom-0 left-0 right-0 bg-[#0a0a1a]/95 backdrop-blur-md border-t border-gray-800/50 px-4 py-3 z-50">
