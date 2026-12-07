@@ -1324,6 +1324,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={selectedMember?.name}
@@ -1354,6 +1355,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={selectedMember?.name}
@@ -1439,6 +1441,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={selectedMember?.name}
@@ -2053,6 +2056,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={selectedMember?.name}
