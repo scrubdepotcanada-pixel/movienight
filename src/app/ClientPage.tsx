@@ -165,12 +165,28 @@ function consumePendingMood(): { mood: string; type: "movie" | "show" } | null {
   }
 }
 
+// NextAuth's pages.error is set to "/" (no dedicated error page), so a
+// failed sign-in redirects back here with ?error=<code>. These map that
+// code to something a user — and whoever's debugging it — can act on.
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  Configuration: "Sign-in is misconfigured on our end — we've been notified. Try again shortly, or continue as a guest for now.",
+  AccessDenied: "Google didn't grant access — you may have cancelled the sign-in, or this app isn't yet approved for your account. Try again, or continue as a guest.",
+  OAuthSignin: "Couldn't start the Google sign-in — please try again.",
+  OAuthCallback: "Google sign-in didn't complete — please try again. If this keeps happening, it's likely a configuration issue on our end.",
+  OAuthCreateAccount: "Couldn't create your account from Google sign-in — please try again.",
+  Callback: "Something went wrong finishing sign-in — please try again.",
+  OAuthAccountNotLinked: "That email is already linked to a different sign-in method. Try the method you used originally.",
+  SessionRequired: "Please sign in to continue.",
+  Default: "Sign-in didn't go through — please try again, or continue as a guest for now.",
+};
+
 export default function ClientPage() {
   const { data: session, status } = useSession();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [guestMode, setGuestMode] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const isLoggedIn = status === "authenticated" || guestMode;
 
   const [step, setStep] = useState<"select-member" | "saved-genres" | "pick" | "loading" | "results">("select-member");
@@ -414,13 +430,20 @@ export default function ClientPage() {
       const genre = params.get("genre");
       const mood = params.get("mood");
       const type = params.get("type") === "show" ? "show" : "movie";
+      const authErrorCode = params.get("error");
       if (genre && /^\d+$/.test(genre)) {
         sessionStorage.setItem(PENDING_GENRE_KEY, JSON.stringify({ genreId: genre, type }));
       }
       if (mood) {
         sessionStorage.setItem(PENDING_MOOD_KEY, JSON.stringify({ mood, type }));
       }
-      if (genre || mood) {
+      if (authErrorCode) {
+        // NextAuth's pages.error is set to "/", so a failed sign-in lands
+        // back here with ?error=<code> — previously silently dropped,
+        // which looked exactly like "nothing happens when I click sign in".
+        setAuthError(AUTH_ERROR_MESSAGES[authErrorCode] || AUTH_ERROR_MESSAGES.Default);
+      }
+      if (genre || mood || authErrorCode) {
         window.history.replaceState({}, "", window.location.pathname);
       }
     } catch {}
@@ -1269,6 +1292,11 @@ export default function ClientPage() {
               <p className="text-gray-600 text-sm mb-8">
                 Free to start — no account needed. <a href="/premium" className="text-purple-400 hover:text-purple-300">Premium</a> unlocks more.
               </p>
+              {authError && (
+                <div className="bg-red-950/40 border border-red-800/50 rounded-2xl px-4 py-3 mb-6 max-w-md">
+                  <p className="text-red-300 text-sm">{authError}</p>
+                </div>
+              )}
               <button
                 onClick={() => signIn("google")}
                 className="bg-white text-gray-900 font-semibold px-8 py-3 rounded-full text-lg hover:bg-gray-100 transition mb-4"
