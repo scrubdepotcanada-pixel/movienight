@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Next Movie",
   },
   description:
-    "Free AI movie picker for families. Get smart picks for every age, see where to stream, and stop fighting over what to watch.",
+    "Free AI movie picker for US families. Get smart picks for every age, see where to stream on Netflix, Disney+, Hulu, Max, and more, and stop fighting over what to watch.",
   metadataBase: new URL("https://nextmovie.app"),
   keywords: [
     "movie recommendations",
@@ -40,6 +40,8 @@ export const metadata: Metadata = {
     "what movie should I watch",
     "family friendly movies",
     "movie ideas for tonight",
+    "what to watch tonight USA",
+    "family movie app USA",
   ],
   authors: [{ name: "Next Movie", url: "https://nextmovie.app" }],
   creator: "thewebguys.ca",
@@ -50,7 +52,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Next Movie — AI Movie Picks for the Whole Family",
     description:
-      "Stop scrolling, start watching. Smart movie picks for every family member — filtered by age, free to use.",
+      "Stop scrolling, start watching. Smart movie picks for every US family member — filtered by age, free to use, with Netflix, Disney+, Hulu, and Max availability built in.",
     url: "https://nextmovie.app",
     siteName: "Next Movie",
     locale: "en_US",
@@ -117,13 +119,19 @@ export default function RootLayout({
               alternateName: "NextMovie",
               url: "https://nextmovie.app",
               description:
-                "Free AI movie picker for families. Get smart picks with age-safe filters and taste learning. Find your next movie in seconds.",
+                "Free AI movie picker for US families. Get smart picks with age-safe filters and taste learning, plus Netflix, Disney+, Hulu, and Max availability. Find your next movie in seconds.",
               applicationCategory: "EntertainmentApplication",
               operatingSystem: "Any",
               browserRequirements: "Requires a modern web browser",
               availableOnDevice: "Desktop, Mobile, Tablet",
               inLanguage: "en",
               isAccessibleForFree: true,
+              areaServed: [
+                { "@type": "Country", name: "United States" },
+                { "@type": "Country", name: "Canada" },
+                { "@type": "Country", name: "United Kingdom" },
+                { "@type": "Country", name: "Australia" },
+              ],
               offers: [
                 {
                   "@type": "Offer",

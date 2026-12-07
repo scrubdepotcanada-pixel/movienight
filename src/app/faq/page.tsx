@@ -42,11 +42,6 @@ const FAQS = [
       "Yes. Next Movie is built for US families and shows streaming availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime Video. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
   },
   {
-    question: "Can I use Next Movie to find family-friendly movies in Canada?",
-    answer:
-      "Absolutely. Next Movie works in any country, including Canada. You can set each family member's age rating to G, PG, PG-13, or R. The AI only suggests movies that fit each person's rating. Streaming links show Canadian availability too.",
-  },
-  {
     question: "How does the AI learn what movies I like?",
     answer:
       "Every time you like, dislike, or skip a movie, the AI updates your taste profile. It tracks your preferences across 12 genres independently. So if you love comedies but hate horror, it knows the difference. The more you use nextmovie.app, the better your picks get.",
@@ -85,6 +80,11 @@ const FAQS = [
     question: "Does Next Movie have a premium version?",
     answer:
       "Yes. Next Movie Premium adds actor and director search, language and rating/runtime filters, and unlimited family members. The free version gives you AI picks, mood and title search, a streaming-platform filter, genre browsing, and age-safe filters at no cost.",
+  },
+  {
+    question: "Does Next Movie work outside the US?",
+    answer:
+      "Yes, including Canada, the UK, Australia, and 50+ other countries. It detects your location automatically and shows local streaming availability, including Canadian options like Crave.",
   },
 ];
 

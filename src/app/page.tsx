@@ -66,20 +66,18 @@ export default function Home() {
 
         <h2>Best Movie Recommendation App for Families in the United States</h2>
         <p>
-          Next Movie is built for US families looking for what to watch tonight.
-          It shows streaming availability for Netflix, Disney+, Hulu, Max, Peacock,
-          and Amazon Prime Video, so you know right away if a pick is already on a
-          service you pay for. Set an age rating cap for each family member — G, PG,
-          PG-13, or R — and the AI only suggests movies that fit. It works on any
-          phone, tablet, or laptop in the US, no app download required.
+          Next Movie is the free AI movie picker built for US families deciding
+          what to watch tonight. It shows real-time streaming availability for
+          Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime Video, so you
+          know right away if a pick is already on a service you pay for — no
+          more opening five apps to check. Set an age rating cap for each family
+          member — G, PG, PG-13, or R — and the AI only suggests movies that fit,
+          whether it's movie night for the whole family or just the kids.
         </p>
-
-        <h2>Best Movie Recommendation App for Families in Canada</h2>
         <p>
-          Next Movie works great in Canada. It shows Canadian streaming options
-          like Crave, Netflix Canada, and Prime Video Canada. You can filter by
-          age rating so your kids only see safe picks. It even supports French
-          language movies for families in Quebec.
+          It works on any iPhone, Android phone, iPad, or laptop in the US —
+          no app download, no account required to start. Pick 3-5 movies you
+          already love, and Next Movie learns your taste from there.
         </p>
 
         <h2>Browse by Genre</h2>
@@ -149,11 +147,6 @@ export default function Home() {
           availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime
           Video, and it detects your location automatically to show local providers.
         </p>
-        <h3>Does Next Movie work in Canada?</h3>
-        <p>
-          Yes. Next Movie shows Canadian streaming options like Crave, Netflix Canada,
-          and Prime Video Canada. It detects your location and shows local providers.
-        </p>
         <h3>Can I find Korean or French movies?</h3>
         <p>
           Yes. Next Movie Premium includes a language filter — narrow results
@@ -165,6 +158,11 @@ export default function Home() {
           JustWatch shows where to stream. Next Movie picks what to watch.
           It uses AI to suggest films based on your mood, taste, and family&apos;s ages.
           Then shows where to stream — like JustWatch, but smarter.
+        </p>
+        <h3>Does Next Movie work outside the US?</h3>
+        <p>
+          Yes, including Canada, the UK, Australia, and 50+ other countries —
+          it detects your location and shows local streaming providers automatically.
         </p>
       </div>
     </>
