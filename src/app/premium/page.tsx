@@ -9,6 +9,56 @@ export const metadata: Metadata = {
   title: "Premium Features",
   description:
     "Next Movie Premium adds actor and director search, language and rating/runtime filters, and unlimited family members. Everything else — AI picks, mood search, and more — stays free.",
+  alternates: {
+    canonical: "https://www.nextmovie.app/premium",
+  },
+  openGraph: {
+    title: "Next Movie Premium",
+    description:
+      "Next Movie Premium adds actor and director search, language and rating/runtime filters, and unlimited family members. Everything else — AI picks, mood search, and more — stays free.",
+    url: "https://www.nextmovie.app/premium",
+    siteName: "Next Movie",
+    locale: "en_US",
+    type: "website",
+  },
+};
+
+const productSchema = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: "Next Movie Premium",
+  description:
+    "Adds actor and director search, language and rating/runtime filters, and unlimited family members to Next Movie.",
+  brand: {
+    "@type": "Organization",
+    name: "Next Movie",
+  },
+  offers: [
+    {
+      "@type": "Offer",
+      name: "Monthly",
+      price: "4.99",
+      priceCurrency: "USD",
+      url: "https://www.nextmovie.app/premium",
+      availability: "https://schema.org/InStock",
+    },
+    {
+      "@type": "Offer",
+      name: "Yearly",
+      price: "49.99",
+      priceCurrency: "USD",
+      url: "https://www.nextmovie.app/premium",
+      availability: "https://schema.org/InStock",
+    },
+    {
+      "@type": "Offer",
+      name: "Lifetime",
+      price: "99.99",
+      priceCurrency: "USD",
+      url: "https://www.nextmovie.app/premium",
+      availability: "https://schema.org/InStock",
+    },
+  ],
 };
 
 const FEATURES = [
@@ -60,6 +110,10 @@ const FREE_FEATURES = [
 export default function PremiumPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+      />
       {/* Header */}
       <header className="border-b border-gray-800/50 bg-gray-950/80 backdrop-blur-lg sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">

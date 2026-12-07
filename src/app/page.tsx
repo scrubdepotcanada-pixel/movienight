@@ -1,9 +1,84 @@
 import ClientPage from "./ClientPage";
+import { GENRES } from "@/lib/genres";
+import { US_PROVIDERS } from "@/lib/providers";
+
+const webApplicationSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  name: "Next Movie",
+  alternateName: "NextMovie",
+  url: "https://www.nextmovie.app",
+  description:
+    "Free AI movie picker for US families. Get smart picks with age-safe filters and taste learning, plus Netflix, Disney+, Hulu, and Max availability. Find your next movie in seconds.",
+  applicationCategory: "EntertainmentApplication",
+  operatingSystem: "Any",
+  browserRequirements: "Requires a modern web browser",
+  availableOnDevice: "Desktop, Mobile, Tablet",
+  inLanguage: "en",
+  isAccessibleForFree: true,
+  areaServed: [{ "@type": "Country", name: "United States" }],
+  offers: [
+    {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+      description: "Free plan with AI movie picks, mood search, and genre browsing",
+    },
+    {
+      "@type": "Offer",
+      price: "4.99",
+      priceCurrency: "USD",
+      description: "Premium monthly plan with actor and director search, language and rating/runtime filters, and unlimited family members",
+      priceValidUntil: "2027-12-31",
+    },
+    {
+      "@type": "Offer",
+      price: "49.99",
+      priceCurrency: "USD",
+      description: "Premium yearly plan with actor and director search, language and rating/runtime filters, and unlimited family members — save 17%",
+      priceValidUntil: "2027-12-31",
+    },
+  ],
+  creator: {
+    "@type": "Organization",
+    name: "The Web Guys",
+    url: "https://thewebguys.ca",
+  },
+  featureList: [
+    "AI-powered movie and TV show recommendations",
+    "Family profiles with individual taste learning",
+    "Age-based content filtering (G, PG, PG-13, R)",
+    "12 genre categories with mood and theme search",
+    "Where to watch — Netflix, Disney+, Hulu, Max, Prime Video, Peacock, Paramount+, Apple TV+",
+    "Streaming-service picker — see what you can watch tonight first",
+    "Filter by streaming platform",
+    "Decade filter",
+    "Search by actor or director name (Premium)",
+    "Language filter (Premium)",
+    "Rating and runtime filters (Premium)",
+    "Unlimited family members (Premium)",
+    "Built for US families",
+    "No app download required — works in any browser",
+  ],
+  audience: {
+    "@type": "PeopleAudience",
+    suggestedMinAge: 0,
+    audienceType: "Families, Parents, Movie lovers",
+  },
+  screenshot: "https://www.nextmovie.app/api/og",
+  softwareVersion: "1.0",
+  keywords: "movie recommendation app, family movie picker, AI movie suggestions, what to watch tonight, movies for kids, age appropriate movies, movie finder USA, JustWatch alternative, Letterboxd for families, best movie app",
+};
 
 export default function Home() {
   return (
     <>
       <ClientPage />
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(webApplicationSchema) }}
+      />
 
       {/* Server-rendered SEO + AEO content — visible to crawlers, hidden from users */}
       <div className="sr-only">
@@ -28,7 +103,7 @@ export default function Home() {
         <p>
           Next Movie does it all. Each family member gets their own profile.
           The AI picks films based on your taste, your mood, and your kids&apos; ages.
-          Then it shows where to watch — Netflix, Disney+, Prime, Hulu, Max, and more.
+          Then it shows where to watch — Netflix, Disney+, Hulu, Max, Prime, and more.
         </p>
 
         <h2>How Next Movie Works</h2>
@@ -37,7 +112,7 @@ export default function Home() {
           <li>Make a profile for each family member with their age.</li>
           <li>Pick a genre, type a mood like &quot;cozy rainy day movie&quot;, or search by title.</li>
           <li>Like or skip movies. The AI learns what you love.</li>
-          <li>See where to stream each pick — Netflix, Disney+, Prime, Apple TV+, Hulu.</li>
+          <li>See where to stream each pick — Netflix, Disney+, Hulu, Max, Prime, Apple TV+.</li>
         </ol>
 
         <h2>Features</h2>
@@ -51,7 +126,7 @@ export default function Home() {
           <li>Filter by actor or director name (Premium)</li>
           <li>Language filter — Korean, French, Hindi, Spanish, and more (Premium)</li>
           <li>Rating and runtime filters (Premium)</li>
-          <li>Stream links — see where to watch on Netflix, Disney+, Prime, Apple TV+, Hulu, Max, Peacock</li>
+          <li>Stream links — see where to watch on Netflix, Disney+, Hulu, Max, Prime, Peacock, Paramount+, Apple TV+</li>
           <li>Works in the USA, Canada, UK, Australia, and 50+ countries</li>
           <li>No app to download — works on any phone, tablet, or laptop</li>
           <li>Free to use — premium adds actor/director search, language and rating/runtime filters, and unlimited family members</li>
@@ -68,8 +143,9 @@ export default function Home() {
         <p>
           Next Movie is the free AI movie picker built for US families deciding
           what to watch tonight. It shows real-time streaming availability for
-          Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime Video, so you
-          know right away if a pick is already on a service you pay for — no
+          Netflix, Disney+, Hulu, Max, Amazon Prime Video, Peacock, Paramount+,
+          and Apple TV+, so you know right away if a pick is already on a
+          service you pay for — no
           more opening five apps to check. Set an age rating cap for each family
           member — G, PG, PG-13, or R — and the AI only suggests movies that fit,
           whether it's movie night for the whole family or just the kids.
@@ -82,18 +158,16 @@ export default function Home() {
 
         <h2>Browse by Genre</h2>
         <nav>
-          <a href="/?genre=28">Action Movies</a>
-          <a href="/?genre=35">Comedy Movies</a>
-          <a href="/?genre=18">Drama Movies</a>
-          <a href="/?genre=27">Horror Movies</a>
-          <a href="/?genre=878">Sci-Fi Movies</a>
-          <a href="/?genre=10749">Romance Movies</a>
-          <a href="/?genre=53">Thriller Movies</a>
-          <a href="/?genre=10751">Kids Movies</a>
-          <a href="/?genre=99">Documentary Films</a>
-          <a href="/?genre=14">Fantasy Movies</a>
-          <a href="/?genre=9648">Mystery Movies</a>
-          <a href="/?genre=12">Adventure Movies</a>
+          {GENRES.map((genre) => (
+            <a key={genre.slug} href={`/genres/${genre.slug}`}>{genre.name} Movies</a>
+          ))}
+        </nav>
+
+        <h2>Browse by Streaming Service</h2>
+        <nav>
+          {US_PROVIDERS.map((provider) => (
+            <a key={provider.slug} href={`/watch/${provider.slug}`}>Best Movies on {provider.name}</a>
+          ))}
         </nav>
 
         <h2>Next Movie vs Other Movie Apps</h2>
@@ -144,8 +218,9 @@ export default function Home() {
         <h3>Does Next Movie work in the United States?</h3>
         <p>
           Yes. Next Movie is built with US families in mind. It shows streaming
-          availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime
-          Video, and it detects your location automatically to show local providers.
+          availability for Netflix, Disney+, Hulu, Max, Amazon Prime Video, Peacock,
+          Paramount+, and Apple TV+, and it detects your location automatically to
+          show local providers.
         </p>
         <h3>Can I find Korean or French movies?</h3>
         <p>

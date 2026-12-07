@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "Data Deletion",
   description: "How to request deletion of your Next Movie data.",
-  alternates: { canonical: "https://nextmovie.app/privacy/data-deletion" },
+  alternates: { canonical: "https://www.nextmovie.app/privacy/data-deletion" },
 };
 
 export default function DataDeletionPage() {

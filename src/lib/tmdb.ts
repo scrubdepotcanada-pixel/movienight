@@ -301,6 +301,7 @@ export interface DiscoverFilters {
   personId?: number;
   language?: string;
   maxRating?: string; // MPAA cap, e.g. "PG-13" — maps to TMDB's certification.lte
+  monetizationTypes?: string; // e.g. "flatrate" to restrict to subscription-included titles
 }
 
 const GENRE_IDS: Record<string, number> = {
@@ -338,6 +339,9 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
   if (filters.providerId) {
     params.set("with_watch_providers", String(filters.providerId));
     params.set("watch_region", filters.watchRegion || "US");
+    if (filters.monetizationTypes) {
+      params.set("with_watch_monetization_types", filters.monetizationTypes);
+    }
   }
   if (filters.personId) params.set("with_people", String(filters.personId));
   if (filters.language) params.set("with_original_language", filters.language);

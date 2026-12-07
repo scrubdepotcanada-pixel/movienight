@@ -34,6 +34,6 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ["/api/", "/admin"],
       },
     ],
-    sitemap: "https://nextmovie.app/sitemap.xml",
+    sitemap: "https://www.nextmovie.app/sitemap.xml",
   };
 }

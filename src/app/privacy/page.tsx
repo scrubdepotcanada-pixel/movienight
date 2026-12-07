@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How Next Movie collects, uses, and protects your personal data.",
-  alternates: { canonical: "https://nextmovie.app/privacy" },
+  alternates: { canonical: "https://www.nextmovie.app/privacy" },
 };
 
 export default function PrivacyPage() {

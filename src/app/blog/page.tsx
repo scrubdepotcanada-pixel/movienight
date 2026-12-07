@@ -5,21 +5,32 @@ import Link from "next/link";
 import { BLOG_POSTS, formatDate } from "@/lib/blog";
 
 export const metadata: Metadata = {
-  title: "Blog — Movie Tips, Reviews & Family Picks | Next Movie",
+  title: "Blog — Movie Tips, Reviews & Family Picks",
   description:
     "Movie night tips, family film guides, AI recommendation insights, and world cinema picks. The Next Movie blog helps families find great movies faster.",
   alternates: {
-    canonical: "https://nextmovie.app/blog",
+    canonical: "https://www.nextmovie.app/blog",
   },
   openGraph: {
-    title: "Blog — Movie Tips, Reviews & Family Picks | Next Movie",
+    title: "Blog — Movie Tips, Reviews & Family Picks",
     description:
       "Movie night tips, family film guides, AI recommendation insights, and world cinema picks. The Next Movie blog helps families find great movies faster.",
-    url: "https://nextmovie.app/blog",
+    url: "https://www.nextmovie.app/blog",
     siteName: "Next Movie",
     locale: "en_US",
     type: "website",
   },
+};
+
+const blogItemListSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  itemListElement: BLOG_POSTS.map((post, i) => ({
+    "@type": "ListItem",
+    position: i + 1,
+    url: `https://www.nextmovie.app/blog/${post.slug}`,
+    name: post.title,
+  })),
 };
 
 export default function BlogPage() {
@@ -27,6 +38,11 @@ export default function BlogPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(blogItemListSchema) }}
+      />
+
       {/* Header */}
       <header className="border-b border-gray-800/50 bg-gray-950/80 backdrop-blur-lg sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">

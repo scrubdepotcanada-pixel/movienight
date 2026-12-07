@@ -1281,7 +1281,7 @@ export default function ClientPage() {
         <Header onSignIn={() => signIn("google")} />
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="text-6xl mb-6">🍿</div>
-          <h1 className="text-4xl font-bold text-white mb-3">Next Movie</h1>
+          <p className="text-4xl font-bold text-white mb-3">Next Movie</p>
           {stillRestoringGuest ? (
             <p className="text-gray-500 text-sm mb-8">Restoring your picks…</p>
           ) : (
@@ -2284,9 +2284,9 @@ function Header({
 }) {
   return (
     <header className="flex items-center justify-between px-4 py-3 border-b border-gray-800/50">
-      <h1 className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+      <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
         Next Movie
-      </h1>
+      </span>
       <div className="flex items-center gap-3">
         {memberName && (
           <button

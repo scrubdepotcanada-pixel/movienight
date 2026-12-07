@@ -7,13 +7,13 @@ export const metadata: Metadata = {
   description:
     "Answers to the most common questions about Next Movie. Learn how the free AI movie picker works, what streaming services it supports, and how families use it.",
   alternates: {
-    canonical: "https://nextmovie.app/faq",
+    canonical: "https://www.nextmovie.app/faq",
   },
   openGraph: {
     title: "FAQ — Common Questions About Next Movie",
     description:
       "Answers to the most common questions about Next Movie. Learn how the free AI movie picker works, what streaming services it supports, and how families use it.",
-    url: "https://nextmovie.app/faq",
+    url: "https://www.nextmovie.app/faq",
     siteName: "Next Movie",
     locale: "en_US",
     type: "website",
@@ -39,7 +39,7 @@ const FAQS = [
   {
     question: "Does Next Movie work for families in the United States?",
     answer:
-      "Yes. Next Movie is built for US families and shows streaming availability for Netflix, Disney+, Hulu, Max, Peacock, and Amazon Prime Video. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
+      "Yes. Next Movie is built for US families and shows streaming availability for Netflix, Disney+, Hulu, Max, Amazon Prime Video, Peacock, Paramount+, and Apple TV+. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
   },
   {
     question: "How does the AI learn what movies I like?",
@@ -54,7 +54,7 @@ const FAQS = [
   {
     question: "What streaming services does Next Movie work with?",
     answer:
-      "Next Movie shows where each movie is available across Netflix, Disney+, Amazon Prime Video, Apple TV+, Hulu, Max, Peacock, Crave, and many more. Availability is shown by country, so you always know if you can watch it on a service you already pay for.",
+      "Next Movie shows where each movie is available across Netflix, Disney+, Hulu, Max, Amazon Prime Video, Peacock, Paramount+, and Apple TV+, and many more. Availability is shown by country, so you always know if you can watch it on a service you already pay for.",
   },
   {
     question: "Is there a Next Movie app I can download?",

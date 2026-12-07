@@ -19,15 +19,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!post) return {};
 
   return {
-    title: `${post.title} | Next Movie Blog`,
+    title: post.title,
     description: post.description,
     alternates: {
-      canonical: `https://nextmovie.app/blog/${post.slug}`,
+      canonical: `https://www.nextmovie.app/blog/${post.slug}`,
     },
     openGraph: {
       title: post.title,
       description: post.description,
-      url: `https://nextmovie.app/blog/${post.slug}`,
+      url: `https://www.nextmovie.app/blog/${post.slug}`,
       siteName: "Next Movie",
       locale: "en_US",
       type: "article",
@@ -120,23 +120,24 @@ export default async function BlogPostPage({ params }: Props) {
 
   const articleSchema = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "BlogPosting",
     headline: post.title,
     description: post.description,
+    image: `https://www.nextmovie.app${post.image}`,
     datePublished: post.date,
     author: {
       "@type": "Organization",
       name: "Next Movie",
-      url: "https://nextmovie.app",
+      url: "https://www.nextmovie.app",
     },
     publisher: {
       "@type": "Organization",
       name: "Next Movie",
-      url: "https://nextmovie.app",
+      url: "https://www.nextmovie.app",
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://nextmovie.app/blog/${post.slug}`,
+      "@id": `https://www.nextmovie.app/blog/${post.slug}`,
     },
   };
 

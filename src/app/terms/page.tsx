@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The terms that govern your use of Next Movie.",
-  alternates: { canonical: "https://nextmovie.app/terms" },
+  alternates: { canonical: "https://www.nextmovie.app/terms" },
 };
 
 export default function TermsPage() {
