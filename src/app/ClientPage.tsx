@@ -2642,6 +2642,9 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
   const [flipped, setFlipped] = useState(false);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const fetchedRef = useRef(false);
+  const [localProviders, setLocalProviders] = useState<Movie["providers"]>();
+  const savedProvidersMatchRegion = movie.providers?.link?.match(/[?&]locale=(US|CA)(?:&|$)/i)?.[1]?.toUpperCase() === region;
+  const providers = localProviders ?? (savedProvidersMatchRegion ? movie.providers : undefined);
 
   const handleTap = (e: React.MouseEvent | React.TouchEvent) => {
     if ("button" in e && e.button !== 0) return;
@@ -2656,6 +2659,16 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
         .then((r) => r.json())
         .then(setDetails)
         .catch(() => {});
+
+      if (!savedProvidersMatchRegion) {
+        const providerUrl = contentType === "show"
+          ? `/api/shows/providers?showId=${movie.id}`
+          : `/api/movies/providers?movieId=${movie.id}`;
+        fetch(providerUrl)
+          .then((response) => response.ok ? response.json() : undefined)
+          .then(setLocalProviders)
+          .catch(() => {});
+      }
     }
   };
 
@@ -2733,16 +2746,16 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
             </div>
             <div className="flex items-center justify-between">
               {(() => {
-                const flat = dedupeProviders(movie.providers?.flatrate || []);
-                const rentBuy = dedupeProviders([...(movie.providers?.rent || []), ...(movie.providers?.buy || [])]);
+                const flat = dedupeProviders(providers?.flatrate || []);
+                const rentBuy = dedupeProviders([...(providers?.rent || []), ...(providers?.buy || [])]);
                 const list = flat.length > 0 ? flat : rentBuy;
                 const label = flat.length > 0 ? "Stream" : rentBuy.length > 0 ? "Rent/Buy" : null;
-                if (!label || !movie.providers?.link) {
+                if (!label || !providers?.link) {
                   return <span className="text-gray-300 text-xs">No streaming listing for the selected country</span>;
                 }
                 return (
                   <a
-                    href={movie.providers.link}
+                    href={providers.link}
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
@@ -2820,11 +2833,11 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
           {/* Compact footer */}
           <div className="px-4 py-2.5 border-t border-gray-800/50">
             {(() => {
-              const flat = dedupeProviders(movie.providers?.flatrate || []);
-              const rentBuy = dedupeProviders([...(movie.providers?.rent || []), ...(movie.providers?.buy || [])]);
+              const flat = dedupeProviders(providers?.flatrate || []);
+              const rentBuy = dedupeProviders([...(providers?.rent || []), ...(providers?.buy || [])]);
               const list = flat.length > 0 ? flat : rentBuy;
               const label = flat.length > 0 ? "Stream on" : rentBuy.length > 0 ? "Rent or buy on" : null;
-              if (!label || !movie.providers?.link) {
+              if (!label || !providers?.link) {
                 return (
                   <div className="flex items-center justify-between">
                     <span className="text-gray-300 text-xs">No streaming listing for the selected country</span>
@@ -2834,7 +2847,7 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
               }
               return (
                 <a
-                  href={movie.providers.link}
+                  href={providers.link}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
