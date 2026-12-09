@@ -51,13 +51,25 @@ export function ratingRestrictionPrompt(maxRating: MaxRating | null | undefined)
   return `\n\nIMPORTANT CONTENT RATING LIMIT: Only suggest movies rated ${ratingsStr}.${excludedBlock} ${guidance}`.trim();
 }
 
+// Use the more restrictive movie tier when the TV label has an older age threshold.
+const TV_RATING_TIER: Partial<Record<string, MaxRating>> = {
+  "TV-Y": "G",
+  "TV-G": "G",
+  "TV-Y7": "PG",
+  "TV-Y7-FV": "PG",
+  "TV-PG": "PG",
+  "TV-14": "R",
+  "TV-MA": "NC-17",
+};
+
 /**
- * Is a movie's certification allowed for this max rating?
+ * Is a movie or show's certification allowed for this max rating?
  */
 export function isMovieAllowed(certification: string | undefined, maxRating: MaxRating | null | undefined): boolean {
   if (!maxRating || maxRating === "ALL") return true;
   const allowed = allowedCertifications(maxRating);
-  const cert = certification || "NR";
+  const label = certification?.trim().toUpperCase() || "NR";
+  const cert = TV_RATING_TIER[label] ?? label;
   // Block unrated content for anyone with a restriction
   if (cert === "NR") return false;
   return allowed.includes(cert);

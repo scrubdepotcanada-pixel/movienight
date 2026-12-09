@@ -337,13 +337,51 @@ export interface RatedMovie {
   rating: number; // 1-5 stars
 }
 
+// Short tuples keep the initial picker response compact without reducing the number of AI picks.
+async function askForPickerTitles(
+  prompt: string,
+  count: number,
+  kind: "movies" | "TV shows",
+  signal?: AbortSignal
+): Promise<MovieSuggestion[]> {
+  try {
+    const response = await getOpenAI().chat.completions.create({
+      model: "gpt-4o-mini",
+      temperature: 0.8,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `Recommend exactly ${count} distinct real ${kind}. Follow the rating and viewing constraints. Return compact JSON {"p":[[title,year,reason],...]}, with the release or premiere year as an integer and a specific reason tied to the user's taste in at most seven words.`,
+        },
+        { role: "user", content: prompt },
+      ],
+    }, { signal, timeout: 12000, maxRetries: 0 });
+
+    const parsed: { p?: unknown } = JSON.parse(response.choices[0]?.message?.content ?? "{}");
+    if (!Array.isArray(parsed.p)) return [];
+    return parsed.p.slice(0, count).flatMap((row: unknown): MovieSuggestion[] => {
+      if (!Array.isArray(row)) return [];
+      const [title, year, reason] = row;
+      if (typeof title !== "string" || !title.trim() || !Number.isSafeInteger(year) ||
+          typeof reason !== "string" || !reason.trim()) return [];
+      return [{ title: title.trim(), year, reason: reason.trim() }];
+    });
+  } catch {
+    // Catalog backfill is already underway, so a slow or unavailable model
+    // does not leave the picker waiting for retries.
+    return [];
+  }
+}
+
 export async function getForYouAI(
   likedMovies: RatedMovie[],
   watchedTitles: string[] = [],
   dislikedTitles: string[] = [],
   maxRating: MaxRating | null = null,
   genreName?: string | null,
-  minDecade?: string | null
+  minDecade?: string | null,
+  signal?: AbortSignal
 ): Promise<MovieSuggestion[]> {
   const excludeBlock = buildExcludeBlock(watchedTitles, dislikedTitles);
   const ratingBlock = ratingRestrictionPrompt(maxRating);
@@ -367,7 +405,7 @@ export async function getForYouAI(
     ? `- IMPORTANT: Only recommend movies released in ${minDecade} or later. Do not recommend anything older.\n`
     : `- Include movies from different decades\n`;
 
-  return askForMovies(
+  return askForPickerTitles(
     `The user picked these movies and rated each one out of 5 stars: ${movieList}.
 
 Analyze their taste — what themes, tones, eras, and styles do they gravitate toward, weighted by how highly they rated each pick? Then recommend ${count} movies they should watch next.
@@ -378,7 +416,9 @@ ${decadeRule}- Do NOT include any of the movies listed above
 ${excludeBlock}${ratingBlock}
 
 Return exactly ${count} movies.`,
-    count
+    count,
+    "movies",
+    signal
   );
 }
 
@@ -388,7 +428,8 @@ export async function getForYouShowsAI(
   dislikedTitles: string[] = [],
   maxRating: MaxRating | null = null,
   genreName?: string | null,
-  minDecade?: string | null
+  minDecade?: string | null,
+  signal?: AbortSignal
 ): Promise<ShowSuggestion[]> {
   const excludeBlock = buildExcludeBlock(watchedTitles, dislikedTitles);
   const ratingBlock = ratingRestrictionPrompt(maxRating);
@@ -412,7 +453,7 @@ export async function getForYouShowsAI(
     ? `- IMPORTANT: Only recommend shows that first aired in ${minDecade} or later. Do not recommend anything older.\n`
     : `- Include shows from different eras\n`;
 
-  return askForShows(
+  return askForPickerTitles(
     `The user picked these TV shows and rated each one out of 5 stars: ${showList}.
 
 Analyze their taste — what themes, tones, eras, and styles do they gravitate toward, weighted by how highly they rated each pick? Then recommend ${count} TV shows they should watch next.
@@ -423,6 +464,8 @@ ${decadeRule}- Do NOT include any of the shows listed above
 ${excludeBlock}${ratingBlock}
 
 Return exactly ${count} TV shows.`,
-    count
+    count,
+    "TV shows",
+    signal
   );
 }

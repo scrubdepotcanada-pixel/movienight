@@ -82,7 +82,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
       locale
   ).catch(() => []);
   const aiStarted = performance.now();
-  const suggestions = await getForYouShowsAI(allLikedShows, watchedTitles, dislikedTitles, maxRating, genreName, minDecade);
+  const suggestions = await getForYouShowsAI(allLikedShows, watchedTitles, dislikedTitles, maxRating, genreName, minDecade, req.signal);
   const tmdbStarted = performance.now();
   if (canceled()) return new Response(null, { status: 499 });
   progress(1);
