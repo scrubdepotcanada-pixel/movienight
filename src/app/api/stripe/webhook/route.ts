@@ -41,8 +41,8 @@ async function recordPayment(payment: {
 
     await transaction.execute({
       sql: `UPDATE families SET premium_until = ?, subscription_plan = ?, stripe_subscription_id = ?
-            WHERE id = ? AND COALESCE(subscription_plan, '') != 'admin'
-              AND (? = 'lifetime' OR (
+            WHERE id = ?
+              AND (? = 'lifetime' OR subscription_plan = 'admin' OR (
                 COALESCE(subscription_plan, '') != 'lifetime'
                 AND (premium_until IS NULL OR julianday(premium_until) <= julianday(?))
               ))`,

@@ -117,9 +117,13 @@ export default function PremiumPage() {
       {/* Header */}
       <header className="border-b border-gray-800/50 bg-gray-950/80 backdrop-blur-lg sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Next Movie
+          <Link href="/" className="flex min-w-0 items-center gap-2">
+            <Image src="/favicon.svg" alt="" width={32} height={32} unoptimized />
+            <span className="flex flex-col">
+              <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-lg font-bold leading-tight text-transparent sm:text-xl">
+                Next Movie
+              </span>
+              <span className="text-xs font-medium leading-tight text-purple-200">Premium</span>
             </span>
           </Link>
           <Link
@@ -143,9 +147,6 @@ export default function PremiumPage() {
               className="w-full h-full object-contain drop-shadow-2xl"
               priority
             />
-          </div>
-          <div className="inline-flex items-center gap-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold uppercase tracking-wider px-4 py-1.5 rounded-full mb-4">
-            Premium
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold mb-4">
             Get more from{" "}

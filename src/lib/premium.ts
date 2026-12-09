@@ -1,8 +1,9 @@
 import db from "./db";
+import { isAdminEmail } from "./session";
 
 export interface PremiumStatus {
   isPremium: boolean;
-  plan: "monthly" | "yearly" | "lifetime" | "gifted" | "admin" | null;
+  plan: "monthly" | "yearly" | "lifetime" | "gifted" | null;
   expiresAt: string | null;
 }
 
@@ -16,7 +17,7 @@ export const FREE_MEMBER_LIMIT = 2;
 
 export async function getFamilyPremiumStatus(familyId: string): Promise<PremiumStatus> {
   const row = await db.execute({
-    sql: "SELECT premium_until, subscription_plan FROM families WHERE id = ?",
+    sql: "SELECT premium_until, subscription_plan, email, google_id FROM families WHERE id = ?",
     args: [familyId],
   });
 
@@ -27,15 +28,13 @@ export async function getFamilyPremiumStatus(familyId: string): Promise<PremiumS
   const premiumUntil = row.rows[0].premium_until as string | null;
   const plan = row.rows[0].subscription_plan as string | null;
 
-  if (!premiumUntil) {
-    return { isPremium: false, plan: null, expiresAt: null };
-  }
-
-  const isPremium = new Date(premiumUntil) > new Date();
+  const isAdmin = Boolean(row.rows[0].google_id) && isAdminEmail(row.rows[0].email as string | null);
+  const planExpiresAt = plan === "admin" ? null : premiumUntil;
+  const hasPaidAccess = Boolean(planExpiresAt && new Date(planExpiresAt) > new Date());
   return {
-    isPremium,
-    plan: plan === "monthly" || plan === "yearly" || plan === "lifetime" || plan === "gifted" || plan === "admin" ? plan : null,
-    expiresAt: premiumUntil,
+    isPremium: isAdmin || hasPaidAccess,
+    plan: planExpiresAt && (plan === "monthly" || plan === "yearly" || plan === "lifetime" || plan === "gifted") ? plan : null,
+    expiresAt: planExpiresAt,
   };
 }
 

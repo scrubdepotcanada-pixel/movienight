@@ -54,13 +54,6 @@ export async function getOrCreateFamily(): Promise<string | null> {
     if (byId.rows.length > 0) {
       const familyId = String(byId.rows[0].id);
 
-      if (isAdminEmail(email)) {
-        await db.execute({
-          sql: "UPDATE families SET premium_until = ?, subscription_plan = ? WHERE id = ?",
-          args: ["2099-12-31T23:59:59Z", "admin", familyId],
-        });
-      }
-
       // Catch-up for accounts created before guest migration existed: if this
       // account has no members yet and a guest session cookie is still
       // sitting in the browser, pull that guest's data in now.
@@ -113,25 +106,20 @@ export async function getOrCreateFamily(): Promise<string | null> {
         args: [guestId],
       });
       if (guestFamily.rows.length > 0) {
-        const premiumUntil = isAdminEmail(email) ? "2099-12-31T23:59:59Z" : null;
-        const plan = isAdminEmail(email) ? "admin" : null;
         await db.execute({
           sql: `UPDATE families
-                SET google_id = ?, email = ?, name = ?, avatar = ?, ip_address = NULL,
-                    premium_until = COALESCE(premium_until, ?), subscription_plan = COALESCE(subscription_plan, ?)
+                SET google_id = ?, email = ?, name = ?, avatar = ?, ip_address = NULL
                 WHERE id = ?`,
-          args: [userId, email, name, image, premiumUntil, plan, guestId],
+          args: [userId, email, name, image, guestId],
         });
         cookieStore.delete("guest_family_id");
         return guestId;
       }
     }
 
-    const premiumUntil = isAdminEmail(email) ? "2099-12-31T23:59:59Z" : null;
-    const plan = isAdminEmail(email) ? "admin" : null;
     await db.execute({
-      sql: "INSERT INTO families (id, google_id, email, name, avatar, premium_until, subscription_plan) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      args: [userId, userId, email, name, image, premiumUntil, plan],
+      sql: "INSERT INTO families (id, google_id, email, name, avatar) VALUES (?, ?, ?, ?, ?)",
+      args: [userId, userId, email, name, image],
     });
 
     return userId;

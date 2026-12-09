@@ -9,10 +9,9 @@ const planLabels = {
   yearly: "Yearly plan",
   lifetime: "Lifetime plan",
   gifted: "Gifted access",
-  admin: "Admin access",
 } as const;
 
-type BillingStatus = PremiumStatus & { renewalAt: string | null };
+type BillingStatus = PremiumStatus & { renewalAt: string | null; isAdmin: boolean };
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(date));
@@ -108,9 +107,10 @@ function PricingOptions({ signedIn, sessionLoading }: { signedIn: boolean; sessi
           {billing.plan && <p className="mt-1 text-sm text-gray-200">{planLabels[billing.plan]}</p>}
           {billing.renewalAt ? (
             <p className="text-sm text-gray-300">Next renewal {formatDate(billing.renewalAt)}</p>
-          ) : billing.expiresAt && billing.plan !== "lifetime" && billing.plan !== "admin" ? (
+          ) : billing.expiresAt && billing.plan !== "lifetime" ? (
             <p className="text-sm text-gray-300">Access through {formatDate(billing.expiresAt)}</p>
           ) : null}
+          {billing.isAdmin && <p className="mt-2 text-xs text-gray-400">Admin access</p>}
         </div>
       )}
       {statusError && (
