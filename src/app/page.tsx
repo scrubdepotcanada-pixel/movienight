@@ -108,7 +108,7 @@ export default function Home() {
 
         <h2>How Next Movie Works</h2>
         <ol>
-          <li>Go to nextmovie.app and tap Start Movie Night. No download needed.</li>
+          <li>Go to nextmovie.app and tap Start as a guest. No download needed.</li>
           <li>Make a profile for each family member with their age.</li>
           <li>Pick a genre, type a mood like &quot;cozy rainy day movie&quot;, or search by title.</li>
           <li>Like or skip movies. The AI learns what you love.</li>
@@ -213,7 +213,7 @@ export default function Home() {
         <p>
           Next Movie works in your browser at nextmovie.app. No download needed.
           It works on iPhone, Android, iPad, and any laptop or desktop.
-          Just open the site and tap Start Movie Night.
+          Just open the site and tap Start as a guest.
         </p>
         <h3>Does Next Movie work in the United States?</h3>
         <p>

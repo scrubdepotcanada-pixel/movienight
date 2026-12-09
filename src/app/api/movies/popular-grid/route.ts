@@ -46,17 +46,19 @@ export async function GET(req: NextRequest) {
     }, locale, page),
   ]);
 
+  const today = new Date().toISOString().slice(0, 10);
+  const isReleased = (movie: Movie) => Boolean(movie.release_date && movie.release_date <= today);
   const seen = new Set<number>();
   const combined: Movie[] = [];
   const maxLen = Math.max(newFilms.length, topRated.length);
   for (let i = 0; i < maxLen; i++) {
     const nf = newFilms[i];
-    if (nf && nf.poster_path && !seen.has(nf.id)) {
+    if (nf && isReleased(nf) && nf.poster_path && !seen.has(nf.id)) {
       seen.add(nf.id);
       combined.push(nf);
     }
     const tr = topRated[i];
-    if (tr && tr.poster_path && !seen.has(tr.id)) {
+    if (tr && isReleased(tr) && tr.poster_path && !seen.has(tr.id)) {
       seen.add(tr.id);
       combined.push(tr);
     }

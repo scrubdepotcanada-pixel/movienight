@@ -29,7 +29,9 @@ export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, 
 
   const movies = await Promise.all(rated.map(async (movie) => ({
     ...movie,
-    providers: uniqueProviderNames((await getWatchProviders(movie.id, "US")).flatrate),
+    providers: uniqueProviderNames((await getWatchProviders(movie.id, "US")).flatrate?.filter(
+      (provider) => !filters.providerId || provider.provider_id === filters.providerId,
+    )),
   })));
 
   return movies.filter((movie) => movie.providers.length > 0).slice(0, limit);
