@@ -4,46 +4,45 @@ import { useState } from "react";
 import { useSession, signIn } from "next-auth/react";
 
 export default function PricingCards() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [loading, setLoading] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const handleCheckout = async (plan: string) => {
-    if (!session) {
-      signIn("google");
-      return;
-    }
-    setLoading(plan);
+  async function openBilling(path: string, selection: string, plan?: string) {
+    setLoading(selection);
+    setError(null);
     try {
-      const res = await fetch("/api/stripe/checkout", {
+      if (!session) {
+        await signIn("google", { redirectTo: "/premium" });
+        return;
+      }
+
+      const res = await fetch(path, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan }),
+        ...(plan && {
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ plan }),
+        }),
       });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
-      } else {
-        alert(data.error || "Something went wrong");
-      }
-    } catch {
-      alert("Failed to start checkout");
-    }
-    setLoading(null);
-  };
 
-  const handlePortal = async () => {
-    setLoading("portal");
-    try {
-      const res = await fetch("/api/stripe/portal", { method: "POST" });
-      const data = await res.json();
-      if (data.url) {
-        window.location.href = data.url;
+      const data = await res.json().catch(() => null);
+      if (res.ok && typeof data?.url === "string") {
+        window.location.assign(data.url);
+        return;
       }
+
+      const message = data?.error || `Billing returned an unexpected response (${res.status}).`;
+      setError(data?.reference ? `${message} Reference: ${data.reference}` : message);
     } catch {
-      alert("Failed to open billing portal");
+      setError("Couldn’t connect to billing. Please try again.");
+    } finally {
+      setLoading(null);
     }
-    setLoading(null);
-  };
+  }
+
+  const handleCheckout = (plan: string) => openBilling("/api/stripe/checkout", plan, plan);
+  const handlePortal = () => openBilling("/api/stripe/portal", "portal");
+  const busy = loading !== null || status === "loading";
 
   return (
     <div>
@@ -55,7 +54,7 @@ export default function PricingCards() {
           <p className="text-gray-500 text-xs mt-1 mb-6">per month</p>
           <button
             onClick={() => handleCheckout("monthly")}
-            disabled={loading === "monthly"}
+            disabled={busy}
             className="w-full bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-semibold transition-colors disabled:opacity-50"
           >
             {loading === "monthly" ? "..." : session ? "Subscribe" : "Sign in to subscribe"}
@@ -73,7 +72,7 @@ export default function PricingCards() {
           <p className="text-purple-400 text-xs mb-5">$4.17/month</p>
           <button
             onClick={() => handleCheckout("yearly")}
-            disabled={loading === "yearly"}
+            disabled={busy}
             className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white py-3 rounded-xl font-bold transition-all hover:scale-[1.02] disabled:opacity-50"
           >
             {loading === "yearly" ? "..." : session ? "Subscribe" : "Sign in to subscribe"}
@@ -88,7 +87,7 @@ export default function PricingCards() {
           <p className="text-green-400 text-xs mb-5">Pay once, keep forever</p>
           <button
             onClick={() => handleCheckout("lifetime")}
-            disabled={loading === "lifetime"}
+            disabled={busy}
             className="w-full bg-gray-700 hover:bg-gray-600 text-white py-3 rounded-xl font-semibold transition-colors disabled:opacity-50"
           >
             {loading === "lifetime" ? "..." : session ? "Buy Lifetime" : "Sign in to buy"}
@@ -96,12 +95,17 @@ export default function PricingCards() {
         </div>
       </div>
 
+      {error && (
+        <p role="alert" className="mx-auto mb-4 max-w-3xl text-center text-sm text-red-300">
+          {error}
+        </p>
+      )}
       <p className="text-center text-gray-600 text-xs">
         Cancel anytime. No questions asked.
         {session && (
           <>
             {" · "}
-            <button onClick={handlePortal} className="text-purple-400 hover:text-purple-300 transition-colors">
+            <button onClick={handlePortal} disabled={busy} className="text-purple-400 hover:text-purple-300 transition-colors">
               Manage billing
             </button>
           </>

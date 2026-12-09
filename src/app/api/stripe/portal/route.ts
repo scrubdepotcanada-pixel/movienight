@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
-import stripe from "@/lib/stripe";
+import { getStripe } from "@/lib/stripe";
 import db, { initDB } from "@/lib/db";
 
 export async function POST() {
@@ -25,7 +25,7 @@ export async function POST() {
   }
 
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://nextmovie.app";
-  const portalSession = await stripe.billingPortal.sessions.create({
+  const portalSession = await getStripe().billingPortal.sessions.create({
     customer: customerId,
     return_url: `${baseUrl}/premium`,
   });

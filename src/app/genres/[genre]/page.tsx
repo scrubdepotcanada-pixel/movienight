@@ -14,7 +14,8 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  return GENRES.map((g) => ({ genre: g.slug }));
+  // Generate on first request so a TMDB outage cannot block deployment.
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

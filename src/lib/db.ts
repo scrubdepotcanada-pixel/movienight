@@ -137,6 +137,9 @@ export async function initDB() {
       paid_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (family_id) REFERENCES families(id)
     )`,
+    `CREATE TABLE IF NOT EXISTS stripe_fulfillments (
+      object_id TEXT PRIMARY KEY
+    )`,
     `CREATE TABLE IF NOT EXISTS feedback (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       name TEXT,
@@ -175,6 +178,7 @@ export async function initDB() {
     "ALTER TABLE families ADD COLUMN subscription_plan TEXT",
     "ALTER TABLE families ADD COLUMN ip_address TEXT",
     "ALTER TABLE families ADD COLUMN stripe_customer_id TEXT",
+    "ALTER TABLE families ADD COLUMN stripe_subscription_id TEXT",
     "ALTER TABLE families ADD COLUMN gifted_at TEXT",
     "ALTER TABLE families ADD COLUMN feedback_email_sent_at TEXT",
     "ALTER TABLE families ADD COLUMN expiry_email_sent_at TEXT",
@@ -204,7 +208,7 @@ const db = new Proxy({} as Client, {
     const realDb = getDB();
     const value = (realDb as unknown as Record<string | symbol, unknown>)[prop];
     if (typeof value === "function") {
-      return (value as Function).bind(realDb);
+      return value.bind(realDb);
     }
     return value;
   },

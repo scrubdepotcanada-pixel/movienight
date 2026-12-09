@@ -14,7 +14,8 @@ interface Props {
 }
 
 export async function generateStaticParams() {
-  return US_PROVIDERS.map((p) => ({ provider: p.slug }));
+  // Generate on first request so a TMDB outage cannot block deployment.
+  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
