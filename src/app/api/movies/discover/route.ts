@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
   const providerId = req.nextUrl.searchParams.get("providerId");
   const providerName = req.nextUrl.searchParams.get("providerName") || undefined;
   const personId = req.nextUrl.searchParams.get("personId");
+  const originCountry = req.nextUrl.searchParams.get("originCountry");
+  if (originCountry && originCountry !== "IR") return NextResponse.json({ error: "Unsupported cinema filter" }, { status: 400 });
   const language = req.nextUrl.searchParams.get("language") || undefined;
   const languageName = req.nextUrl.searchParams.get("languageName") || undefined;
   const excludeIdsParam = req.nextUrl.searchParams.get("excludeIds");
@@ -31,7 +33,7 @@ export async function GET(req: NextRequest) {
   );
 
   // The one-service filter is available to guests and free accounts.
-  const hasPremiumFilter = decade || minRating || maxRuntime || personId || language;
+  const hasPremiumFilter = decade || minRating || maxRuntime || personId || language || originCountry;
   if (hasPremiumFilter && (!familyId || !(await getFamilyPremiumStatus(familyId)).isPremium)) {
     return NextResponse.json({ error: "PREMIUM_REQUIRED", message: "Upgrade to use advanced filters" }, { status: 403 });
   }
@@ -53,7 +55,7 @@ export async function GET(req: NextRequest) {
     maxRating = restrictions.maxRating;
   }
 
-  const movies = await discoverMovies({
+  const filters = {
     genre: genreName ? getGenreId(genreName) : undefined,
     decade,
     minYear: Number.isInteger(minYear) && minYear > 1800 ? minYear : undefined,
@@ -62,12 +64,16 @@ export async function GET(req: NextRequest) {
     providerId: providerId ? Number(providerId) : undefined,
     personId: personId ? Number(personId) : undefined,
     language,
+    originCountry: originCountry === "IR" ? "IR" as const : undefined,
     watchRegion,
     minVoteCount: 100,
     monetizationTypes: providerId ? "flatrate" : undefined,
     sortBy: "vote_count.desc",
     maxRating: maxRating || undefined,
-  }, locale);
+  };
+  const pages = originCountry || language === "fa" ? [1, 2] : [1];
+  const batches = await Promise.all(pages.map((page) => discoverMovies(filters, locale, page)));
+  const movies = [...new Map(batches.flat().map((movie) => [movie.id, movie])).values()];
 
   const qualifying = movies.filter((movie) =>
     movie.poster_path && isReleased(movie.release_date) && (movie.vote_count ?? 0) >= 100 && !excludeIds.has(movie.id),
@@ -84,7 +90,8 @@ export async function GET(req: NextRequest) {
     if (maxRuntime && (!details?.runtime || details.runtime > Number(maxRuntime))) return null;
 
     const criteria = [
-      languageName ? `${languageName}-language` : null,
+      originCountry === "IR" ? "Iranian cinema" : null,
+      language === "fa" ? "Persian-language" : languageName ? `${languageName}-language` : null,
       minRating ? `rated ${minRating}+` : null,
       details?.runtime ? `${details.runtime} minutes` : null,
       genreName,

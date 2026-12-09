@@ -66,9 +66,9 @@ const FEATURES = [
   },
   {
     icon: "🌍",
-    title: "Language Filter",
+    title: "Language & Cinema Filters",
     description:
-      "Use the movie picker to find movies in one original language.",
+      "Browse movies by original language, including Persian (Farsi), or choose Iranian Cinema to find movies from Iran.",
     tag: "Filter",
   },
   {

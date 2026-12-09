@@ -212,7 +212,7 @@ export default function ClientPage() {
   const [showProvidersPanel, setShowProvidersPanel] = useState(false);
   const [discoverFilters, setDiscoverFilters] = useState<{
     providerId?: number; providerName?: string; region?: string;
-    language?: string; languageName?: string;
+    language?: string; languageName?: string; originCountry?: "IR";
     minRating?: number; maxRuntime?: number;
   }>({});
   const [showFilterBar, setShowFilterBar] = useState(false);
@@ -763,7 +763,7 @@ export default function ClientPage() {
   };
 
   const hasActiveDiscoverFilter = !!(
-    discoverFilters.providerId || discoverFilters.language || discoverFilters.minRating || discoverFilters.maxRuntime
+    discoverFilters.providerId || discoverFilters.language || discoverFilters.originCountry || discoverFilters.minRating || discoverFilters.maxRuntime
   );
 
   const buildDiscoverParams = useCallback((minYear?: string | null) => {
@@ -773,6 +773,7 @@ export default function ClientPage() {
       params.set("providerId", String(discoverFilters.providerId));
       if (discoverFilters.providerName) params.set("providerName", discoverFilters.providerName);
     }
+    if (discoverFilters.originCountry) params.set("originCountry", discoverFilters.originCountry);
     if (discoverFilters.language) {
       params.set("language", discoverFilters.language);
       if (discoverFilters.languageName) params.set("languageName", discoverFilters.languageName);

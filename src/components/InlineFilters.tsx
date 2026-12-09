@@ -11,7 +11,7 @@ interface InlineFiltersProps {
     genre?: string; decade?: string; minRating?: number; maxRuntime?: number;
     providerId?: number; providerName?: string; region?: string;
     personId?: number; personName?: string;
-    language?: string; languageName?: string;
+    language?: string; languageName?: string; originCountry?: "IR";
   };
   onChange: (filters: InlineFiltersProps["filters"]) => void;
   onClear: () => void;
@@ -30,6 +30,7 @@ const GENRES = [
 ];
 
 const LANGUAGES = [
+  { code: "fa", name: "Persian (Farsi)", flag: "🇮🇷" },
   { code: "en", name: "English", flag: "🇬🇧" },
   { code: "fr", name: "French", flag: "🇫🇷" },
   { code: "es", name: "Spanish", flag: "🇪🇸" },
@@ -242,6 +243,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
     if (patch.decade) trackFilter("decade", `${patch.decade}s`);
     if (patch.minRating) trackFilter("rating", `${patch.minRating}+`);
     if (patch.maxRuntime) trackFilter("runtime", `<${patch.maxRuntime}m`);
+    if (patch.originCountry) trackFilter("origin", patch.originCountry);
     if (patch.language) trackFilter("language", patch.languageName || patch.language);
     if (patch.personId) trackFilter("person", patch.personName || String(patch.personId));
     onChange({ ...filters, ...patch });
@@ -249,7 +251,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
 
   const currentRegion = region ?? detectedCountry;
 
-  const hasAny = !!(filters.providerId || filters.genre || filters.decade || filters.minRating || filters.maxRuntime || filters.personId);
+  const hasAny = !!(filters.providerId || filters.genre || filters.decade || filters.minRating || filters.maxRuntime || filters.personId || filters.language || filters.originCountry);
 
   return (
     <div className="max-w-6xl mx-auto px-4 mb-4">
@@ -273,10 +275,11 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
 
           {/* Language — premium only */}
           {show("language") && (isPremium ? (
-            <FilterDropdown label="Language" value={filters.languageName || "Any"} active={!!filters.language}>
-              <DropdownItem label="Any language" selected={!filters.language} onClick={() => update({ language: undefined, languageName: undefined })} />
+            <FilterDropdown label="Language / Cinema" value={filters.originCountry === "IR" ? "Iranian Cinema" : filters.languageName || "Any"} active={!!(filters.language || filters.originCountry)}>
+              <DropdownItem label="Any language or cinema" selected={!filters.language && !filters.originCountry} onClick={() => update({ language: undefined, languageName: undefined, originCountry: undefined })} />
+              <DropdownItem label="🇮🇷 Iranian Cinema" selected={filters.originCountry === "IR"} onClick={() => update({ originCountry: "IR", language: undefined, languageName: undefined })} />
               {LANGUAGES.map(l => (
-                <DropdownItem key={l.code} label={`${l.flag} ${l.name}`} selected={filters.language === l.code} onClick={() => update({ language: l.code, languageName: l.name })} />
+                <DropdownItem key={l.code} label={`${l.flag} ${l.name}`} selected={filters.language === l.code} onClick={() => update({ language: l.code, languageName: l.name, originCountry: undefined })} />
               ))}
             </FilterDropdown>
           ) : (
@@ -286,7 +289,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
               title="Upgrade to Premium"
             >
               <span>🌍</span>
-              <span>Language</span>
+              <span>Language / Cinema</span>
               <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}

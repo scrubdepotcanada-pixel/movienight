@@ -307,6 +307,7 @@ export interface DiscoverFilters {
   watchRegion?: string;
   personId?: number;
   language?: string;
+  originCountry?: "IR";
   maxRating?: string; // MPAA cap, e.g. "PG-13" — maps to TMDB's certification.lte
   monetizationTypes?: string; // e.g. "flatrate" to restrict to subscription-included titles
 }
@@ -352,6 +353,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
   }
   if (filters.personId) params.set("with_people", String(filters.personId));
   if (filters.language) params.set("with_original_language", filters.language);
+  if (filters.originCountry) params.set("with_origin_country", filters.originCountry);
   if (filters.decade) {
     const startYear = parseInt(filters.decade);
     params.set("primary_release_date.gte", `${startYear}-01-01`);
