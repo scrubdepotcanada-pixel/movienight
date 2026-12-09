@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 interface PremiumModalProps {
   onClose: () => void;
   feature?: string;
+  onPlans?: () => void;
 }
 
-export default function PremiumModal({ onClose, feature }: PremiumModalProps) {
+export default function PremiumModal({ onClose, feature, onPlans }: PremiumModalProps) {
   const router = useRouter();
 
   return (
@@ -37,7 +38,7 @@ export default function PremiumModal({ onClose, feature }: PremiumModalProps) {
           </div>
 
           <button
-            onClick={() => { onClose(); router.push("/premium"); }}
+            onClick={() => { onPlans?.(); onClose(); router.push("/premium"); }}
             className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white py-3 rounded-2xl font-bold transition-all hover:scale-[1.02] mb-3"
           >
             See Plans &amp; Features &rarr;

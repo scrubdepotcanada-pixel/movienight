@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { getUpgradePlacement, trackResults } from "@/lib/results-funnel";
 import type { PremiumStatus } from "@/lib/premium";
 import { useSession, signIn } from "next-auth/react";
 
@@ -105,7 +106,9 @@ export default function PricingCards() {
     setLoading(selection);
     setError(null);
     try {
+      const placement = plan ? getUpgradePlacement() : null;
       if (!signedIn) {
+        if (placement) trackResults("signup_start", placement, plan);
         await signIn("google", { redirectTo: "/premium" });
         return;
       }
@@ -120,6 +123,10 @@ export default function PricingCards() {
 
       const data = await res.json().catch(() => null);
       if (res.ok && typeof data?.url === "string") {
+        if (placement) {
+          trackResults("subscribe_start", placement, plan);
+          try { sessionStorage.setItem("nextmovie_results_checkout_started", "1"); } catch {}
+        }
         window.location.assign(data.url);
         return;
       }

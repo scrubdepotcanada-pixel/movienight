@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
+import { FeatureNotify, LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet, type ResultsOffer } from "@/components/ResultsPremium";
+import { getUpgradePlacement, PENDING_SAVED_PICK_KEY, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters from "@/components/InlineFilters";
@@ -274,6 +276,12 @@ export default function ClientPage() {
 
   // ── Search, people, and mood ──
   const [isPremium, setIsPremium] = useState(false);
+  const [billingIdentity, setBillingIdentity] = useState<string | null>(null);
+  const [extraPickCount, setExtraPickCount] = useState(0);
+  const [resultsOffer, setResultsOffer] = useState<ResultsOffer | null>(null);
+  const [saveOffer, setSaveOffer] = useState<SavedPick | null>(null);
+  const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+  const [saveError, setSaveError] = useState("");
   const [memberLimit, setMemberLimit] = useState<number | null>(null);
   const [profileActionError, setProfileActionError] = useState("");
   const [searchMode, setSearchMode] = useState<"browse" | "search" | "person">("browse");
@@ -391,6 +399,7 @@ export default function ClientPage() {
     const restoredStash = (snap.picksStash as Record<"movie" | "show", Array<{ movie: Movie; rating: number }>>) || { movie: [], show: [] };
     setPicksStash(restoredStash);
     rememberMovies([...(restoredStash.movie || []), ...(restoredStash.show || [])].map((p) => p.movie));
+    setExtraPickCount(typeof snap.extraPickCount === "number" ? snap.extraPickCount : 0);
     seedTitlesRef.current = Array.isArray(snap.seedTitles) ? (snap.seedTitles as string[]) : [];
     shownIdsRef.current = new Set(Array.isArray(snap.shownIds) ? (snap.shownIds as number[]) : []);
     guestLikedTitlesRef.current = Array.isArray(snap.guestLikedTitles) ? (snap.guestLikedTitles as string[]) : [];
@@ -447,6 +456,7 @@ export default function ClientPage() {
         recommendations,
         recBuffer,
         seedTitles: seedTitlesRef.current,
+        extraPickCount,
         shownIds: Array.from(shownIdsRef.current),
         guestLikedTitles: guestLikedTitlesRef.current,
         guestExcludedIds: Array.from(guestExcludedIdsRef.current),
@@ -455,7 +465,7 @@ export default function ClientPage() {
         savedAt: Date.now(),
       }));
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount]);
 
   // A real sign-in supersedes any saved guest session — drop it so it can
   // never resurface stale picks after logging out and returning as a guest.
@@ -482,11 +492,80 @@ export default function ClientPage() {
 
   useEffect(() => {
     if (status !== "authenticated" && !guestMode) return;
-    fetch("/api/premium").then((r) => r.json()).then((d) => {
-      setIsPremium(Boolean(d?.isPremium));
-      setMemberLimit(typeof d?.memberLimit === "number" ? d.memberLimit : null);
-    }).catch(() => {});
-  }, [status, guestMode]);
+    const controller = new AbortController();
+    const identity = session?.user?.id;
+    const upgraded = new URLSearchParams(window.location.search).has("upgraded");
+    async function loadBilling() {
+      for (let attempt = 0; attempt < (upgraded ? 5 : 1); attempt++) {
+        const response = await fetch("/api/premium", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (controller.signal.aborted) return;
+        setIsPremium(Boolean(data.isPremium));
+        setMemberLimit(typeof data.memberLimit === "number" ? data.memberLimit : null);
+        setBillingIdentity(identity ?? null);
+        if (!upgraded) return;
+        const placement = getUpgradePlacement();
+        if (data.isPremium && placement && sessionStorage.getItem("nextmovie_results_checkout_started") === "1") {
+          trackResults("subscribe", placement, data.plan || "premium");
+          sessionStorage.removeItem(UPGRADE_PLACEMENT_KEY);
+          sessionStorage.removeItem("nextmovie_results_checkout_started");
+          const url = new URL(window.location.href);
+          url.searchParams.delete("upgraded");
+          window.history.replaceState(window.history.state, "", url);
+          return;
+        }
+        if (!placement) return;
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        if (controller.signal.aborted) return;
+      }
+    }
+    void loadBilling().catch(() => {});
+    return () => controller.abort();
+  }, [status, guestMode, session?.user?.id]);
+
+  useEffect(() => { setSavedKeys(new Set()); }, [session?.user?.id]);
+
+  useEffect(() => {
+    if (status !== "authenticated" || step !== "results" || isPremium || !billingIdentity || billingIdentity !== session?.user?.id) return;
+    const controller = new AbortController();
+    fetch("/api/saved-picks", { signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((result: { picks?: SavedPick[] } | null) => {
+        if (result?.picks && !controller.signal.aborted) {
+          setSavedKeys(new Set(result.picks.map((pick) => `${pick.kind}-${pick.id}`)));
+        }
+      }).catch(() => {});
+    return () => controller.abort();
+  }, [billingIdentity, isPremium, session?.user?.id, status, step]);
+
+  function openResultsOffer(offer: ResultsOffer) {
+    trackResults("tap", offer.placement, offer.id);
+    setResultsOffer(offer);
+  }
+
+  async function saveResult(movie: Movie) {
+    const pick: SavedPick = { id: movie.id, title: movie.title, kind: contentType };
+    trackResults("tap", "save_heart");
+    setSaveError("");
+    if (status !== "authenticated") {
+      trackResults("view", "save_heart", "account_prompt");
+      setSaveOffer(pick);
+      return;
+    }
+    try {
+      const response = await fetch("/api/saved-picks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pick),
+      });
+      if (!response.ok) throw new Error();
+      setSavedKeys((current) => new Set(current).add(`${pick.kind}-${pick.id}`));
+      trackResults("saved", "save_heart");
+    } catch {
+      setSaveError("Couldn’t save this pick. Please try again.");
+    }
+  }
 
   // Capture a ?genre=<id>[&type=show] link (from /genres' "Browse X" cards)
   // or a ?mood=<text>[&type=show] link (from a blog post's "get picks like
@@ -735,6 +814,8 @@ export default function ClientPage() {
     setStep("loading");
     setActiveMood(mood);
     setActiveCategory("mood");
+    setExtraPickCount(0);
+    seedTitlesRef.current = [];
     setLikedStreak([]);
     setMinDecade(null);
     setEraExhausted(null);
@@ -811,6 +892,8 @@ export default function ClientPage() {
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "pick" };
     setRecommendationStage(null);
+    setExtraPickCount(0);
+    seedTitlesRef.current = [];
     setStep("loading");
     setActiveMood(null);
     setActiveCategory("filtered");
@@ -975,6 +1058,8 @@ export default function ClientPage() {
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "saved-genres" };
     setRecommendationStage(null);
+    setExtraPickCount(0);
+    seedTitlesRef.current = [];
     setStep("loading");
     const base = savedType === "show" ? "/api/shows" : "/api/movies";
 
@@ -1217,6 +1302,7 @@ export default function ClientPage() {
     setActiveMood(null);
     setLikedStreak([]);
     seedTitlesRef.current = titles;
+    setExtraPickCount(0);
 
     try {
       const res = await fetch(`${apiBase}/for-you`, {
@@ -1240,13 +1326,14 @@ export default function ClientPage() {
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
-      const data = await readRecommendationProgress<{ movies: Movie[] }>(res, (stage) => {
+      const data = await readRecommendationProgress<{ movies: Movie[]; extraPickCount?: number }>(res, (stage) => {
         if (!controller.signal.aborted) setRecommendationStage(stage);
       });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("Recommendations unavailable");
       const all = data.movies || [];
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
+      setExtraPickCount(data.extraPickCount ?? 0);
       setRecommendations(all);
       setRecBuffer([]);
       setStep(all.length ? "results" : "pick");
@@ -1508,6 +1595,9 @@ export default function ClientPage() {
     setEraExhausted(null);
     handleBackToDiscovery();
     seedTitlesRef.current = [];
+    setExtraPickCount(0);
+    setResultsOffer(null);
+    setSaveOffer(null);
     // Deliberately NOT clearing shownIdsRef — it accumulates for the whole
     // session so "Pick Again" (and any other fresh search) doesn't forget
     // what's already been shown and start repeating it.
@@ -2362,6 +2452,8 @@ export default function ClientPage() {
         providersMatchRegion(movie.providers, region) ? movie : { ...movie, providers: undefined }),
       preferredProviders
     );
+    const showFreeOffers = status === "unauthenticated" || (status === "authenticated" && Boolean(billingIdentity) && billingIdentity === session?.user?.id && !isPremium);
+    const seeds = seedTitlesRef.current.slice(0, 3);
     const hiddenByDecade = recommendations.length > 0 && displayedRecommendations.length === 0;
 
     return (
@@ -2415,6 +2507,17 @@ export default function ClientPage() {
             </div>
           </div>
 
+          {showFreeOffers && contentType === "movie" && displayedRecommendations.length > 0 && (
+            <div aria-label="Premium refinement options" className="mb-4 flex flex-wrap items-center justify-center gap-2">
+              <span className="text-sm text-gray-300">Refine</span>
+              {REFINEMENTS.map(({ label, detail, id }) => (
+                <button key={id} type="button" onClick={() => openResultsOffer({ placement: "refine_bar", id, detail })} className="rounded-full border border-purple-700/70 px-3 py-1 text-xs text-purple-200 hover:bg-purple-900/50">
+                  <span aria-hidden="true">🔒 </span>{label}<span className="sr-only"> · Premium</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Decade filter */}
           <div className="flex items-center justify-center gap-2 flex-wrap mb-4">
             <span className="text-gray-500 text-xs font-medium mr-1">Era</span>
@@ -2455,15 +2558,34 @@ export default function ClientPage() {
 
           <div className="space-y-4">
             {displayedRecommendations.map((movie: Movie, i: number) => (
-              <SwipeableCard
-                key={movie.id}
-                onSwipeLeft={() => handleSwipe(movie, "left")}
-                onSwipeRight={() => handleSwipe(movie, "right")}
-                isSwiping={swipingId === movie.id}
-              >
-                <FlippableCard movie={movie} index={i} contentType={contentType} region={region} key={region} />
-              </SwipeableCard>
+              <div key={movie.id}>
+                <SwipeableCard
+                  onSwipeLeft={() => handleSwipe(movie, "left")}
+                  onSwipeRight={() => handleSwipe(movie, "right")}
+                  isSwiping={swipingId === movie.id}
+                >
+                  <FlippableCard movie={movie} index={i} contentType={contentType} region={region} key={region} />
+                </SwipeableCard>
+                {showFreeOffers && (
+                  <div className="mt-2 flex justify-end">
+                    <button type="button"
+                      aria-label={savedKeys.has(`${contentType}-${movie.id}`) ? `Saved ${movie.title}` : `Save ${movie.title}`}
+                      disabled={savedKeys.has(`${contentType}-${movie.id}`)}
+                      onClick={() => void saveResult(movie)}
+                      className="rounded-full border border-gray-700 px-3 py-1 text-sm text-purple-200 hover:bg-purple-900/50">
+                      {savedKeys.has(`${contentType}-${movie.id}`) ? "♥ Saved" : "♡ Save"}
+                    </button>
+                    {savedKeys.has(`${contentType}-${movie.id}`) && <Link href="/saved-picks" className="ml-2 self-center text-sm text-purple-200 underline">View saved picks</Link>}
+                  </div>
+                )}
+                {showFreeOffers && i === 2 && (
+                  <div className="mt-4">
+                    <ResultsPremiumCard seeds={seeds} />
+                  </div>
+                )}
+              </div>
             ))}
+            {saveError && <p role="alert" className="text-sm text-red-300">{saveError}</p>}
           </div>
 
           {displayedRecommendations.length > 0 && (
@@ -2567,6 +2689,18 @@ export default function ClientPage() {
             </div>
           )}
 
+          {showFreeOffers && displayedRecommendations.length > 0 && (
+            <>
+              {extraPickCount > 0 && !minDecade && seeds.length > 0 && (
+                <LockedExtraPicks count={extraPickCount} seeds={seeds} onOpen={() => openResultsOffer({
+                  placement: "extra_picks", detail: "Unlock up to 30 matches when your picks and filters support a longer list",
+                })} />
+              )}
+              {status === "authenticated" && <Link href="/saved-picks" className="mt-5 inline-block text-sm text-purple-200 underline">View saved picks</Link>}
+              <FeatureNotify placement="coming_soon" />
+            </>
+          )}
+
           <div className="mt-8 flex flex-col items-center gap-4">
             <button
               onClick={() => handleStartOver()}
@@ -2592,6 +2726,26 @@ export default function ClientPage() {
             )}
           </div>
         </div>
+        {showFreeOffers && resultsOffer && <ResultsUpgradeSheet offer={resultsOffer} onClose={() => setResultsOffer(null)} />}
+        {showFreeOffers && saveOffer && (
+          <div className="fixed inset-0 z-[210] grid place-items-center bg-black/75 p-4">
+            <section role="dialog" aria-modal="true" aria-labelledby="save-pick-title" className="w-full max-w-sm rounded-2xl border border-gray-700 bg-gray-900 p-5 text-white">
+              <h3 id="save-pick-title" className="text-lg font-bold">Create a free account to save this</h3>
+              <p className="mt-2 text-sm text-gray-300">Keep {saveOffer.title} in your saved picks.</p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <button type="button" className="rounded-xl bg-purple-700 px-4 py-2 font-semibold" onClick={() => {
+                  try {
+                    sessionStorage.setItem(PENDING_SAVED_PICK_KEY, JSON.stringify(saveOffer));
+                    trackResults("signup_start", "save_heart");
+                    void signIn("google", { redirectTo: "/saved-picks" }).catch(() => setSaveError("Couldn’t start sign-in. Please try again."));
+                  } catch { setSaveError("Couldn’t keep this pick for sign-in. Please try again."); }
+                }}>Continue with Google</button>
+                <button type="button" className="text-sm text-gray-300 underline" onClick={() => setSaveOffer(null)}>Not now</button>
+              </div>
+              {saveError && <p role="alert" className="mt-2 text-sm text-red-300">{saveError}</p>}
+            </section>
+          </div>
+        )}
       </div>
     );
   }

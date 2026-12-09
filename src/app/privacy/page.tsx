@@ -44,7 +44,8 @@ export default function PrivacyPage() {
                 <ul className="list-disc list-inside space-y-1 text-gray-400">
                   <li>Your IP address (to group your sessions and remember your name)</li>
                   <li>Member names you enter (e.g. "Dad", "Emma")</li>
-                  <li>Movies you liked, disliked, or added to your watchlist</li>
+                  <li>Movies you liked, disliked, or saved</li>
+                  <li>Your email and chosen feature if you request a launch update</li>
                   <li>Filters and genres you interact with</li>
                 </ul>
               </div>

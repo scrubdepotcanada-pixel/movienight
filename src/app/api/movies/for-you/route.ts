@@ -1,3 +1,5 @@
+import { auth } from "@/auth";
+import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getSeedMatches, hasWatchOptions, movieMatchesSelection, rankMovieRecommendations, type MovieSeed, type RankedMovie, type RecommendationSource } from "@/lib/recommendation-ranking";
 import { recommendationResponse } from "@/lib/recommendation-response";
 import type { RecommendationStage } from "@/lib/recommendation-progress";
@@ -35,6 +37,21 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     return NextResponse.json({ error: "Need at least 3 movie titles" }, { status: 400 });
   }
 
+  const identity = (await auth())?.user?.id;
+  const account = identity ? await db.execute({
+    sql: "SELECT id FROM families WHERE google_id = ?",
+    args: [identity],
+  }) : null;
+  const familyId = account?.rows[0]?.id;
+  if (memberId) {
+    if (typeof familyId !== "string") return NextResponse.json({ error: "Sign in to use a profile" }, { status: 401 });
+    const member = await db.execute({
+      sql: "SELECT id FROM members WHERE id = ? AND family_id = ?",
+      args: [memberId, familyId],
+    });
+    if (!member.rows.length) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  }
+  const premium = typeof familyId === "string" ? await getFamilyPremiumStatus(familyId) : null;
   const locale = req.cookies.get("locale")?.value;
 
   let maxRating = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;
@@ -136,7 +153,9 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     const reason = movie.reason || `Audience rating ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes`;
     return { ...movie, certification, reason, providers };
   }));
-  const movies = rankMovieRecommendations(checked.filter((movie): movie is RankedMovie => movie !== null), preferred).slice(0, 20);
+  const ranked = rankMovieRecommendations(checked.filter((movie): movie is RankedMovie => movie !== null), preferred).slice(0, 30);
+  const movies = ranked.slice(0, premium?.isPremium ? 30 : 20);
+  const extraPickCount = premium?.isPremium ? 0 : ranked.slice(20).filter((movie) => movie.recommendationSource !== "catalog").length;
   const counts: Record<RecommendationSource, number> = { ai: 0, related: 0, catalog: 0 };
   for (const movie of movies) counts[movie.recommendationSource]++;
 
@@ -163,6 +182,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   return NextResponse.json({
     movies,
+    extraPickCount,
     region,
     selection: { ...counts, modelCandidates: suggestions.length, modelEligible: modelEligible.length },
   }, {

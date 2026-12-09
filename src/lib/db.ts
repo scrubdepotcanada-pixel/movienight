@@ -157,6 +157,20 @@ export async function initDB() {
       other TEXT,
       submitted_at TEXT DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS saved_picks (
+      account_id TEXT NOT NULL,
+      media_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      saved_at TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY (account_id, kind, media_id)
+    )`,
+    `CREATE TABLE IF NOT EXISTS feature_notifications (
+      email TEXT NOT NULL,
+      feature TEXT NOT NULL,
+      requested_at TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY (email, feature)
+    )`,
     `CREATE TABLE IF NOT EXISTS filter_events (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       family_id TEXT,
