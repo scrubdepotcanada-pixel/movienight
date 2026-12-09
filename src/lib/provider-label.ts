@@ -5,9 +5,12 @@ export function providerLabel(name: string): string {
     .trim();
   if (/^peacock(?: premium(?: plus)?)?$/i.test(service)) return "Peacock";
   if (/^disney(?:\+| plus)$/i.test(service)) return "Disney+";
-  if (/^(?:hbo\s+)?max$/i.test(service)) return "HBO Max";
+  const tiers = /^(?:basic|standard|premium|essential|ad[- ]free|ultimate|with showtime|\+ showtime|showtime)$/i;
+  const maxTier = service.match(/^(?:hbo\s+)?max(?:\s+(.+))?$/i);
+  if (maxTier && (!maxTier[1] || tiers.test(maxTier[1].replace(/^ultimate\s+/, "")))) return "HBO Max";
   if (/^(?:amazon\s+)?prime video$/i.test(service)) return "Prime Video";
-  if (/^paramount(?:\+| plus)$/i.test(service)) return "Paramount+";
+  const paramountTier = service.match(/^paramount(?:\+| plus)(?:\s+(.+))?$/i);
+  if (paramountTier && (!paramountTier[1] || tiers.test(paramountTier[1]))) return "Paramount+";
   if (/^amc(?:\+| plus)$/i.test(service)) return "AMC+";
   if (/^crave(?: starz)?$/i.test(service)) return "Crave";
   return service;

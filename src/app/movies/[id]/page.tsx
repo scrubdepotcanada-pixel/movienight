@@ -10,7 +10,7 @@ import SiteFooter from "@/components/SiteFooter";
 import { uniqueProviderNames } from "@/lib/browse-movies";
 import { getMovieDetails, getWatchProviders, posterUrl } from "@/lib/tmdb";
 
-export const revalidate = 86400;
+export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 

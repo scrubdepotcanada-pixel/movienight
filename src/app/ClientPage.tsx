@@ -289,6 +289,7 @@ export default function ClientPage() {
   const GUEST_STORAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
   function resetGuest() {
+    if (!window.confirm("Reset your guest session? Your picks, age setting, and saved guest preferences will be cleared.")) return;
     try {
       localStorage.removeItem(GUEST_STORAGE_KEY);
       localStorage.removeItem(PREFERRED_PROVIDERS_KEY);

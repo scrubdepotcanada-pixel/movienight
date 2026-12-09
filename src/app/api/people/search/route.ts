@@ -24,14 +24,20 @@ export async function GET(req: NextRequest) {
     return Math.log1p(Number(person.popularity) || 0) * 2
       + Math.log1p(credits.reduce((total, credit) => total + (credit.vote_count || 0), 0));
   };
-  const seen = new Set<string>();
+  const seenIdentities = new Set<string>();
+  const seenLabels = new Set<string>();
   const results = people.filter((person) => person.name &&
     (person.known_for_department === "Acting" || person.known_for_department === "Directing"))
     .sort((a, b) => score(b) - score(a)).filter((person) => {
       const name = String(person.name).normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
-      const key = `${name}:${person.known_for_department}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
+      const id = Number(person.id);
+      if (!Number.isSafeInteger(id) || id < 1) return false;
+      const identity = `${id}:${person.known_for_department}`;
+      const label = `${name}:${person.known_for_department}`;
+      // Some TMDB records have separate IDs but render as duplicate alternatives.
+      if (seenIdentities.has(identity) || seenLabels.has(label)) return false;
+      seenIdentities.add(identity);
+      seenLabels.add(label);
       return true;
     }).slice(0, 6).map((p: Record<string, unknown>) => ({
     id: Number(p.id),

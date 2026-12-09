@@ -6,6 +6,8 @@ import SiteFooter from "@/components/SiteFooter";
 import { providersForRegion } from "@/lib/providers";
 import { pageMetadata } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = pageMetadata({
   path: "/watch",
   title: "Where to Watch Movies in the US",

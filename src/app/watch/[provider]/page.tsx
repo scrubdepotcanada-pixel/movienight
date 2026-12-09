@@ -7,20 +7,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import SiteFooter from "@/components/SiteFooter";
-import { US_PROVIDERS, getProviderBySlug, providersForRegion } from "@/lib/providers";
+import { getProviderBySlug, providersForRegion } from "@/lib/providers";
 import BrowseHeader from "@/components/BrowseHeader";
 import { loadBrowseMovies } from "@/lib/browse-movies";
 import { posterUrl } from "@/lib/tmdb";
 
-export const revalidate = 86400; // refresh daily — streaming catalogs change
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ provider: string }>;
-}
-
-export async function generateStaticParams() {
-  // Generate on first request so a TMDB outage cannot block deployment.
-  return [];
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
