@@ -1,3 +1,4 @@
+import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,21 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `Best ${genre.name} Movies to Watch Right Now`;
   const description = `AI-picked ${genre.name.toLowerCase()} movies for US streaming — see MPAA ratings and where to watch on Netflix, Disney+, Hulu, Max, Prime, and more.`;
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `https://www.nextmovie.app/genres/${genre.slug}`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `https://www.nextmovie.app/genres/${genre.slug}`,
-      siteName: "Next Movie",
-      locale: "en_US",
-      type: "website",
-    },
-  };
+  return pageMetadata({ path: `/genres/${genre.slug}`, title, description });
 }
 
 function certColor(c?: string): string {
@@ -63,8 +50,10 @@ export default async function GenreDetailPage({ params }: Props) {
     itemListElement: withProviders.map((m, i) => ({
       "@type": "ListItem",
       position: i + 1,
+      url: `${SITE_URL}/movies/${m.id}`,
       item: {
         "@type": "Movie",
+        url: `${SITE_URL}/movies/${m.id}`,
         name: m.title,
         image: posterUrl(m.poster_path, "w500"),
         contentRating: m.certification,
@@ -79,7 +68,7 @@ export default async function GenreDetailPage({ params }: Props) {
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema).replace(/</g, "\\u003c") }}
       />
 
       <BrowseHeader pickerHref={pickerHref} />

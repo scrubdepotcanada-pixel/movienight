@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/privacy/data-deletion",
   title: "Data Deletion",
-  description: "How to request deletion of your Next Movie data.",
-  alternates: { canonical: "https://www.nextmovie.app/privacy/data-deletion" },
-};
+  description: "Learn how to request deletion of your Next Movie account and personal data.",
+});
 
 export default function DataDeletionPage() {
   return (

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -18,22 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = getPostBySlug(slug);
   if (!post) return {};
 
-  return {
-    title: post.title,
-    description: post.description,
-    alternates: {
-      canonical: `https://www.nextmovie.app/blog/${post.slug}`,
-    },
-    openGraph: {
-      title: post.title,
-      description: post.description,
-      url: `https://www.nextmovie.app/blog/${post.slug}`,
-      siteName: "Next Movie",
-      locale: "en_US",
-      type: "article",
-      publishedTime: post.date,
-    },
-  };
+  return pageMetadata({ path: `/blog/${post.slug}`, title: post.title, description: post.description, publishedTime: post.date });
 }
 
 // List items follow a "Title (Year) — description" convention. When a link

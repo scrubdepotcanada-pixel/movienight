@@ -1,26 +1,14 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 
 import { BLOG_POSTS, formatDate } from "@/lib/blog";
 
-export const metadata: Metadata = {
-  title: "Blog — Movie Tips, Reviews & Family Picks",
-  description:
-    "Movie night tips, family film guides, AI recommendation insights, and world cinema picks. The Next Movie blog helps families find great movies faster.",
-  alternates: {
-    canonical: "https://www.nextmovie.app/blog",
-  },
-  openGraph: {
-    title: "Blog — Movie Tips, Reviews & Family Picks",
-    description:
-      "Movie night tips, family film guides, AI recommendation insights, and world cinema picks. The Next Movie blog helps families find great movies faster.",
-    url: "https://www.nextmovie.app/blog",
-    siteName: "Next Movie",
-    locale: "en_US",
-    type: "website",
-  },
-};
+export const metadata = pageMetadata({
+  path: "/blog",
+  title: "Movie Night Guides and Film Picks",
+  description: "Explore guides for family movie night, age-appropriate films, and movie recommendations on Next Movie.",
+});
 
 const blogItemListSchema = {
   "@context": "https://schema.org",

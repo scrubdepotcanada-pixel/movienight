@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/privacy",
   title: "Privacy Policy",
   description: "How Next Movie collects, uses, and protects your personal data.",
-  alternates: { canonical: "https://www.nextmovie.app/privacy" },
-};
+});
 
 export default function PrivacyPage() {
   const updated = "April 23, 2026";

@@ -1,24 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 
-export const metadata: Metadata = {
-  title: "FAQ — Common Questions About Next Movie",
-  description:
-    "Answers to the most common questions about Next Movie. Learn how the free AI movie picker works, what streaming services it supports, and how families use it.",
-  alternates: {
-    canonical: "https://www.nextmovie.app/faq",
-  },
-  openGraph: {
-    title: "FAQ — Common Questions About Next Movie",
-    description:
-      "Answers to the most common questions about Next Movie. Learn how the free AI movie picker works, what streaming services it supports, and how families use it.",
-    url: "https://www.nextmovie.app/faq",
-    siteName: "Next Movie",
-    locale: "en_US",
-    type: "website",
-  },
-};
+export const metadata = pageMetadata({
+  path: "/faq",
+  title: "Movie Picker FAQ",
+  description: "Learn how to get free movie picks, set age caps, find US streaming options, and manage Next Movie Premium.",
+});
 
 const FAQS = [
   {
@@ -29,7 +17,7 @@ const FAQS = [
   {
     question: "Is Next Movie really free?",
     answer:
-      "The core experience is free — no credit card, no account required. Just open nextmovie.app, pick 3 movies you love, and get recommendations instantly. Premium ($4.99/month, $49.99/year, or $99.99 lifetime) adds actor and director search, language and rating/runtime filters, and unlimited family members, but everything you need to get a great recommendation is free.",
+      "The core experience is free — no credit card, no account required. Just open nextmovie.app, pick 3 movies you love, and get recommendations. Premium ($4.99/month, $49.99/year, or $99.99 lifetime) adds actor and director search, language and rating/runtime filters, and unlimited family members, but everything you need to get a great recommendation is free.",
   },
   {
     question: "How is Next Movie different from JustWatch or IMDb?",

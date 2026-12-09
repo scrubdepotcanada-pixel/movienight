@@ -10,22 +10,24 @@ export default function SiteFooter() {
             Next Movie
           </span>
         </Link>
-        <div className="flex items-center flex-wrap justify-center gap-x-4 gap-y-1 text-gray-600 text-xs">
+        <div className="flex items-center flex-wrap justify-center gap-x-4 gap-y-1 text-gray-400 text-xs">
           <Link href="/faq" className="hover:text-gray-400 transition-colors">FAQ</Link>
-          <Link href="/genres" className="hover:text-gray-400 transition-colors">Genres</Link>
+          <Link href="/genres" className="hover:text-white transition-colors">Genres</Link>
+          <Link href="/watch" className="hover:text-white transition-colors">Where to watch</Link>
+          <Link href="/blog" className="hover:text-white transition-colors">Movie guides</Link>
           <Link href="/premium" className="hover:text-gray-400 transition-colors">Premium</Link>
           <Link href="/privacy" className="hover:text-gray-400 transition-colors">Privacy</Link>
           <Link href="/terms" className="hover:text-gray-400 transition-colors">Terms</Link>
           <a href="mailto:support@nextmovie.app" className="hover:text-gray-400 transition-colors">Contact</a>
         </div>
-        <p className="text-gray-600 text-xs">
+        <p className="text-gray-400 text-xs">
           &copy; {new Date().getFullYear()} nextmovie.app
         </p>
         <a
           href="https://thewebguys.ca"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-gray-600 hover:text-purple-400 text-xs transition-colors"
+          className="text-gray-400 hover:text-purple-400 text-xs transition-colors"
         >
           Built by thewebguys.ca
         </a>

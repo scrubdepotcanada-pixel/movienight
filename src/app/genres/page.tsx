@@ -1,26 +1,14 @@
 import BrowseHeader from "@/components/BrowseHeader";
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 import { GENRES } from "@/lib/genres";
 
-export const metadata: Metadata = {
-  title: "Browse Movie Genres — Find the Best Movies by Category",
-  description:
-    "Explore 12 movie genres on Next Movie. Find the best action, comedy, horror, sci-fi, drama, and family movies. AI-powered picks tailored to your taste.",
-  alternates: {
-    canonical: "https://www.nextmovie.app/genres",
-  },
-  openGraph: {
-    title: "Browse Movie Genres — Find the Best Movies by Category",
-    description:
-      "Explore 12 movie genres on Next Movie. Find the best action, comedy, horror, sci-fi, drama, and family movies. AI-powered picks tailored to your taste.",
-    url: "https://www.nextmovie.app/genres",
-    siteName: "Next Movie",
-    locale: "en_US",
-    type: "website",
-  },
-};
+export const metadata = pageMetadata({
+  path: "/genres",
+  title: "Browse Movies by Genre",
+  description: "Browse action, comedy, family movies and nine other genres. Compare MPAA ratings, audience scores, and US streaming options.",
+});
 
 const itemListSchema = {
   "@context": "https://schema.org",

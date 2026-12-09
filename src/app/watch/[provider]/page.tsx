@@ -1,3 +1,4 @@
+import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,21 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = `Best Movies on ${provider.name} Right Now (US)`;
   const description = `AI-picked movies streaming on ${provider.name} in the US right now, with MPAA ratings for every title. See what's actually in your subscription before you start scrolling.`;
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `https://www.nextmovie.app/watch/${provider.slug}`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `https://www.nextmovie.app/watch/${provider.slug}`,
-      siteName: "Next Movie",
-      locale: "en_US",
-      type: "website",
-    },
-  };
+  return pageMetadata({ path: `/watch/${provider.slug}`, title, description });
 }
 
 function certColor(c?: string): string {
@@ -63,8 +50,10 @@ export default async function ProviderDetailPage({ params }: Props) {
     itemListElement: enriched.map((m, i) => ({
       "@type": "ListItem",
       position: i + 1,
+      url: `${SITE_URL}/movies/${m.id}`,
       item: {
         "@type": "Movie",
+        url: `${SITE_URL}/movies/${m.id}`,
         name: m.title,
         image: posterUrl(m.poster_path, "w500"),
         contentRating: m.certification,
@@ -79,7 +68,7 @@ export default async function ProviderDetailPage({ params }: Props) {
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema).replace(/</g, "\\u003c") }}
       />
 
       <BrowseHeader pickerHref={pickerHref} />
@@ -87,7 +76,7 @@ export default async function ProviderDetailPage({ params }: Props) {
       <main className="max-w-5xl mx-auto px-4 py-12">
         {/* Breadcrumb */}
         <div className="flex items-center gap-2 text-xs text-gray-400 mb-8">
-          <span className="text-gray-400">Where to Watch</span>
+          <Link href="/watch" className="text-gray-300 hover:text-white">Where to Watch</Link>
           <span>/</span>
           <span className="text-gray-400">{provider.name}</span>
         </div>

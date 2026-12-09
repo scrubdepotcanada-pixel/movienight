@@ -1,5 +1,8 @@
 import Image from "next/image";
-import { notFound } from "next/navigation";
+import Link from "next/link";
+import { cache } from "react";
+import { pageMetadata, SITE_URL } from "@/lib/seo";
+import { notFound, permanentRedirect } from "next/navigation";
 import BrowseHeader from "@/components/BrowseHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { uniqueProviderNames } from "@/lib/browse-movies";
@@ -7,16 +10,69 @@ import { getMovieDetails, getWatchProviders, posterUrl } from "@/lib/tmdb";
 
 export const revalidate = 86400;
 
-export default async function MovieDetailsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+type Props = { params: Promise<{ id: string }> };
+
+function canonicalMovieId(id: string) {
   const movieId = Number(id);
   if (!/^\d+$/.test(id) || !Number.isSafeInteger(movieId) || movieId < 1) notFound();
+  if (String(movieId) !== id) permanentRedirect(`/movies/${movieId}`);
+  return movieId;
+}
 
+const loadMovie = cache(async (movieId: number) => {
+  const movie = await getMovieDetails(movieId, "en");
+  if (movie.id !== movieId || !movie.title) notFound();
+  return movie;
+});
+
+export async function generateMetadata({ params }: Props) {
+  const { id } = await params;
+  const movie = await loadMovie(canonicalMovieId(id));
+  const year = movie.release_date?.slice(0, 4);
+  const name = `${movie.title}${year ? ` (${year})` : ""}`;
+  const facts = [movie.certification && movie.certification !== "NR" ? movie.certification : null,
+    movie.runtime ? `${movie.runtime} minutes` : null].filter(Boolean).join(", ");
+
+  return pageMetadata({
+    path: `/movies/${movie.id}`,
+    title: `Where to Watch ${name} in the US`,
+    description: `Find US streaming, rental, and purchase options for ${name}${facts ? ` (${facts})` : ""}. See the synopsis, runtime, and MPAA rating.`,
+    image: movie.poster_path ? posterUrl(movie.poster_path, "w500") : undefined,
+  });
+}
+
+export default async function MovieDetailsPage({ params }: Props) {
+  const { id } = await params;
+  const movieId = canonicalMovieId(id);
   const [movie, availability] = await Promise.all([
-    getMovieDetails(movieId, "en"),
+    loadMovie(movieId),
     getWatchProviders(movieId, "US"),
   ]);
-  if (movie.id !== movieId || !movie.title) notFound();
+
+  const url = `${SITE_URL}/movies/${movie.id}`;
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Movie",
+        "@id": `${url}#movie`,
+        url,
+        name: movie.title,
+        description: movie.overview || undefined,
+        image: movie.poster_path ? posterUrl(movie.poster_path, "w500") : undefined,
+        datePublished: movie.release_date || undefined,
+        duration: movie.runtime ? `PT${movie.runtime}M` : undefined,
+        contentRating: movie.certification && movie.certification !== "NR" ? movie.certification : undefined,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "US streaming guide", item: `${SITE_URL}/watch` },
+          { "@type": "ListItem", position: 2, name: movie.title, item: url },
+        ],
+      },
+    ],
+  };
 
   const providers = [
     ["Included with subscription", uniqueProviderNames(availability.flatrate)],
@@ -26,8 +82,14 @@ export default async function MovieDetailsPage({ params }: { params: Promise<{ i
 
   return (
     <div className="min-h-screen bg-gray-950 text-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
       <BrowseHeader />
       <main className="mx-auto grid max-w-4xl gap-6 px-4 py-10 sm:grid-cols-[12rem_1fr]">
+        <nav aria-label="Breadcrumb" className="text-sm text-gray-300 sm:col-span-2">
+          <Link href="/watch" className="text-purple-300 underline">US streaming guide</Link>
+          <span aria-hidden="true"> / </span>
+          <span aria-current="page">{movie.title}</span>
+        </nav>
         <Image src={posterUrl(movie.poster_path)} alt="" width={192} height={288} className="rounded-xl" unoptimized />
         <div>
           <h1 className="text-3xl font-bold sm:text-4xl">{movie.title}</h1>

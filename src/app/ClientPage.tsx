@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import MemberSelector from "@/components/MemberSelector";
-import SiteFooter from "@/components/SiteFooter";
 import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
@@ -1426,13 +1425,13 @@ export default function ClientPage() {
         <Header />
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="text-6xl mb-6">🍿</div>
-          <p className="text-4xl font-bold text-white mb-3">Next Movie</p>
+          <h1 className="mb-3 text-4xl font-bold text-white">Find a movie for family night</h1>
           {stillRestoringGuest ? (
             <p className="text-gray-500 text-sm mb-8">Restoring your picks…</p>
           ) : (
             <>
               <p className="text-gray-400 text-lg mb-2 max-w-md">
-                Pick {PICK_COUNT} movies you love. We&apos;ll tell you what to watch next.
+                Pick {PICK_COUNT} movies you love for free AI recommendations and see where to watch in the US.
               </p>
               <p className="text-gray-300 text-sm mb-8">
                 Free to start — no account needed. <a href="/premium" className="text-purple-400 hover:text-purple-300">Premium</a> unlocks more.
@@ -1468,7 +1467,6 @@ export default function ClientPage() {
             </>
           )}
         </div>
-        <SiteFooter />
       </div>
     );
   }
@@ -1531,7 +1529,7 @@ export default function ClientPage() {
         />
         <div className="flex-1 px-4 pt-8 pb-8 max-w-lg mx-auto w-full">
           <div className="text-center mb-8">
-            <h2 className="text-2xl font-bold text-white mb-2">Welcome back!</h2>
+            <h1 className="text-2xl font-bold text-white mb-2">Welcome back!</h1>
             <p className="text-gray-500 text-sm">Continue where you left off or start fresh</p>
           </div>
 

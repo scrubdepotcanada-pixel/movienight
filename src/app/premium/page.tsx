@@ -1,27 +1,15 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
 
 import PricingCards, { PremiumBillingProvider, PremiumHeaderAction } from "@/components/PricingCards";
 import SiteFooter from "@/components/SiteFooter";
 
-export const metadata: Metadata = {
-  title: "Premium Features",
-  description:
-    "Next Movie Premium adds actor and director search, language and rating/runtime filters, and unlimited family members. Everything else — AI picks, mood search, and more — stays free.",
-  alternates: {
-    canonical: "https://www.nextmovie.app/premium",
-  },
-  openGraph: {
-    title: "Next Movie Premium",
-    description:
-      "Next Movie Premium adds actor and director search, language and rating/runtime filters, and unlimited family members. Everything else — AI picks, mood search, and more — stays free.",
-    url: "https://www.nextmovie.app/premium",
-    siteName: "Next Movie",
-    locale: "en_US",
-    type: "website",
-  },
-};
+export const metadata = pageMetadata({
+  path: "/premium",
+  title: "Premium Pricing and Features",
+  description: "Compare Next Movie Premium plans in US dollars. Unlock actor and director search, language and rating filters, and unlimited family profiles.",
+});
 
 const productSchema = {
   "@context": "https://schema.org",

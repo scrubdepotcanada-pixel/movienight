@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/terms",
   title: "Terms of Service",
-  description: "The terms that govern your use of Next Movie.",
-  alternates: { canonical: "https://www.nextmovie.app/terms" },
-};
+  description: "Read the Next Movie terms, including Premium billing, cancellation, and refund policies.",
+});
 
 export default function TermsPage() {
   const updated = "October 29, 2026";
