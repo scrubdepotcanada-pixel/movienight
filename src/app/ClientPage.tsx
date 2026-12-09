@@ -1900,7 +1900,7 @@ export default function ClientPage() {
                     onClear={() => setDiscoverFilters({})}
                     isPremium={isPremium}
                     region={countryOverride}
-                    onUpgrade={() => setUpsellFeature("Filter by language, rating, or runtime — see exactly the movies you want")}
+                    onUpgrade={(feature) => setUpsellFeature(feature ?? "Filter by language, rating, or runtime — see exactly the movies you want")}
                     fields={["provider", "language", "rating", "runtime"]}
                   />
                   {hasActiveDiscoverFilter && (

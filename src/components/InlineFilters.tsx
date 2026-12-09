@@ -17,7 +17,7 @@ interface InlineFiltersProps {
   onClear: () => void;
   isPremium?: boolean;
   region?: WatchRegion;
-  onUpgrade?: () => void;
+  onUpgrade?: (feature?: string) => void;
   // Which controls to render — omit to show all. Callers that already have
   // their own genre/decade/actor-director UI elsewhere should pass only the
   // fields they actually want here, to avoid shipping a duplicate control.
@@ -283,15 +283,23 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
               ))}
             </FilterDropdown>
           ) : (
-            <button
-              onClick={() => { trackFilter("language", "locked:upgrade"); onUpgrade?.(); }}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-700/40 border border-gray-600/40 text-gray-400 hover:text-gray-200 hover:border-gray-500 whitespace-nowrap transition-all"
-              title="Upgrade to Premium"
-            >
-              <span>🌍</span>
-              <span>Language / Cinema</span>
-              <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
-            </button>
+            <>
+              {["Iranian Cinema", "Persian (Farsi)"].map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => {
+                    trackFilter("language", `locked:${name}`);
+                    onUpgrade?.(`Browse movies with the ${name} filter`);
+                  }}
+                  className="flex items-center gap-1.5 rounded-xl border border-gray-600 bg-gray-700/40 px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-purple-400 hover:text-white"
+                >
+                  <span aria-hidden="true">🇮🇷</span>
+                  {name}
+                  <span className="rounded bg-purple-950 px-1.5 py-0.5 text-purple-200">Premium</span>
+                </button>
+              ))}
+            </>
           ))}
 
           {/* Rating — premium only */}
