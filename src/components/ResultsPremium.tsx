@@ -125,11 +125,11 @@ export function FeatureNotify({ placement, alertsOnly = false }: { placement: st
   return (
     <details className="mt-6 rounded-2xl border border-gray-700 bg-gray-900 p-5 text-gray-200">
       <summary className="cursor-pointer font-semibold" onClick={() => trackResults("tap", placement, "open")}>
-        {alertsOnly ? "Premium streaming alerts" : "Family Swipe Mode and watchlist alerts"} · Coming Soon
+        {alertsOnly ? "Premium streaming alerts" : "Family voting and streaming alerts"} · Coming Soon
       </summary>
       <p className="mt-2 text-sm text-gray-300">{alertsOnly
         ? "Get an alert when a saved pick becomes available on one of your services."
-        : "Vote together with Family Swipe Mode or get an alert when a watchlist title reaches one of your services."}</p>
+        : "Family Swipe Mode will let everyone vote on one movie. Streaming alerts will let you know when a saved title reaches one of your services."}</p>
       <form onSubmit={subscribe} className="mt-3 space-y-3">
         {!alertsOnly && <label className="block text-sm">Notify me about
           <select value={feature} onChange={(event) => setFeature(event.target.value)} className="ml-2 rounded-lg border border-gray-600 bg-gray-950 p-2">

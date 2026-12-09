@@ -30,7 +30,8 @@ const KID_SAFE_RATINGS = new Set(["G", "PG"]);
 export default function AdBanner({ slot, isPremium, maxRating, className }: AdBannerProps) {
   const pushedRef = useRef(false);
   const isKidSafeContext = !!maxRating && KID_SAFE_RATINGS.has(maxRating);
-  const shouldRender = !isPremium && !isKidSafeContext;
+  const hasConfiguredSlot = /^\d+$/.test(slot) && /[1-9]/.test(slot);
+  const shouldRender = hasConfiguredSlot && !isPremium && !isKidSafeContext;
 
   useEffect(() => {
     if (!shouldRender || pushedRef.current) return;

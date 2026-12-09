@@ -2480,38 +2480,32 @@ export default function ClientPage() {
                 if (gridMovies.length === 0) void loadGrid(1, false, activeGenre);
               }
             }}
-            className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-purple-200 hover:border-purple-400 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400"
+            className="mb-3 inline-flex min-h-9 items-center gap-2 text-sm font-medium text-purple-200 hover:border-purple-400 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400"
           >
             <span aria-hidden="true">←</span>
             Back to picker
           </button>
 
-          {/* Swipe legend */}
-          <div className="flex items-center justify-between mb-4 px-2">
-            <div className="flex items-center gap-2">
-              <span className="text-3xl">👈</span>
-              <span className="text-red-400 font-bold">Nope</span>
+          <div className="mb-3 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl">Your Next Watch</h2>
+              <p className="mt-1 text-xs text-gray-300">{displayedRecommendations.length} {label} shown
+                {activeCategory === "mood" && activeMood ? ` · ${activeMood}` :
+                  activeCategory && activeCategory !== "for-you" ? ` · ${genreLabel(activeCategory, contentType)}` : ""}
+              </p>
             </div>
-            <div className="text-center">
-              <h2 className="text-xl font-bold text-white">Your Next Watch</h2>
-              <p className="text-gray-300 text-xs">{displayedRecommendations.length} {label} shown</p>
-              {activeCategory === "mood" && activeMood ? (
-                <p className="text-purple-400 text-xs font-medium">✨ &quot;{activeMood}&quot;</p>
-              ) : activeCategory && activeCategory !== "for-you" && (
-                <p className="text-purple-400 text-xs font-medium">{genreLabel(activeCategory, contentType)}</p>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-green-400 font-bold">Liked</span>
-              <span className="text-3xl">👉</span>
-            </div>
+            {displayedRecommendations.length > 0 && (
+              <p className="shrink-0 text-[11px] text-gray-400">
+                <span className="text-red-300">← Nope</span><span aria-hidden="true"> · </span><span className="text-green-300">Like →</span>
+              </p>
+            )}
           </div>
 
           {showFreeOffers && contentType === "movie" && displayedRecommendations.length > 0 && (
-            <div aria-label="Premium refinement options" className="mb-4 flex flex-wrap items-center justify-center gap-2">
+            <div aria-label="Premium refinement options" className="mb-2 flex flex-wrap items-center gap-1.5">
               <span className="text-sm text-gray-300">Refine</span>
               {REFINEMENTS.map(({ label, detail, id }) => (
-                <button key={id} type="button" onClick={() => openResultsOffer({ placement: "refine_bar", id, detail })} className="rounded-full border border-purple-700/70 px-3 py-1 text-xs text-purple-200 hover:bg-purple-900/50">
+                <button key={id} type="button" onClick={() => openResultsOffer({ placement: "refine_bar", id, detail })} className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-purple-700/70 px-2 py-1 text-[11px] text-purple-200 hover:bg-purple-900/50 sm:px-3 sm:text-xs">
                   <span aria-hidden="true">🔒 </span>{label}<span className="sr-only"> · Premium</span>
                 </button>
               ))}
@@ -2519,11 +2513,11 @@ export default function ClientPage() {
           )}
 
           {/* Decade filter */}
-          <div className="flex items-center justify-center gap-2 flex-wrap mb-4">
+          <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1">
             <span className="text-gray-500 text-xs font-medium mr-1">Era</span>
             <button
               onClick={() => handleDecadeChange(null)}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+              className={`min-h-8 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
                 !minDecade
                   ? "bg-purple-600 text-white"
                   : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
@@ -2535,7 +2529,7 @@ export default function ClientPage() {
               <button
                 key={d.value}
                 onClick={() => handleDecadeChange(d.value)}
-                className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
+                className={`min-h-8 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
                   minDecade === d.value
                     ? "bg-purple-600 text-white"
                     : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
@@ -2772,9 +2766,9 @@ function Header({
 }) {
   const resetDialog = useRef<HTMLDialogElement>(null);
   return (
-    <header className="flex items-center justify-between px-4 py-3 border-b border-gray-800/50">
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-gray-800/50 px-4 py-2 sm:flex sm:justify-between sm:gap-3 sm:py-3">
       <div className="flex shrink-0 flex-col items-start">
-        <Link href="/" className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+        <Link href="/" className="text-lg font-bold sm:text-xl bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
           Next Movie
         </Link>
         {isPremium && (
@@ -2783,10 +2777,10 @@ function Header({
           </Link>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <CountrySwitch onChange={onCountryChange} />
+      <div className="col-start-2 row-start-1 justify-self-end sm:ml-auto"><CountrySwitch onChange={onCountryChange} /></div>
+      <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-end">
         {onGuestReset && (
-          <button type="button" onClick={() => resetDialog.current?.showModal()} className="text-sm text-gray-300 underline hover:text-white">Reset guest session</button>
+          <button type="button" onClick={() => resetDialog.current?.showModal()} className="min-h-8 text-xs text-gray-300 underline hover:text-white sm:text-sm">Reset guest session</button>
         )}
         {memberName && (
           <button
@@ -2806,7 +2800,7 @@ function Header({
         ) : onSignIn ? (
           <button
             onClick={onSignIn}
-            className="bg-white/10 hover:bg-white/20 text-white text-sm px-4 py-1.5 rounded-full transition"
+            className="ml-auto min-h-8 rounded-full bg-white/10 px-3 text-xs text-white transition hover:bg-white/20 sm:text-sm"
           >
             Sign in
           </button>
@@ -2987,7 +2981,7 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
 
   return (
     <div
-      className="h-[42vh] min-h-[260px] max-h-[340px] cursor-pointer"
+      className="h-[252px] cursor-pointer sm:h-[320px]"
       style={{ perspective: "1000px" }}
       onClick={handleTap}
     >
@@ -3003,7 +2997,7 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
           className="absolute inset-0 rounded-2xl overflow-hidden border border-gray-800/50 shadow-lg flex bg-gray-900/80"
           style={{ backfaceVisibility: "hidden" }}
         >
-          <div className="relative w-[40%] shrink-0">
+          <div className="relative w-[37%] shrink-0 sm:w-[40%]">
             {movie.poster_path ? (
               <img
                 src={posterUrl(movie.poster_path, "w342")}
@@ -3020,45 +3014,45 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
                 #1 Pick
               </div>
             )}
-            <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
-              <span className="bg-black/80 text-amber-400 font-bold text-sm px-2 py-1 rounded-lg">
+            <div className="absolute inset-x-1.5 bottom-2 flex flex-wrap items-center gap-1">
+              <span className="bg-black/80 text-amber-400 rounded-md px-1.5 py-1 text-xs font-bold sm:text-sm">
                 ★ {movie.vote_average?.toFixed(1)}
               </span>
               {movie.certification && movie.certification !== "NR" && (
-                <span className="bg-black/80 text-gray-300 font-medium text-sm px-2 py-1 rounded-lg">
+                <span className="bg-black/80 text-gray-300 rounded-md px-1.5 py-1 text-xs font-medium sm:text-sm">
                   {movie.certification}
                 </span>
               )}
             </div>
           </div>
 
-          <div className="flex-1 p-4 flex flex-col justify-between min-w-0">
+          <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:p-4">
             <div>
-              <h3 className="text-white font-bold text-xl leading-snug line-clamp-2">
+              <h3 className="line-clamp-2 text-base font-bold leading-tight text-white sm:text-xl">
                 {movie.title}
               </h3>
-              <p className="text-gray-500 mt-0.5">
+              <p className="mt-1 text-xs text-gray-300 sm:text-sm">
                 {movie.release_date?.slice(0, 4)}
               {movie.runtime ? ` · ${movie.runtime} min` : ""}</p>
               {movie.reason && (
-                <p className="text-purple-400 text-sm font-medium mt-1.5 line-clamp-2">
+                <p className="mt-2 line-clamp-3 text-xs font-medium leading-snug text-purple-200 sm:text-sm">
                   ✨ {movie.reason}
                 </p>
               )}
               {movie.overview && (
-                <p className="text-gray-400 mt-2 leading-relaxed line-clamp-2">
+                <p className="mt-2 line-clamp-2 text-xs leading-snug text-gray-300 sm:text-sm">
                   {movie.overview}
                 </p>
               )}
             </div>
-            <div className="flex items-center justify-between">
+            <div className="space-y-1 border-t border-gray-700/70 pt-1.5">
               {(() => {
                 const flat = dedupeProviders(providers?.flatrate || []);
                 const rentBuy = dedupeProviders([...(providers?.rent || []), ...(providers?.buy || [])]);
                 const list = flat.length > 0 ? flat : rentBuy;
                 const label = flat.length > 0 ? "Stream" : rentBuy.length > 0 ? "Rent/Buy" : null;
                 if (!label || !providers?.link) {
-                  return <span className="text-gray-300 text-xs">No streaming listing for the selected country</span>;
+                  return <p className="text-xs text-gray-300">No local watch listing</p>;
                 }
                 return (
                   <a
@@ -3066,22 +3060,28 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={(e) => e.stopPropagation()}
-                    className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                    className="flex min-w-0 flex-wrap items-center gap-1 hover:opacity-80"
                   >
-                    <span className="text-gray-500 text-xs">{label}</span>
-                    {list.slice(0, 4).map((p) => (
+                    <span className="text-xs text-gray-300">{label}</span>
+                    {list.slice(0, 3).map((p) => (
                       <img
                         key={p.provider_id}
                         src={`${TMDB_IMG}/w45${p.logo_path}`}
                         alt={p.provider_name}
                         title={p.provider_name}
-                        className="w-7 h-7 rounded"
+                        className="size-5 rounded sm:size-6"
                       />
                     ))}
+                    {list.length > 3 && <span className="text-xs text-gray-300">+{list.length - 3}</span>}
                   </a>
                 );
               })()}
-              <span className="text-purple-400 text-xs font-medium">Tap for more →</span>
+              <button type="button" tabIndex={flipped ? -1 : 0} onClick={(event) => {
+                event.stopPropagation();
+                handleTap(event);
+              }} className="inline-flex min-h-7 items-center text-xs font-semibold text-purple-200 hover:underline">
+                Details <span aria-hidden="true" className="ml-1">→</span>
+              </button>
             </div>
           </div>
         </div>
@@ -3138,7 +3138,7 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
           </div>
 
           {/* Compact footer */}
-          <div className="px-4 py-2.5 border-t border-gray-800/50">
+          <div className="shrink-0 border-t border-gray-800/50 px-3 py-2 sm:px-4">
             {(() => {
               const flat = dedupeProviders(providers?.flatrate || []);
               const rentBuy = dedupeProviders([...(providers?.rent || []), ...(providers?.buy || [])]);
