@@ -342,7 +342,8 @@ async function askForPickerTitles(
   prompt: string,
   count: number,
   kind: "movies" | "TV shows",
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  anchors?: readonly RatedMovie[]
 ): Promise<MovieSuggestion[]> {
   try {
     const response = await getOpenAI().chat.completions.create({
@@ -352,7 +353,9 @@ async function askForPickerTitles(
       messages: [
         {
           role: "system",
-          content: `Recommend exactly ${count} distinct real ${kind}. Follow the rating and viewing constraints. Return compact JSON {"p":[[title,year,reason],...]}, with the release or premiere year as an integer and a specific reason tied to the user's taste in at most seven words.`,
+          content: `Recommend exactly ${count} distinct real ${kind}. Follow rating and viewing constraints. Never suggest upcoming releases. ${anchors
+            ? 'Return compact JSON {"p":[[title,year,seed,reason],...]}. seed is the integer number of a current pick (1-based). Give a concrete similarity to that pick in seven words or fewer.'
+            : 'Return compact JSON {"p":[[title,year,reason],...]}, with a taste reason in seven words or fewer.'} Use integer release or premiere years.`,
         },
         { role: "user", content: prompt },
       ],
@@ -362,10 +365,15 @@ async function askForPickerTitles(
     if (!Array.isArray(parsed.p)) return [];
     return parsed.p.slice(0, count).flatMap((row: unknown): MovieSuggestion[] => {
       if (!Array.isArray(row)) return [];
-      const [title, year, reason] = row;
+      const [title, rawYear] = row;
+      const year = typeof rawYear === "string" && /^\d{4}$/.test(rawYear) ? Number(rawYear) : rawYear;
+      const reason = row[anchors ? 3 : 2];
+      const anchor = anchors && Number.isSafeInteger(row[2]) ? anchors[row[2] - 1] : undefined;
       if (typeof title !== "string" || !title.trim() || !Number.isSafeInteger(year) ||
-          typeof reason !== "string" || !reason.trim()) return [];
-      return [{ title: title.trim(), year, reason: reason.trim() }];
+          typeof reason !== "string" || !reason.trim() || (anchors && !anchor)) return [];
+      return [{ title: title.trim(), year, reason: anchor
+        ? `Like ${anchor.title}: ${reason.trim()}`
+        : reason.trim() }];
     });
   } catch {
     // Catalog backfill is already underway, so a slow or unavailable model
@@ -381,7 +389,8 @@ export async function getForYouAI(
   maxRating: MaxRating | null = null,
   genreName?: string | null,
   minDecade?: string | null,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  currentPicks: readonly RatedMovie[] = likedMovies.slice(0, 3)
 ): Promise<MovieSuggestion[]> {
   const excludeBlock = buildExcludeBlock(watchedTitles, dislikedTitles);
   const ratingBlock = ratingRestrictionPrompt(maxRating);
@@ -406,7 +415,8 @@ export async function getForYouAI(
     : `- Include movies from different decades\n`;
 
   return askForPickerTitles(
-    `The user picked these movies and rated each one out of 5 stars: ${movieList}.
+    `Current picks (use these numbers as the seed): ${currentPicks.map((pick, i) => `${i + 1}. "${pick.title}" (${pick.rating}/5)`).join("; ")}.
+Additional taste and ratings: ${movieList}.
 
 Analyze their taste — what themes, tones, eras, and styles do they gravitate toward, weighted by how highly they rated each pick? Then recommend ${count} movies they should watch next.
 
@@ -418,7 +428,8 @@ ${excludeBlock}${ratingBlock}
 Return exactly ${count} movies.`,
     count,
     "movies",
-    signal
+    signal,
+    currentPicks
   );
 }
 

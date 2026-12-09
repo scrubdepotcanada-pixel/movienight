@@ -105,7 +105,7 @@ export async function lookupMovie(
   const yearParam = year ? `&year=${year}` : "";
   const res = await fetch(
     `${TMDB_BASE}/search/movie?query=${encodeURIComponent(title)}${yearParam}&include_adult=false&language=${tmdbLanguage(locale)}&page=1`,
-    { headers: headers() }
+    { headers: headers(), next: { revalidate: 86400 } }
   );
   const data = await res.json();
   const results: Movie[] = data.results || [];
@@ -383,7 +383,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
 export async function getSimilarMovies(movieId: number, locale?: string): Promise<Movie[]> {
   const res = await fetch(
     `${TMDB_BASE}/movie/${movieId}/similar?language=${tmdbLanguage(locale)}&page=1`,
-    { headers: headers() }
+    { headers: headers(), next: { revalidate: 86400 } }
   );
   const data = await res.json();
   return (data.results || []).map((m: Record<string, unknown>) => ({
@@ -391,6 +391,8 @@ export async function getSimilarMovies(movieId: number, locale?: string): Promis
     title: String(m.title || ""),
     poster_path: m.poster_path ? String(m.poster_path) : null,
     vote_average: Number(m.vote_average || 0),
+    vote_count: Number(m.vote_count || 0),
+    popularity: Number(m.popularity || 0),
     overview: String(m.overview || ""),
     release_date: String(m.release_date || ""),
     genre_ids: Array.isArray(m.genre_ids) ? m.genre_ids.map(Number) : [],
@@ -400,7 +402,7 @@ export async function getSimilarMovies(movieId: number, locale?: string): Promis
 export async function getRecommendedMovies(movieId: number, locale?: string): Promise<Movie[]> {
   const res = await fetch(
     `${TMDB_BASE}/movie/${movieId}/recommendations?language=${tmdbLanguage(locale)}&page=1`,
-    { headers: headers() }
+    { headers: headers(), next: { revalidate: 86400 } }
   );
   const data = await res.json();
   return (data.results || []).map((m: Record<string, unknown>) => ({
@@ -408,6 +410,8 @@ export async function getRecommendedMovies(movieId: number, locale?: string): Pr
     title: String(m.title || ""),
     poster_path: m.poster_path ? String(m.poster_path) : null,
     vote_average: Number(m.vote_average || 0),
+    vote_count: Number(m.vote_count || 0),
+    popularity: Number(m.popularity || 0),
     overview: String(m.overview || ""),
     release_date: String(m.release_date || ""),
     genre_ids: Array.isArray(m.genre_ids) ? m.genre_ids.map(Number) : [],

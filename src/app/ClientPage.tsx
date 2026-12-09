@@ -7,7 +7,7 @@ import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
-import { watchRegionFromCookie } from "@/lib/watch-region";
+import { WATCH_REGIONS, watchRegionFromCookie, type WatchRegion } from "@/lib/watch-region";
 import CountrySwitch from "@/components/CountrySwitch";
 import { providersForRegion } from "@/lib/providers";
 import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage } from "@/lib/recommendation-progress";
@@ -30,6 +30,7 @@ interface Movie {
   certification?: string;
   genre_ids?: number[];
   reason?: string;
+  recommendationSource?: "ai" | "related" | "catalog";
   providers?: {
     flatrate?: WatchProvider[];
     rent?: WatchProvider[];
@@ -72,13 +73,14 @@ function streamingPlatforms() {
 }
 
 function sortForDisplay(movies: Movie[], preferredProviderIds: number[]): Movie[] {
-  const byRating = [...movies].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
-  if (preferredProviderIds.length === 0) return byRating;
-  const preferredSet = new Set(preferredProviderIds);
-  const isWatchableNow = (m: Movie) => (m.providers?.flatrate || []).some((p) => [...preferredSet].some((id) => matchesProvider(p, id)));
-  const available = byRating.filter(isWatchableNow);
-  const rest = byRating.filter((m) => !isWatchableNow(m));
-  return [...available, ...rest];
+  const ranked = movies.some((movie) => movie.recommendationSource) ? movies : sortByRating(movies);
+  if (preferredProviderIds.length === 0) return ranked;
+  const isWatchableNow = (movie: Movie) => (movie.providers?.flatrate || [])
+    .some((provider) => preferredProviderIds.some((id) => matchesProvider(provider, id)));
+  return [...ranked].sort((a, b) => {
+    const catalogOrder = Number(a.recommendationSource === "catalog") - Number(b.recommendationSource === "catalog");
+    return catalogOrder || Number(isWatchableNow(b)) - Number(isWatchableNow(a));
+  });
 }
 
 const GENRE_MAP: Record<string, string> = {
@@ -1053,7 +1055,7 @@ export default function ClientPage() {
     const picked = Array.from(selectedIds)
       .map((id) => seenMoviesRef.current.get(id))
       .filter((m): m is Movie => Boolean(m));
-    const moviePicks = picked.map((m: Movie) => ({ title: m.title, rating: selectedRatings[m.id] || 5 }));
+    const moviePicks = picked.map((m: Movie) => ({ tmdbId: m.id, title: m.title, rating: selectedRatings[m.id] || 5 }));
     const titles = picked.map((m: Movie) => m.title);
 
     if (titles.length < PICK_COUNT) return;
@@ -1103,10 +1105,10 @@ export default function ClientPage() {
       });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("Recommendations unavailable");
-      const all = sortByRating(data.movies || []);
+      const all = data.movies || [];
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
-      setRecommendations(all.slice(0, 10));
-      setRecBuffer(all.slice(10));
+      setRecommendations(all);
+      setRecBuffer([]);
       setStep(all.length ? "results" : "pick");
       if (!all.length) setError("No matches for these picks and filters. Try a different title or service.");
     } catch {
@@ -1177,7 +1179,7 @@ export default function ClientPage() {
           }),
         });
         const data = await res.json();
-        fresh = sortByRating(data.movies || []).filter((m: Movie) => !shownIdsRef.current.has(m.id));
+        fresh = (data.movies || []).filter((m: Movie) => !shownIdsRef.current.has(m.id));
       }
 
       // Honest end-state: we fetched, and nothing new matches this era.
@@ -1255,7 +1257,7 @@ export default function ClientPage() {
       // that but makes the updater impure, which breaks under Strict
       // Mode's double-invocation; this avoids both problems.
       if (recBuffer.length === 0) {
-        fetchMoreRecs();
+        if (recommendations.length <= 5) fetchMoreRecs();
         setLastSwipe({ movie, direction, replacement: null });
       } else {
         const passing = recBuffer.filter((m: Movie) => passesDecade(m, minDecade));
@@ -1311,7 +1313,7 @@ export default function ClientPage() {
       guestExcludedIdsRef.current.add(movie.id);
       guestExcludedTitlesRef.current = [...new Set([...guestExcludedTitlesRef.current, movie.title])].slice(-200);
     }
-  }, [selectedMember, activeCategory, fetchMoreRecs, regenerateFromLikes, minDecade, contentType, recBuffer]);
+  }, [selectedMember, activeCategory, fetchMoreRecs, regenerateFromLikes, minDecade, contentType, recBuffer, recommendations.length]);
 
   const handleLessLikeThis = useCallback((movie: Movie) => {
     handleSwipe(movie, "left", "less_like_this");
@@ -2243,6 +2245,7 @@ export default function ClientPage() {
   // ── Results ──
   if (step === "results") {
     const label = contentType === "show" ? "shows" : "movies";
+    const region = typeof document === "undefined" ? "US" : watchRegionFromCookie(document.cookie);
     const displayedRecommendations = sortForDisplay(
       recommendations.filter((m: Movie) => passesDecade(m, minDecade)),
       preferredProviders
@@ -2269,6 +2272,7 @@ export default function ClientPage() {
             </div>
             <div className="text-center">
               <h2 className="text-xl font-bold text-white">Your Next Watch</h2>
+              <p className="text-gray-300 text-xs">{displayedRecommendations.length} {label} shown</p>
               {activeCategory === "mood" && activeMood ? (
                 <p className="text-purple-400 text-xs font-medium">✨ &quot;{activeMood}&quot;</p>
               ) : activeCategory && activeCategory !== "for-you" && (
@@ -2327,7 +2331,7 @@ export default function ClientPage() {
                 onSwipeRight={() => handleSwipe(movie, "right")}
                 isSwiping={swipingId === movie.id}
               >
-                <FlippableCard movie={movie} index={i} contentType={contentType} />
+                <FlippableCard movie={movie} index={i} contentType={contentType} region={region} />
               </SwipeableCard>
             ))}
           </div>
@@ -2634,7 +2638,7 @@ interface MovieDetails {
   tagline: string | null;
 }
 
-function FlippableCard({ movie, index, contentType = "movie" }: { movie: Movie; index: number; contentType?: "movie" | "show" }) {
+function FlippableCard({ movie, index, region, contentType = "movie" }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show" }) {
   const [flipped, setFlipped] = useState(false);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const fetchedRef = useRef(false);
@@ -2837,7 +2841,7 @@ function FlippableCard({ movie, index, contentType = "movie" }: { movie: Movie; 
                   className="block hover:opacity-80 transition-opacity"
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-gray-500 text-xs">{label} &middot; Canada</span>
+                    <span className="text-gray-500 text-xs">{label} &middot; {WATCH_REGIONS[region]}</span>
                     <span className="text-purple-400 text-xs font-medium">View all →</span>
                   </div>
                   <div className="flex items-center gap-1.5 flex-wrap">
