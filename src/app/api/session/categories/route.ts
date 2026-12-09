@@ -40,6 +40,14 @@ export async function GET(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  return updateArchive(req, true);
+}
+
+export async function PATCH(req: NextRequest) {
+  return updateArchive(req, false);
+}
+
+async function updateArchive(req: NextRequest, archive: boolean) {
   const memberId = req.nextUrl.searchParams.get("memberId");
   const category = req.nextUrl.searchParams.get("category");
   const contentType = req.nextUrl.searchParams.get("contentType") === "show" ? "show" : "movie";
@@ -49,9 +57,11 @@ export async function DELETE(req: NextRequest) {
   if (!(await ownedProfile(memberId))) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
 
   await db.execute({
-    sql: `INSERT INTO archived_picker_sessions (member_id, category, content_type, archived_at)
-          VALUES (?, ?, ?, datetime('now'))
-          ON CONFLICT (member_id, category, content_type) DO UPDATE SET archived_at = excluded.archived_at`,
+    sql: archive
+      ? `INSERT INTO archived_picker_sessions (member_id, category, content_type, archived_at)
+         VALUES (?, ?, ?, datetime('now'))
+         ON CONFLICT (member_id, category, content_type) DO UPDATE SET archived_at = excluded.archived_at`
+      : "DELETE FROM archived_picker_sessions WHERE member_id = ? AND category = ? AND content_type = ?",
     args: [memberId, category, contentType],
   });
   return NextResponse.json({ ok: true });

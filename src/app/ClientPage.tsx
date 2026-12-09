@@ -33,6 +33,13 @@ interface Movie {
   };
 }
 
+interface SavedSession {
+  category: string;
+  content_type: "movie" | "show";
+  count: number;
+  updated_at?: string;
+}
+
 interface Member {
   id: number;
   name: string;
@@ -245,7 +252,9 @@ export default function ClientPage() {
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>("for-you");
   const [archiveError, setArchiveError] = useState("");
-  const [savedCategories, setSavedCategories] = useState<{ category: string; content_type: "movie" | "show"; count: number; updated_at?: string }[]>([]);
+  const [archivedSession, setArchivedSession] = useState<SavedSession | null>(null);
+  const [archivePending, setArchivePending] = useState(false);
+  const [savedCategories, setSavedCategories] = useState<SavedSession[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [swipingId, setSwipingId] = useState<number | null>(null);
   const [fetchingMore, setFetchingMore] = useState(false);
@@ -794,6 +803,8 @@ export default function ClientPage() {
 
   const handleSelectMember = async (member: Member) => {
     setEveryone(false);
+    setArchivedSession(null);
+    setArchiveError("");
     setSelectedMember(member);
     setSelectedIds(new Set());
     setSelectedRatings({});
@@ -847,7 +858,7 @@ export default function ClientPage() {
 
     try {
       const res = await fetch(`/api/session/categories?memberId=${member.id}`);
-      const cats: { category: string; content_type: "movie" | "show"; count: number; updated_at?: string }[] = await res.json();
+      const cats: SavedSession[] = await res.json();
       if (Array.isArray(cats) && cats.length > 0) {
         setSavedCategories(cats);
         setStep("saved-genres");
@@ -859,16 +870,31 @@ export default function ClientPage() {
     loadGrid(1, false, null, undefined, member.max_rating || defaultMaxRatingForAge(member.age));
   };
 
-  async function archiveSession(category: string, type: "movie" | "show") {
-    if (!selectedMember) return;
+  async function updateSavedSession(entry: SavedSession, archive: boolean) {
+    if (!selectedMember || archivePending) return;
+    setArchivePending(true);
     setArchiveError("");
-    const params = new URLSearchParams({ memberId: String(selectedMember.id), category, contentType: type });
+    const params = new URLSearchParams({
+      memberId: String(selectedMember.id), category: entry.category, contentType: entry.content_type,
+    });
     try {
-      const response = await fetch(`/api/session/categories?${params}`, { method: "DELETE" });
-      if (!response.ok) throw new Error("Archive failed");
-      setSavedCategories((sessions) => sessions.filter((entry) => entry.category !== category || entry.content_type !== type));
+      const response = await fetch(`/api/session/categories?${params}`, { method: archive ? "DELETE" : "PATCH" });
+      if (!response.ok) throw new Error("Archive request failed");
+      if (archive) {
+        setSavedCategories((sessions) => sessions.filter((session) =>
+          session.category !== entry.category || session.content_type !== entry.content_type
+        ));
+        setArchivedSession(entry);
+      } else {
+        setSavedCategories((sessions) => [...sessions, entry].sort((a, b) =>
+          (b.updated_at ?? "").localeCompare(a.updated_at ?? "")
+        ));
+        setArchivedSession(null);
+      }
     } catch {
-      setArchiveError("Couldn’t archive this session. Please try again.");
+      setArchiveError(archive ? "Couldn’t archive this session. Please try again." : "Couldn’t restore this session. Please try again.");
+    } finally {
+      setArchivePending(false);
     }
   }
 
@@ -1523,6 +1549,9 @@ export default function ClientPage() {
 
           <details className="rounded-2xl border border-gray-700 bg-gray-900 p-4">
             <summary className="cursor-pointer font-semibold text-white">Saved sessions ({savedCategories.length})</summary>
+            {archivedSession && <p role="status" className="mt-3 text-sm text-gray-200">
+              Session archived. <button disabled={archivePending} className="text-purple-300 underline" onClick={() => updateSavedSession(archivedSession, false)}>Undo</button>
+            </p>}
             {archiveError && <p role="alert" className="mt-3 text-sm text-red-300">{archiveError}</p>}
             <ul className="mt-3 space-y-3">
               {savedCategories.map((cat) => {
@@ -1538,7 +1567,7 @@ export default function ClientPage() {
                         {date && Number.isFinite(date.getTime()) ? ` · ${date.toLocaleDateString()}` : ""}
                       </span>
                     </button>
-                    <button onClick={() => archiveSession(cat.category, cat.content_type)} aria-label={`Archive ${label} ${type} session`} className="text-sm text-purple-300 underline">
+                    <button onClick={() => updateSavedSession(cat, true)} disabled={archivePending} aria-label={`Archive ${label} ${type} session`} className="text-sm text-purple-300 underline">
                       Archive
                     </button>
                   </li>
