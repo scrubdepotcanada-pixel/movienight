@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import type { PremiumStatus } from "@/lib/premium";
 import { useSession, signIn } from "next-auth/react";
 
@@ -17,20 +18,38 @@ function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(date));
 }
 
-export default function PricingCards() {
+const BillingContext = createContext<{
+  signedIn: boolean;
+  sessionLoading: boolean;
+  billing: BillingStatus | null;
+  statusError: boolean;
+  retry: () => void;
+} | null>(null);
+
+function usePremiumBilling() {
+  const billing = useContext(BillingContext);
+  if (!billing) throw new Error("Premium billing provider is missing");
+  return billing;
+}
+
+export function PremiumBillingProvider({ children, className }: { children: ReactNode; className: string }) {
   const { data: session, status } = useSession();
   return (
-    <PricingOptions
+    <BillingState
       key={session?.user?.id ?? status}
       signedIn={status === "authenticated"}
       sessionLoading={status === "loading"}
-    />
+    >
+      <div className={className}>{children}</div>
+    </BillingState>
   );
 }
 
-function PricingOptions({ signedIn, sessionLoading }: { signedIn: boolean; sessionLoading: boolean }) {
-  const [loading, setLoading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+function BillingState({ signedIn, sessionLoading, children }: {
+  signedIn: boolean;
+  sessionLoading: boolean;
+  children: ReactNode;
+}) {
   const [billing, setBilling] = useState<BillingStatus | null>(null);
   const [statusError, setStatusError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -50,6 +69,37 @@ function PricingOptions({ signedIn, sessionLoading }: { signedIn: boolean; sessi
       });
     return () => controller.abort();
   }, [signedIn, attempt]);
+
+  function retry() {
+    setStatusError(false);
+    setAttempt((value) => value + 1);
+  }
+
+  return (
+    <BillingContext.Provider value={{ signedIn, sessionLoading, billing, statusError, retry }}>
+      {children}
+    </BillingContext.Provider>
+  );
+}
+
+export function PremiumHeaderAction() {
+  const { signedIn, sessionLoading, billing } = usePremiumBilling();
+  if (sessionLoading || (signedIn && billing?.isPremium !== false)) return null;
+
+  return (
+    <Link
+      href="/"
+      className="rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-5 py-2 text-sm font-bold text-white transition-all hover:from-purple-500 hover:to-pink-500"
+    >
+      Try It Free
+    </Link>
+  );
+}
+
+export default function PricingCards() {
+  const { signedIn, sessionLoading, billing, statusError, retry } = usePremiumBilling();
+  const [loading, setLoading] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   async function openBilling(path: string, selection: string, plan?: string) {
     setLoading(selection);
@@ -119,7 +169,7 @@ function PricingOptions({ signedIn, sessionLoading }: { signedIn: boolean; sessi
           <button
             type="button"
             className="mt-1 underline"
-            onClick={() => { setStatusError(false); setAttempt((value) => value + 1); }}
+            onClick={retry}
           >
             Try again
           </button>

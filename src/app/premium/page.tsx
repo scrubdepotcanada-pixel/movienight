@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import PricingCards from "@/components/PricingCards";
+import PricingCards, { PremiumBillingProvider, PremiumHeaderAction } from "@/components/PricingCards";
 import SiteFooter from "@/components/SiteFooter";
 
 export const metadata: Metadata = {
@@ -109,7 +109,7 @@ const FREE_FEATURES = [
 
 export default function PremiumPage() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
+    <PremiumBillingProvider className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
@@ -126,12 +126,7 @@ export default function PremiumPage() {
               <span className="text-xs font-medium leading-tight text-purple-200">Premium</span>
             </span>
           </Link>
-          <Link
-            href="/"
-            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-5 py-2 text-sm font-bold transition-all"
-          >
-            Try It Free
-          </Link>
+          <PremiumHeaderAction />
         </div>
       </header>
 
@@ -266,6 +261,6 @@ export default function PremiumPage() {
 
       {/* Footer */}
       <SiteFooter />
-    </div>
+    </PremiumBillingProvider>
   );
 }
