@@ -76,7 +76,7 @@ export async function sendPremiumGiftEmail(to: string, name: string | null) {
         ["🎬", "Actor & Director search", "Filter every result to one person's filmography"],
         ["🌍", "Language filter", "Narrow results to Korean, French, Hindi, and more"],
         ["🎚️", "Rating & runtime filters", "Minimum rating, maximum runtime, your call"],
-        ["👨‍👩‍👧‍👦", "Unlimited family members", "Add the whole family — no 2-profile cap"],
+        ["🏡", "Unlimited family members", "Add the whole family — no 2-profile cap"],
       ].map(([icon, title, desc]) => `
         <tr>
           <td style="padding:8px 0;vertical-align:top;width:32px;font-size:18px;">${icon}</td>

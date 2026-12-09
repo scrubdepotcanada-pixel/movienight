@@ -1,8 +1,6 @@
 import { discoverMovies, enrichWithCertifications, getWatchProviders, type DiscoverFilters, type Movie } from "./tmdb";
 
-export function providerLabel(name: string) {
-  return name.replace(/\s+(?:(?:standard|basic|premium)\s+)?with ads\b/i, "").trim();
-}
+import { providerLabel } from "./provider-label";
 
 export function uniqueProviderNames(providers: { provider_name: string }[] = []): string[] {
   const names = providers.map(({ provider_name }) => providerLabel(provider_name));

@@ -86,7 +86,7 @@ export default async function ProviderDetailPage({ params }: Props) {
 
       <main className="max-w-5xl mx-auto px-4 py-12">
         {/* Breadcrumb */}
-        <div className="flex items-center gap-2 text-xs text-gray-500 mb-8">
+        <div className="flex items-center gap-2 text-xs text-gray-400 mb-8">
           <span className="text-gray-400">Where to Watch</span>
           <span>/</span>
           <span className="text-gray-400">{provider.name}</span>
@@ -141,7 +141,7 @@ export default async function ProviderDetailPage({ params }: Props) {
                       {movie.title}
                     </h2>
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                      {year && <span className="text-xs text-gray-500">{year}</span>}
+                      {year && <span className="text-xs text-gray-400">{year}</span>}
                       <span className={`text-[10px] font-semibold text-white px-1.5 py-0.5 rounded ${certColor(movie.certification)}`}>
                         {movie.certification || "NR"}
                       </span>
@@ -157,7 +157,7 @@ export default async function ProviderDetailPage({ params }: Props) {
             })}
           </div>
         ) : (
-          <p className="text-gray-500 text-sm mb-16">
+          <p className="text-gray-400 text-sm mb-16">
             We could not load live {provider.name} catalog data right now.
             Try the picker above for AI-powered recommendations.
           </p>

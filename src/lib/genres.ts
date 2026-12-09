@@ -91,7 +91,7 @@ export const GENRES: Genre[] = [
     name: "Family",
     slug: "family",
     id: 10751,
-    emoji: "👨‍👩‍👧‍👦",
+    emoji: "🏡",
     description:
       "Movies the whole family can enjoy together. Family films are age-appropriate, heartwarming, and fun for kids and adults alike. The go-to genre for movie night.",
   },

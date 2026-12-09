@@ -7,6 +7,7 @@ import SiteFooter from "@/components/SiteFooter";
 import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
+import { providerLabel } from "@/lib/provider-label";
 
 interface WatchProvider {
   provider_id: number;
@@ -127,21 +128,17 @@ function sortByRating(movies: Movie[]): Movie[] {
 // TMDB lists near-duplicate entries per service ("Netflix" vs "Netflix
 // Standard with Ads", "Amazon Prime Video" vs "...with Ads") as distinct
 // provider ids. Collapse those down to one logo per real service.
-function providerDisplayName(name: string) {
-  return name.replace(/\s+(?:(?:standard|basic|premium)\s+)?with ads\b/i, "").trim();
-}
-
 function dedupeProviders(providers: WatchProvider[]): WatchProvider[] {
   const seen = new Set<string>();
   const out: WatchProvider[] = [];
   for (const p of providers) {
-    const key = providerDisplayName(p.provider_name)
+    const key = providerLabel(p.provider_name)
       .replace(/\s*\(.*?\)\s*/g, "")
       .trim()
       .toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ ...p, provider_name: providerDisplayName(p.provider_name) });
+    out.push({ ...p, provider_name: providerLabel(p.provider_name) });
   }
   return out;
 }
