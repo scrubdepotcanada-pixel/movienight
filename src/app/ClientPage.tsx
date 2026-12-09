@@ -766,7 +766,7 @@ export default function ClientPage() {
     discoverFilters.providerId || discoverFilters.language || discoverFilters.minRating || discoverFilters.maxRuntime
   );
 
-  const buildDiscoverParams = (minYear?: string | null) => {
+  const buildDiscoverParams = useCallback((minYear?: string | null) => {
     const params = new URLSearchParams();
     if (minYear) params.set("minYear", minYear);
     if (discoverFilters.providerId) {
@@ -787,7 +787,7 @@ export default function ClientPage() {
     const excludeIds = Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current]));
     if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
     return params;
-  };
+  }, [discoverFilters, guestMaxRating, selectedMember?.id]);
 
   const handleApplyDiscoverFilters = async () => {
     if (!hasActiveDiscoverFilter) return;
@@ -1249,7 +1249,7 @@ export default function ClientPage() {
     if (fetchingMore) return;
     const effectiveDecade = decadeOverride !== undefined ? decadeOverride : minDecade;
 
-    if (!activeMood && !selectedMember && seedTitlesRef.current.length === 0 && guestLikedTitlesRef.current.length < 3) return;
+    if (activeCategory !== "filtered" && !activeMood && !selectedMember && seedTitlesRef.current.length === 0 && guestLikedTitlesRef.current.length < 3) return;
 
     setFetchingMore(true);
     setEraExhausted(null);
@@ -1335,7 +1335,7 @@ export default function ClientPage() {
       });
     } catch {}
     setFetchingMore(false);
-  }, [selectedMember, activeCategory, activeGenre, activeMood, fetchingMore, minDecade, apiBase, contentType, guestMaxRating, recommendations, recBuffer, discoverFilters]);
+  }, [selectedMember, activeCategory, activeGenre, activeMood, fetchingMore, minDecade, apiBase, contentType, guestMaxRating, recommendations, recBuffer, buildDiscoverParams]);
 
   const LIKE_STREAK_THRESHOLD = 5;
 
