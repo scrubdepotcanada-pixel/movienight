@@ -2269,6 +2269,19 @@ export default function ClientPage() {
         />
 
         <div className="flex-1 px-4 pt-4 pb-8 max-w-xl mx-auto w-full">
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setStep("pick");
+              if (gridMovies.length === 0) loadGrid(1, false, activeGenre);
+            }}
+            className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-purple-200 hover:border-purple-400 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400"
+          >
+            <span aria-hidden="true">←</span>
+            Back to picker
+          </button>
+
           {/* Swipe legend */}
           <div className="flex items-center justify-between mb-4 px-2">
             <div className="flex items-center gap-2">
