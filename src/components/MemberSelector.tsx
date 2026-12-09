@@ -48,6 +48,9 @@ interface MemberSelectorProps {
   onUpdateMember: (memberId: number, updates: { age?: number | null; maxRating?: string }) => void;
   viewingAll: boolean;
   onViewAll: () => void;
+  isPremium: boolean;
+  memberLimit: number | null;
+  onUpgrade: () => void;
 }
 
 export default function MemberSelector({
@@ -59,7 +62,11 @@ export default function MemberSelector({
   onUpdateMember,
   viewingAll,
   onViewAll,
+  isPremium,
+  memberLimit,
+  onUpgrade,
 }: MemberSelectorProps) {
+  const atProfileLimit = !isPremium && memberLimit !== null && members.length >= memberLimit;
   const [showAdd, setShowAdd] = useState(false);
   const [newName, setNewName] = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState("🎬");
@@ -246,13 +253,22 @@ export default function MemberSelector({
         )}
 
         <button
-          onClick={() => setShowAdd(true)}
+          onClick={() => atProfileLimit ? onUpgrade() : setShowAdd(true)}
           className="flex flex-col items-center gap-3 px-8 py-6 rounded-2xl bg-gray-800/20 hover:bg-gray-700/30 border-2 border-dashed border-gray-600/50 hover:border-purple-500 transition-all hover:scale-105"
         >
           <span className="text-5xl text-gray-500">+</span>
-          <span className="text-gray-400 text-base font-semibold">Add Member</span>
+          <span className="text-gray-200 text-base font-semibold">Add Member</span>
+          {atProfileLimit && <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>}
         </button>
       </div>
+
+      {!isPremium && (
+        <div className="mb-6 text-center">
+          <button type="button" onClick={onUpgrade} className="text-sm text-purple-200 hover:underline">
+            Unlimited family profiles <span className="ml-1 rounded bg-purple-950 px-1.5 py-0.5 text-xs">Premium</span>
+          </button>
+        </div>
+      )}
 
       {/* Add member form */}
       {showAdd && (

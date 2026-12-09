@@ -284,17 +284,21 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             </FilterDropdown>
           ) : (
             <>
-              {["Iranian Cinema", "Persian (Farsi)"].map((name) => (
+              {[
+                ["Original language", "🌍", "Filter movies by their original language"],
+                ["Iranian Cinema", "🇮🇷", "Browse movies from Iran"],
+                ["Persian (Farsi)", "🇮🇷", "Browse Persian-language movies"],
+              ].map(([name, icon, description]) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => {
                     trackFilter("language", `locked:${name}`);
-                    onUpgrade?.(`Browse movies with the ${name} filter`);
+                    onUpgrade?.(description);
                   }}
                   className="flex items-center gap-1.5 rounded-xl border border-gray-600 bg-gray-700/40 px-3 py-1.5 text-xs font-medium text-gray-200 transition-colors hover:border-purple-400 hover:text-white"
                 >
-                  <span aria-hidden="true">🇮🇷</span>
+                  <span aria-hidden="true">{icon}</span>
                   {name}
                   <span className="rounded bg-purple-950 px-1.5 py-0.5 text-purple-200">Premium</span>
                 </button>

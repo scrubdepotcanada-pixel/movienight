@@ -11,10 +11,10 @@ export default function PremiumModal({ onClose, feature }: PremiumModalProps) {
   const router = useRouter();
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center px-4">
+    <div className="fixed inset-0 z-[210] flex items-center justify-center px-4">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-gray-900 border border-gray-700/50 rounded-3xl max-w-sm w-full p-6 shadow-2xl shadow-purple-900/30">
-        <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-white text-xl">
+      <div role="dialog" aria-modal="true" aria-label="Unlock Premium" className="relative bg-gray-900 border border-gray-700/50 rounded-3xl max-w-sm w-full p-6 shadow-2xl shadow-purple-900/30">
+        <button aria-label="Close" onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-white text-xl">
           &times;
         </button>
 
@@ -26,7 +26,7 @@ export default function PremiumModal({ onClose, feature }: PremiumModalProps) {
           </div>
           <h2 className="text-xl font-bold text-white mb-1">Unlock Premium</h2>
           {feature && (
-            <p className="text-gray-400 text-sm mb-4">{feature} is a premium feature</p>
+            <p className="text-gray-400 text-sm mb-4">{feature}</p>
           )}
           {!feature && <div className="mb-4" />}
 

@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
+import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
@@ -273,6 +274,8 @@ export default function ClientPage() {
 
   // ── Search, people, and mood ──
   const [isPremium, setIsPremium] = useState(false);
+  const [memberLimit, setMemberLimit] = useState<number | null>(null);
+  const [profileActionError, setProfileActionError] = useState("");
   const [searchMode, setSearchMode] = useState<"browse" | "search" | "person">("browse");
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Movie[]>([]);
@@ -305,9 +308,8 @@ export default function ClientPage() {
   }
 
   function resetGuest() {
-    if (!window.confirm("Reset your guest session? This clears your picks, filters, and saved services.")) return;
     clearGuestStorage();
-    window.location.replace("/?fresh=1");
+    window.location.replace("/?fresh=1&guest=1");
   }
 
   function readGuestSnapshot(): Record<string, unknown> | null {
@@ -350,14 +352,15 @@ export default function ClientPage() {
     if (status === "loading" || status === "authenticated") return;
     hasRestoredGuestRef.current = true;
     setGuestRestoreAttempted(true);
-    if (new URLSearchParams(window.location.search).has("fresh")) {
+    const context = new URLSearchParams(window.location.search);
+    if (context.has("fresh")) {
       clearGuestStorage();
       window.history.replaceState(window.history.state, "", window.location.pathname);
+      if (context.get("guest") === "1") handleGuestStart();
       return;
     }
     const snap = readGuestSnapshot();
     if (!snap) return;
-    const context = new URLSearchParams(window.location.search);
     if (["genre", "provider", "mood", "movie"].some((key) => context.has(key))) {
       setGuestMaxRating((snap.guestMaxRating as string) ?? "PG");
       setGuestRatingTouched(Boolean(snap.guestRatingTouched));
@@ -479,7 +482,10 @@ export default function ClientPage() {
 
   useEffect(() => {
     if (status !== "authenticated" && !guestMode) return;
-    fetch("/api/premium").then((r) => r.json()).then((d) => setIsPremium(Boolean(d?.isPremium))).catch(() => {});
+    fetch("/api/premium").then((r) => r.json()).then((d) => {
+      setIsPremium(Boolean(d?.isPremium));
+      setMemberLimit(typeof d?.memberLimit === "number" ? d.memberLimit : null);
+    }).catch(() => {});
   }, [status, guestMode]);
 
   // Capture a ?genre=<id>[&type=show] link (from /genres' "Browse X" cards)
@@ -487,7 +493,7 @@ export default function ClientPage() {
   // these" links) into sessionStorage so either survives both the guest
   // flow and a full page navigation through Google sign-in, then clean
   // the URL.
-  useEffect(() => {
+  function capturePickerContext() {
     try {
       const params = new URLSearchParams(window.location.search);
       const genre = params.get("genre");
@@ -511,10 +517,14 @@ export default function ClientPage() {
         setAuthError(AUTH_ERROR_MESSAGES[authErrorCode] || AUTH_ERROR_MESSAGES.Default);
       }
       if (genre || mood || provider || movie || authErrorCode) {
-        window.history.replaceState({}, "", window.location.pathname);
+        window.history.replaceState(window.history.state, "", window.location.pathname);
       }
     } catch {}
-  }, []);
+  }
+
+  useEffect(() => {
+    if (status !== "loading") capturePickerContext();
+  }, [status]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -1047,6 +1057,8 @@ export default function ClientPage() {
   };
 
   const handleGuestStart = () => {
+    hasRestoredGuestRef.current = true;
+    capturePickerContext();
     setGuestMode(true);
     if (openPendingMovie()) return;
     setSelectedIds(new Set());
@@ -1521,12 +1533,18 @@ export default function ClientPage() {
   };
 
   const handleAddMember = async (name: string, avatar: string, age: number | null, maxRating: string) => {
+    setProfileActionError("");
     const res = await fetch("/api/members", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name, avatar, age, maxRating }),
     });
     const member = await res.json();
+    if (!res.ok) {
+      if (member.error === "PREMIUM_REQUIRED") setUpsellFeature("Add unlimited family profiles");
+      else setProfileActionError("Couldn’t add that profile. Please try again.");
+      return;
+    }
     setMembers((prev: Member[]) => [...prev, member]);
   };
 
@@ -1636,6 +1654,7 @@ export default function ClientPage() {
               : "Pick your profile to get personalized picks"}
           </p>
           <div className="w-full max-w-lg">
+            {profileActionError && <p role="alert" className="mb-4 text-center text-sm text-red-300">{profileActionError}</p>}
             {profileState === "loading" ? (
               <div role="status" className="grid grid-cols-3 gap-3 text-center text-gray-300">
                 <span className="col-span-3">Loading profiles…</span>
@@ -1654,7 +1673,11 @@ export default function ClientPage() {
               onUpdateMember={handleUpdateMember}
               viewingAll={everyone}
               onViewAll={handleEveryone}
+              isPremium={isPremium}
+              memberLimit={memberLimit}
+              onUpgrade={() => setUpsellFeature("Add unlimited family profiles")}
             />}
+            {upsellFeature && <PremiumModal feature={upsellFeature} onClose={() => setUpsellFeature(null)} />}
           </div>
         </div>
       </div>
@@ -1932,6 +1955,17 @@ export default function ClientPage() {
             />
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500">🔍</span>
           </div>
+
+          {contentType === "movie" && !isPremium && (
+            <button
+              type="button"
+              onClick={() => setUpsellFeature("Search by actor or director and explore their filmography")}
+              className="mb-3 inline-flex items-center gap-2 rounded-xl border border-gray-600 px-3 py-1.5 text-sm text-gray-200 hover:border-purple-400 hover:text-white"
+            >
+              Search by actor or director
+              <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
+            </button>
+          )}
 
           {/* Genre filter chips */}
           {searchMode === "browse" && (
@@ -2278,39 +2312,7 @@ export default function ClientPage() {
           </div>
         )}
 
-        {/* Premium upsell */}
-        {upsellFeature && (
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
-            onClick={(e) => { if (e.target === e.currentTarget) setUpsellFeature(null); }}
-          >
-            <div className="bg-gray-900 border border-gray-700/50 rounded-3xl max-w-sm w-full p-6 shadow-2xl shadow-purple-900/30 text-center">
-              <button onClick={() => setUpsellFeature(null)} className="absolute float-right -mt-2 -mr-2 text-gray-500 hover:text-white text-xl">&times;</button>
-              <div className="inline-flex items-center gap-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full mb-3">
-                Premium
-              </div>
-              <h2 className="text-xl font-bold text-white mb-2">Unlock Premium</h2>
-              <p className="text-gray-400 text-sm mb-4">{upsellFeature}</p>
-              <div className="flex items-center justify-center gap-2 mb-5 text-sm">
-                <span className="text-gray-400">From</span>
-                <span className="text-white text-2xl font-bold">US$4.99</span>
-                <span className="text-gray-400">/month</span>
-              </div>
-              <a
-                href="/premium"
-                className="block w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white py-3 rounded-2xl font-bold transition-all hover:scale-[1.02] mb-3"
-              >
-                See Plans &amp; Features →
-              </a>
-              <button
-                onClick={() => setUpsellFeature(null)}
-                className="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 py-2.5 rounded-2xl text-sm transition-colors"
-              >
-                Maybe later
-              </button>
-            </div>
-          </div>
-        )}
+        {upsellFeature && <PremiumModal feature={upsellFeature} onClose={() => setUpsellFeature(null)} />}
       </div>
     );
   }
@@ -2618,6 +2620,7 @@ function Header({
   onGuestReset?: () => void;
   memberName?: string;
 }) {
+  const resetDialog = useRef<HTMLDialogElement>(null);
   return (
     <header className="flex items-center justify-between px-4 py-3 border-b border-gray-800/50">
       <div className="flex shrink-0 flex-col items-start">
@@ -2633,7 +2636,7 @@ function Header({
       <div className="flex flex-wrap items-center justify-end gap-3">
         <CountrySwitch onChange={onCountryChange} />
         {onGuestReset && (
-          <button onClick={onGuestReset} className="text-sm text-gray-300 underline hover:text-white">Reset guest session</button>
+          <button type="button" onClick={() => resetDialog.current?.showModal()} className="text-sm text-gray-300 underline hover:text-white">Reset guest session</button>
         )}
         {memberName && (
           <button
@@ -2659,6 +2662,16 @@ function Header({
           </button>
         ) : null}
       </div>
+      {onGuestReset && (
+        <dialog ref={resetDialog} aria-labelledby="reset-guest-title" aria-describedby="reset-guest-description" className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-gray-700 bg-gray-900 p-6 text-white backdrop:bg-black/75">
+          <h2 id="reset-guest-title" className="text-xl font-semibold">Reset guest session?</h2>
+          <p id="reset-guest-description" className="mt-2 text-sm text-gray-300">This clears your picks, filters, saved services, and audience setting.</p>
+          <div className="mt-5 flex flex-wrap justify-end gap-3">
+            <button autoFocus type="button" onClick={() => resetDialog.current?.close()} className="rounded-lg bg-gray-800 px-4 py-2 text-sm hover:bg-gray-700">Cancel</button>
+            <button type="button" onClick={onGuestReset} className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-semibold hover:bg-purple-600">Reset session</button>
+          </div>
+        </dialog>
+      )}
     </header>
   );
 }
