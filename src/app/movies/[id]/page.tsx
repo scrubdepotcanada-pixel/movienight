@@ -37,8 +37,8 @@ export async function generateMetadata({ params }: Props) {
 
   return pageMetadata({
     path: `/movies/${movie.id}`,
-    title: `Where to Watch ${name} in the US`,
-    description: `Find US streaming, rental, and purchase options for ${name}${facts ? ` (${facts})` : ""}. See the synopsis, runtime, and MPAA rating.`,
+    title: `Where to Watch ${name}`,
+    description: `Find streaming, rental, and purchase options for ${name}${facts ? ` (${facts})` : ""}. See the synopsis, runtime, and MPAA rating.`,
     image: movie.poster_path ? posterUrl(movie.poster_path, "w500") : undefined,
   });
 }
@@ -86,7 +86,7 @@ export default async function MovieDetailsPage({ params }: Props) {
   return (
     <div className="min-h-screen bg-gray-950 text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
-      <BrowseHeader />
+      <BrowseHeader pickerHref={`/?movie=${movie.id}`} />
       <main className="mx-auto grid max-w-4xl gap-6 px-4 py-10 sm:grid-cols-[12rem_1fr]">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-300 sm:col-span-2">
           <Link href="/watch" className="text-purple-300 underline">{WATCH_REGIONS[region]} streaming guide</Link>
@@ -102,6 +102,11 @@ export default async function MovieDetailsPage({ params }: Props) {
               .filter(Boolean).join(" · ")}
           </p>
           {movie.overview && <p className="mt-5 leading-relaxed text-gray-200">{movie.overview}</p>}
+          <div className="mt-5 flex flex-wrap gap-4 text-sm text-purple-200">
+            <Link href={`/?movie=${movie.id}`} className="underline">Use this movie as a pick</Link>
+            <Link href="/genres" className="underline">Browse genres</Link>
+            <Link href="/watch" className="underline">Browse streaming services</Link>
+          </div>
           <h2 className="mt-8 text-xl font-semibold">Where to watch in {WATCH_REGIONS[region]}</h2>
           {providers.some(([, names]) => names.length) ? (
             <dl className="mt-3 space-y-3 text-gray-300">

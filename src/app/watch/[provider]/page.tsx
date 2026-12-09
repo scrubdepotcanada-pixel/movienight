@@ -23,9 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const provider = getProviderBySlug(slug);
   if (!provider) return {};
 
-  const market = provider.slug === "crave" ? "Canada" : "US";
+  const market = WATCH_REGIONS[await getWatchRegion()];
   const title = `Best Movies on ${provider.name} Right Now (${market})`;
-  const description = `AI-picked movies streaming on ${provider.name} in ${market === "US" ? "the US" : market} right now, with MPAA ratings for every title. See what's actually in your subscription before you start scrolling.`;
+  const description = `AI-picked movies streaming on ${provider.name} in ${market} right now, with MPAA ratings for every title. See what's actually in your subscription before you start scrolling.`;
 
   return pageMetadata({ path: `/watch/${provider.slug}`, title, description });
 }
@@ -87,7 +87,7 @@ export default async function ProviderDetailPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-3">
             <span className="text-4xl">{provider.emoji}</span>
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              Best Movies on {provider.name} Right Now ({region})
+              Best Movies on {provider.name} Right Now in {WATCH_REGIONS[region]}
             </h1>
           </div>
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">

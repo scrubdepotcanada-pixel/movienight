@@ -88,7 +88,7 @@ export function PremiumHeaderAction() {
 
   return (
     <Link
-      href="/"
+      href="/?fresh=1"
       className="rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 px-5 py-2 text-sm font-bold text-white transition-all hover:from-purple-500 hover:to-pink-500"
     >
       Try It Free

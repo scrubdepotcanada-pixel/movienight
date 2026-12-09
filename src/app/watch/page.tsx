@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   path: "/watch",
-  title: "Where to Watch Movies in the US",
-  description: "Browse movies on Netflix, Disney+, Hulu, Max, Prime Video, and other US streaming services. See MPAA ratings, runtimes, and watch options.",
+  title: "Where to Watch Movies",
+  description: "Browse movies on Netflix, Disney+, Hulu, Max, Prime Video, and other streaming services. See MPAA ratings, runtimes, and watch options.",
 });
 
 export default async function WatchPage() {

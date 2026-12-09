@@ -32,7 +32,7 @@ export default function PremiumModal({ onClose, feature }: PremiumModalProps) {
 
           <div className="flex items-center justify-center gap-3 mb-4 text-sm">
             <span className="text-gray-400">From</span>
-            <span className="text-white text-2xl font-bold">$4.99</span>
+            <span className="text-white text-2xl font-bold">US$4.99</span>
             <span className="text-gray-400">/month</span>
           </div>
 

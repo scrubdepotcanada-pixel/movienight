@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { providersForRegion } from "@/lib/providers";
-import { watchRegion } from "@/lib/watch-region";
+import { watchRegion, type WatchRegion } from "@/lib/watch-region";
 
 type FilterField = "provider" | "genre" | "decade" | "rating" | "runtime" | "language" | "person";
 
@@ -16,9 +16,8 @@ interface InlineFiltersProps {
   onChange: (filters: InlineFiltersProps["filters"]) => void;
   onClear: () => void;
   isPremium?: boolean;
-  isGuest?: boolean;
+  region?: WatchRegion;
   onUpgrade?: () => void;
-  onSignIn?: () => void;
   // Which controls to render — omit to show all. Callers that already have
   // their own genre/decade/actor-director UI elsewhere should pass only the
   // fields they actually want here, to avoid shipping a duplicate control.
@@ -226,7 +225,7 @@ function trackFilter(name: string, value: string) {
   }).catch(() => {});
 }
 
-export default function InlineFilters({ filters, onChange, onClear, isPremium = true, isGuest = false, onUpgrade, onSignIn, fields }: InlineFiltersProps) {
+export default function InlineFilters({ filters, onChange, onClear, isPremium = true, region, onUpgrade, fields }: InlineFiltersProps) {
   const [detectedCountry, setDetectedCountry] = useState<string>("US");
   const show = (f: FilterField) => !fields || fields.includes(f);
 
@@ -248,7 +247,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
     onChange({ ...filters, ...patch });
   };
 
-  const currentRegion = detectedCountry;
+  const currentRegion = region ?? detectedCountry;
 
   const hasAny = !!(filters.providerId || filters.genre || filters.decade || filters.minRating || filters.maxRuntime || filters.personId);
 
@@ -256,8 +255,8 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
     <div className="max-w-6xl mx-auto px-4 mb-4">
       <div className="bg-gray-800/50 border border-gray-700/40 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Platform — free for signed-in users, sign-up prompt for guests */}
-          {show("provider") && (!isGuest ? (
+          {/* One streaming platform is available on the free tier. */}
+          {show("provider") && (
             <FilterDropdown label="Platform" value={filters.providerName || (filters.providerId ? "Selected service" : "Any")} active={!!filters.providerId}>
               <DropdownItem label="Any platform" selected={!filters.providerId} onClick={() => update({ providerId: undefined, providerName: undefined })} />
               {providersForRegion(watchRegion(currentRegion)).map(p => (
@@ -270,11 +269,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
                 />
               ))}
             </FilterDropdown>
-          ) : (
-            <button onClick={() => { trackFilter("platform", "locked:signin"); onSignIn?.(); }} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-700/40 border border-gray-600/40 text-gray-400 hover:text-gray-200 hover:border-gray-500 whitespace-nowrap transition-all" title="Sign up free to filter by platform">
-              <span>📺</span><span>Platform</span><span className="text-blue-400 text-xs">🔓</span>
-            </button>
-          ))}
+          )}
 
           {/* Language — premium only */}
           {show("language") && (isPremium ? (

@@ -1,4 +1,4 @@
-import { getSeedMatches, movieMatchesSelection, rankMovieRecommendations, type MovieSeed, type RankedMovie, type RecommendationSource } from "@/lib/recommendation-ranking";
+import { getSeedMatches, hasWatchOptions, movieMatchesSelection, rankMovieRecommendations, type MovieSeed, type RankedMovie, type RecommendationSource } from "@/lib/recommendation-ranking";
 import { recommendationResponse } from "@/lib/recommendation-response";
 import type { RecommendationStage } from "@/lib/recommendation-progress";
 import { matchesProvider } from "@/lib/provider-label";
@@ -18,7 +18,7 @@ export function POST(req: NextRequest) {
 }
 
 async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean) {
-  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
+  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, preferredProviderIds, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   progress(0);
   const picks: MovieSeed[] = Array.isArray(moviePicks) && moviePicks.length > 0
@@ -72,9 +72,12 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   const serviceId = Number(providerId);
   const serviceFilter = Number.isSafeInteger(serviceId) && serviceId > 0;
+  const preferred = Array.isArray(preferredProviderIds) ? preferredProviderIds.map(Number).filter(Number.isSafeInteger).slice(0, 25) : [];
   const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
   const minYear = minDecade ? Number(minDecade) : null;
   const genreId = /^\d+$/.test(category) ? Number(category) : null;
+  const familySafe = maxRating === "G" || maxRating === "PG" || genreId === 10751;
+  if (genreId === 10751 && !["G", "PG"].includes(maxRating ?? "")) maxRating = "PG";
   const today = new Date().toISOString().slice(0, 10);
   const currentPicks = picks.slice(0, 3);
 
@@ -105,7 +108,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const seen = new Set<number>([...excludeIds, ...currentPicks.flatMap((pick) => pick.tmdbId ? [pick.tmdbId] : [])]);
   const selectable = (movie: (typeof modelMovies)[number] | (typeof related)[number] | (typeof backfill)[number]) =>
     !seen.has(movie.id) && !excludedTitles.has(movie.title.trim().toLowerCase()) &&
-    movieMatchesSelection(movie, minYear, genreId, today);
+    (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, genreId, today);
   const modelEligible = modelMovies.filter((movie) => selectable(movie) && isMovieAllowed(movie.certification, maxRating));
 
   function uniqueCandidates<T extends { id: number }>(items: T[], limit: number): T[] {
@@ -122,19 +125,18 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const candidates = [
     ...uniqueCandidates(modelEligible, 10).map((movie) => ({ ...movie, recommendationSource: "ai" as const })),
     ...uniqueCandidates(related.filter(selectable), 40),
-    ...uniqueCandidates(backfill.filter(selectable), 20).map((movie) => ({ ...movie, recommendationSource: "catalog" as const })),
+    ...uniqueCandidates(familySafe ? [] : backfill.filter(selectable), 20).map((movie) => ({ ...movie, recommendationSource: "catalog" as const })),
   ];
   const checked = await Promise.all(candidates.map(async (movie): Promise<RankedMovie | null> => {
     const certification = movie.certification ?? await getMovieCertification(movie.id, locale);
     if (!isMovieAllowed(certification, maxRating)) return null;
     const providers = await getWatchProviders(movie.id, region);
+    if (!hasWatchOptions(providers)) return null;
     if (serviceFilter && !providers.flatrate?.some((provider) => matchesProvider(provider, serviceId))) return null;
-    const reason = movie.reason || (providers.flatrate?.[0]
-      ? `Available on ${providers.flatrate[0].provider_name} in your region`
-      : "A widely rated catalog pick");
+    const reason = movie.reason || `Audience rating ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes`;
     return { ...movie, certification, reason, providers };
   }));
-  const movies = rankMovieRecommendations(checked.filter((movie): movie is RankedMovie => movie !== null)).slice(0, 20);
+  const movies = rankMovieRecommendations(checked.filter((movie): movie is RankedMovie => movie !== null), preferred).slice(0, 20);
   const counts: Record<RecommendationSource, number> = { ai: 0, related: 0, catalog: 0 };
   for (const movie of movies) counts[movie.recommendationSource]++;
 

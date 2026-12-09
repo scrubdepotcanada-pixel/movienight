@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { watchRegion, watchRegionFromCookie, WATCH_REGION_COOKIE, WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
 
-export default function CountrySwitch() {
+export default function CountrySwitch({ onChange }: { onChange?: (region: WatchRegion) => void }) {
   const [region, setRegion] = useState<WatchRegion>("US");
 
   useEffect(() => {
@@ -20,7 +20,8 @@ export default function CountrySwitch() {
           const value = watchRegion(event.target.value);
           document.cookie = `${WATCH_REGION_COOKIE}=${value}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`;
           setRegion(value);
-          window.location.reload();
+          if (onChange) onChange(value);
+          else window.location.reload();
         }}
       >
         {Object.entries(WATCH_REGIONS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}

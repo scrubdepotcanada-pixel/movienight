@@ -20,6 +20,7 @@ export default function SiteFooter() {
           <Link href="/terms" className="hover:text-gray-400 transition-colors">Terms</Link>
           <a href="mailto:support@nextmovie.app" className="hover:text-gray-400 transition-colors">Contact</a>
         </div>
+        <p className="text-gray-400 text-xs">Streaming guides for the United States and Canada</p>
         <p className="text-gray-400 text-xs">
           &copy; {new Date().getFullYear()} nextmovie.app
         </p>

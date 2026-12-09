@@ -6,7 +6,7 @@ import { useSession, signIn, signOut } from "next-auth/react";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
-import { defaultMaxRatingForAge } from "@/lib/ageRating";
+import { defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
 import { WATCH_REGIONS, watchRegionFromCookie, type WatchRegion } from "@/lib/watch-region";
 import CountrySwitch from "@/components/CountrySwitch";
@@ -28,6 +28,7 @@ interface Movie {
   credit?: string;
   overview?: string;
   release_date?: string;
+  runtime?: number;
   certification?: string;
   genre_ids?: number[];
   reason?: string;
@@ -196,6 +197,8 @@ export default function ClientPage() {
   const isLoggedIn = status === "authenticated" || guestMode;
 
   const [step, setStep] = useState<"select-member" | "saved-genres" | "pick" | "loading" | "results">("select-member");
+  const [countryOverride, setCountryOverride] = useState<WatchRegion>("US");
+  useEffect(() => setCountryOverride(watchRegionFromCookie(document.cookie)), []);
   const [contentType, setContentType] = useState<"movie" | "show">("movie");
   const apiBase = contentType === "show" ? "/api/shows" : "/api/movies";
   const [guestMaxRating, setGuestMaxRating] = useState<string | null>("PG"); // safe default until the guest actively confirms
@@ -213,7 +216,6 @@ export default function ClientPage() {
     minRating?: number; maxRuntime?: number;
   }>({});
   const [showFilterBar, setShowFilterBar] = useState(false);
-  const [showPlatformSignInPrompt, setShowPlatformSignInPrompt] = useState(false);
   const [gridMovies, setGridMovies] = useState<Movie[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [selectedRatings, setSelectedRatings] = useState<Record<number, number>>({});
@@ -291,16 +293,21 @@ export default function ClientPage() {
   const GUEST_STORAGE_KEY = "nextmovie_guest_session_v1";
   const GUEST_STORAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-  function resetGuest() {
-    if (!window.confirm("Reset your guest session? Your picks, age setting, and saved guest preferences will be cleared.")) return;
+  function clearGuestStorage() {
     try {
       localStorage.removeItem(GUEST_STORAGE_KEY);
       localStorage.removeItem(PREFERRED_PROVIDERS_KEY);
       sessionStorage.removeItem(PENDING_GENRE_KEY);
       sessionStorage.removeItem(PENDING_MOOD_KEY);
       sessionStorage.removeItem("nextmovie_pending_provider");
+      sessionStorage.removeItem("nextmovie_pending_movie");
     } catch {}
-    window.location.replace("/");
+  }
+
+  function resetGuest() {
+    if (!window.confirm("Reset your guest session? This clears your picks, filters, and saved services.")) return;
+    clearGuestStorage();
+    window.location.replace("/?fresh=1");
   }
 
   function readGuestSnapshot(): Record<string, unknown> | null {
@@ -343,9 +350,23 @@ export default function ClientPage() {
     if (status === "loading" || status === "authenticated") return;
     hasRestoredGuestRef.current = true;
     setGuestRestoreAttempted(true);
+    if (new URLSearchParams(window.location.search).has("fresh")) {
+      clearGuestStorage();
+      window.history.replaceState(window.history.state, "", window.location.pathname);
+      return;
+    }
     const snap = readGuestSnapshot();
     if (!snap) return;
+    const context = new URLSearchParams(window.location.search);
+    if (["genre", "provider", "mood", "movie"].some((key) => context.has(key))) {
+      setGuestMaxRating((snap.guestMaxRating as string) ?? "PG");
+      setGuestRatingTouched(Boolean(snap.guestRatingTouched));
+      return;
+    }
     setGuestMode(true);
+    setDiscoverFilters((snap.discoverFilters as typeof discoverFilters) || {});
+    setShowFilterBar(Boolean(snap.showFilterBar));
+    setActiveMood((snap.activeMood as string) || null);
     setGuestMaxRating((snap.guestMaxRating as string) ?? "PG");
     setGuestRatingTouched(Boolean(snap.guestRatingTouched));
     setContentType(snap.contentType === "show" ? "show" : "movie");
@@ -372,14 +393,8 @@ export default function ClientPage() {
     guestLikedTitlesRef.current = Array.isArray(snap.guestLikedTitles) ? (snap.guestLikedTitles as string[]) : [];
     guestExcludedIdsRef.current = new Set(Array.isArray(snap.guestExcludedIds) ? (snap.guestExcludedIds as number[]) : []);
     guestExcludedTitlesRef.current = Array.isArray(snap.guestExcludedTitles) ? (snap.guestExcludedTitles as string[]) : [];
-    if (snap.watchRegion !== watchRegionFromCookie(document.cookie)) {
-      setRecommendations([]);
-      setRecBuffer([]);
-      setStep("pick");
-      loadGrid(1, false, (snap.activeGenre as string) ?? null, snap.contentType === "show" ? "show" : "movie", (snap.guestMaxRating as string) ?? "PG");
-    } else {
-      setStep(snap.step as "pick" | "results");
-    }
+    rememberMovies(Array.isArray(snap.selectedMovies) ? snap.selectedMovies as Movie[] : []);
+    setStep(snap.step as "pick" | "results");
   }, [status]);
 
   // Preferred streaming services — a durable per-device preference, set once
@@ -418,6 +433,10 @@ export default function ClientPage() {
         activeGenre,
         activeCategory,
         minDecade,
+        discoverFilters,
+        showFilterBar,
+        activeMood,
+        selectedMovies: [...selectedIds].flatMap((id) => seenMoviesRef.current.get(id) ?? []),
         selectedIds: Array.from(selectedIds),
         selectedRatings,
         picksStash,
@@ -433,7 +452,7 @@ export default function ClientPage() {
         savedAt: Date.now(),
       }));
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood]);
 
   // A real sign-in supersedes any saved guest session — drop it so it can
   // never resurface stale picks after logging out and returning as a guest.
@@ -472,6 +491,8 @@ export default function ClientPage() {
     try {
       const params = new URLSearchParams(window.location.search);
       const genre = params.get("genre");
+      const movie = params.get("movie");
+      if (movie && /^\d+$/.test(movie)) sessionStorage.setItem("nextmovie_pending_movie", movie);
       const mood = params.get("mood");
       const provider = params.get("provider");
       if (provider && /^\d+$/.test(provider)) sessionStorage.setItem("nextmovie_pending_provider", provider);
@@ -489,7 +510,7 @@ export default function ClientPage() {
         // which looked exactly like "nothing happens when I click sign in".
         setAuthError(AUTH_ERROR_MESSAGES[authErrorCode] || AUTH_ERROR_MESSAGES.Default);
       }
-      if (genre || mood || provider || authErrorCode) {
+      if (genre || mood || provider || movie || authErrorCode) {
         window.history.replaceState({}, "", window.location.pathname);
       }
     } catch {}
@@ -791,10 +812,10 @@ export default function ClientPage() {
       }
       const data = await res.json();
       if (controller.signal.aborted) return;
-      const all = sortByRating(data.movies || []);
+      const all: Movie[] = data.movies || [];
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
-      setRecommendations(all.slice(0, 10));
-      setRecBuffer(all.slice(10));
+      setRecommendations(all);
+      setRecBuffer([]);
       setStep(all.length > 0 ? "results" : "pick");
       if (all.length === 0) setError("No matches for those filters — try loosening one.");
     } catch {
@@ -804,11 +825,38 @@ export default function ClientPage() {
     }
   };
 
+  const openPendingMovie = (maxRating = guestMaxRating) => {
+    const id = Number(sessionStorage.getItem("nextmovie_pending_movie"));
+    sessionStorage.removeItem("nextmovie_pending_movie");
+    if (!id) return false;
+    setContentType("movie");
+    setActiveGenre(null);
+    setStep("pick");
+    const grid = loadGrid(1, false, null, "movie", maxRating);
+    fetch(`/api/movies/details?movieId=${id}`)
+      .then(async (response) => response.ok ? response.json() : null)
+      .then(async (movie: Movie | null) => {
+        await grid;
+        if (movie?.id !== id) return;
+        if (!isMovieAllowed(movie.certification, maxRating === "ALL" ? null : maxRating as MaxRating | null)) {
+          setError("This movie is above the current age cap or has no rating. You can choose another pick below.");
+          return;
+        }
+        rememberMovies([movie]);
+        setSelectedIds(new Set([id]));
+        setSelectedRatings({ [id]: 5 });
+        setGridMovies((current) => [movie, ...current.filter((item) => item.id !== id)]);
+      })
+      .catch(() => {});
+    return true;
+  };
+
   const handleSelectMember = async (member: Member) => {
     setEveryone(false);
     setArchivedSession(null);
     setArchiveError("");
     setSelectedMember(member);
+    if (session?.user?.id) sessionStorage.setItem(`nextmovie_profile_${session.user.id}`, String(member.id));
     setSelectedIds(new Set());
     setSelectedRatings({});
     setRecommendations([]);
@@ -825,6 +873,7 @@ export default function ClientPage() {
     // A mood link (e.g. from a blog post) pre-fills and opens the mood
     // panel — it doesn't take over the step on its own, so it composes
     // with whichever branch below actually decides the step.
+    if (openPendingMovie(member.max_rating || defaultMaxRatingForAge(member.age))) return;
     const pendingMood = consumePendingMood();
     if (pendingMood) {
       setMoodText(pendingMood.mood);
@@ -963,12 +1012,20 @@ export default function ClientPage() {
     const caps = ["G", "PG", "PG-13", "R", "NC-17", "ALL"];
     const cap = caps.find((rating) => members.some((member) => (member.max_rating || defaultMaxRatingForAge(member.age)) === rating)) || "PG";
     setSelectedMember(null);
+    if (session?.user?.id) sessionStorage.setItem(`nextmovie_profile_${session.user.id}`, "everyone");
     setPreferredProviders([]);
     setEveryone(true);
     setGuestMaxRating(cap);
     setGuestRatingTouched(true);
     setActiveGenre(null);
     handleStartOver(false);
+    if (openPendingMovie(cap)) return;
+    const mood = consumePendingMood();
+    if (mood) {
+      setContentType(mood.type);
+      setMoodText(mood.mood);
+      setShowMoodPanel(true);
+    }
     const pending = consumePendingGenre();
     const provider = consumePendingProvider();
     if (pending) {
@@ -980,11 +1037,12 @@ export default function ClientPage() {
       setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
       setShowFilterBar(true);
     }
-    loadGrid(1, false, pending?.genreId ?? null, provider ? "movie" : pending?.type, cap, provider);
+    loadGrid(1, false, pending?.genreId ?? null, provider ? "movie" : pending?.type ?? mood?.type, cap, provider);
   };
 
   const handleGuestStart = () => {
     setGuestMode(true);
+    if (openPendingMovie()) return;
     setSelectedIds(new Set());
     setSelectedRatings({});
     setRecommendations([]);
@@ -1013,6 +1071,68 @@ export default function ClientPage() {
       setMoodText(pendingMood.mood);
       setShowMoodPanel(true);
     }
+  };
+
+  useEffect(() => {
+    if (!session?.user?.id || profileState !== "ready" || step !== "select-member") return;
+    if (![PENDING_GENRE_KEY, PENDING_MOOD_KEY, "nextmovie_pending_provider", "nextmovie_pending_movie"]
+      .some((key) => sessionStorage.getItem(key))) return;
+    const profile = sessionStorage.getItem(`nextmovie_profile_${session.user.id}`);
+    if (profile === "everyone") {
+      handleEveryone();
+    } else {
+      const member = members.find((item) => String(item.id) === profile);
+      if (member) void handleSelectMember(member);
+    }
+  });
+
+  useEffect(() => {
+    const handlePop = () => {
+      if (!window.history.state?.nextMoviePicker) return;
+      recommendationRequest.current?.controller.abort();
+      const destination = window.history.state.nextMoviePicker;
+      if (destination !== "pick" && destination !== "results") return;
+      setError(null);
+      setStep(destination);
+      if (destination === "pick" && gridMovies.length === 0) void loadGrid(1, false, activeGenre);
+    };
+    window.addEventListener("popstate", handlePop);
+    return () => window.removeEventListener("popstate", handlePop);
+  });
+
+  useEffect(() => {
+    if (step !== "results" || window.history.state?.nextMoviePicker === "results") return;
+    window.history.replaceState({ ...window.history.state, nextMoviePicker: "pick" }, "");
+    window.history.pushState({ ...window.history.state, nextMoviePicker: "results" }, "");
+  }, [step]);
+
+  const changePickerCountry = (region: WatchRegion) => {
+    setCountryOverride(region);
+    if (step === "results") {
+      const ids = [...new Set([...recommendations, ...recBuffer].map((movie) => movie.id))];
+      void Promise.all(ids.map(async (id) => {
+        const query = contentType === "show" ? `showId=${id}` : `movieId=${id}`;
+        try {
+          const response = await fetch(`${apiBase}/providers?${query}`);
+          return [id, response.ok ? await response.json() as Movie["providers"] : undefined] as const;
+        } catch {
+          return [id, undefined] as const;
+        }
+      })).then((entries) => {
+        if (watchRegionFromCookie(document.cookie) !== region) return;
+        const providers = new Map(entries);
+        const update = (movies: Movie[]) => movies.map((movie) =>
+          providers.has(movie.id) ? { ...movie, providers: providers.get(movie.id) } : movie);
+        setRecommendations(update);
+        setRecBuffer(update);
+      });
+    }
+    const available = providersForRegion(region);
+    const provider = available.find((item) => item.id === discoverFilters.providerId);
+    if (discoverFilters.providerId && !provider) {
+      setDiscoverFilters(({ providerId: _id, providerName: _name, ...filters }) => filters);
+    }
+    if (step === "pick") void loadGrid(1, false, activeGenre, undefined, undefined, provider?.id ?? 0);
   };
 
   const GUEST_RATING_TIERS: { value: string; label: string; desc: string; icon: string }[] = [
@@ -1089,6 +1209,7 @@ export default function ClientPage() {
           movieTitles: titles,
           moviePicks,
           providerId: discoverFilters.providerId,
+          preferredProviderIds: preferredProviders,
           memberId: selectedMember?.id,
           category,
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
@@ -1432,7 +1553,7 @@ export default function ClientPage() {
     const stillRestoringGuest = hasPendingGuestRestore && !guestRestoreAttempted;
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header />
+        <Header onCountryChange={changePickerCountry} />
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="text-6xl mb-6">🍿</div>
           <h1 className="mb-3 text-4xl font-bold text-white">Find a movie for family night</h1>
@@ -1441,7 +1562,7 @@ export default function ClientPage() {
           ) : (
             <>
               <p className="text-gray-400 text-lg mb-2 max-w-md">
-                Pick {PICK_COUNT} movies you love for free AI recommendations and see where to watch in the US.
+                Pick {PICK_COUNT} movies you love for free AI recommendations and see where to watch in {WATCH_REGIONS[countryOverride]}.
               </p>
               <p className="text-gray-300 text-sm mb-8">
                 Free to start — no account needed. <a href="/premium" className="text-purple-400 hover:text-purple-300">Premium</a> unlocks more.
@@ -1489,6 +1610,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
+          onCountryChange={changePickerCountry}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1535,6 +1657,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
+          onCountryChange={changePickerCountry}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1631,6 +1754,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
+          onCountryChange={changePickerCountry}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1764,9 +1888,8 @@ export default function ClientPage() {
                     onChange={setDiscoverFilters}
                     onClear={() => setDiscoverFilters({})}
                     isPremium={isPremium}
-                    isGuest={guestMode}
+                    region={countryOverride}
                     onUpgrade={() => setUpsellFeature("Filter by language, rating, or runtime — see exactly the movies you want")}
-                    onSignIn={() => setShowPlatformSignInPrompt(true)}
                     fields={["provider", "language", "rating", "runtime"]}
                   />
                   {hasActiveDiscoverFilter && (
@@ -2144,35 +2267,6 @@ export default function ClientPage() {
           </div>
         )}
 
-        {/* Platform filter sign-in prompt — explain before navigating away */}
-        {showPlatformSignInPrompt && (
-          <div
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
-            onClick={(e) => { if (e.target === e.currentTarget) setShowPlatformSignInPrompt(false); }}
-          >
-            <div className="bg-gray-900 border border-gray-700/50 rounded-3xl max-w-sm w-full p-6 shadow-2xl shadow-purple-900/30 text-center">
-              <button onClick={() => setShowPlatformSignInPrompt(false)} className="absolute float-right -mt-2 -mr-2 text-gray-500 hover:text-white text-xl">&times;</button>
-              <div className="text-4xl mb-3">📺</div>
-              <h2 className="text-xl font-bold text-white mb-2">Sign in to filter by platform</h2>
-              <p className="text-gray-400 text-sm mb-4">
-                Filtering by streaming service is free — it just needs an account so we can remember which services you have. Signing in with Google only shares your name and email; it never posts anything or touches your Google account otherwise.
-              </p>
-              <button
-                onClick={() => { setShowPlatformSignInPrompt(false); signIn("google"); }}
-                className="w-full bg-white text-gray-900 font-semibold py-3 rounded-2xl text-sm hover:bg-gray-100 transition-all mb-3"
-              >
-                Sign in with Google
-              </button>
-              <button
-                onClick={() => setShowPlatformSignInPrompt(false)}
-                className="w-full bg-gray-800 hover:bg-gray-700 text-gray-300 py-2.5 rounded-2xl text-sm transition-colors"
-              >
-                Maybe later
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Premium upsell */}
         {upsellFeature && (
           <div
@@ -2188,7 +2282,7 @@ export default function ClientPage() {
               <p className="text-gray-400 text-sm mb-4">{upsellFeature}</p>
               <div className="flex items-center justify-center gap-2 mb-5 text-sm">
                 <span className="text-gray-400">From</span>
-                <span className="text-white text-2xl font-bold">$4.99</span>
+                <span className="text-white text-2xl font-bold">US$4.99</span>
                 <span className="text-gray-400">/month</span>
               </div>
               <a
@@ -2249,9 +2343,10 @@ export default function ClientPage() {
   // ── Results ──
   if (step === "results") {
     const label = contentType === "show" ? "shows" : "movies";
-    const region = typeof document === "undefined" ? "US" : watchRegionFromCookie(document.cookie);
+    const region = countryOverride;
     const displayedRecommendations = sortForDisplay(
-      recommendations.filter((m: Movie) => passesDecade(m, minDecade)),
+      recommendations.filter((m: Movie) => passesDecade(m, minDecade)).map((movie) =>
+        providersMatchRegion(movie.providers, region) ? movie : { ...movie, providers: undefined }),
       preferredProviders
     );
     const hiddenByDecade = recommendations.length > 0 && displayedRecommendations.length === 0;
@@ -2261,6 +2356,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
+          onCountryChange={changePickerCountry}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -2273,8 +2369,11 @@ export default function ClientPage() {
             type="button"
             onClick={() => {
               setError(null);
-              setStep("pick");
-              if (gridMovies.length === 0) loadGrid(1, false, activeGenre);
+              if (window.history.state?.nextMoviePicker === "results") window.history.back();
+              else {
+                setStep("pick");
+                if (gridMovies.length === 0) void loadGrid(1, false, activeGenre);
+              }
             }}
             className="mb-4 inline-flex items-center gap-2 rounded-lg border border-gray-700 px-3 py-2 text-sm font-medium text-purple-200 hover:border-purple-400 hover:text-white focus-visible:outline-2 focus-visible:outline-purple-400"
           >
@@ -2349,7 +2448,7 @@ export default function ClientPage() {
                 onSwipeRight={() => handleSwipe(movie, "right")}
                 isSwiping={swipingId === movie.id}
               >
-                <FlippableCard movie={movie} index={i} contentType={contentType} region={region} />
+                <FlippableCard movie={movie} index={i} contentType={contentType} region={region} key={region} />
               </SwipeableCard>
             ))}
           </div>
@@ -2492,6 +2591,7 @@ export default function ClientPage() {
 function Header({
   session,
   isPremium = false,
+  onCountryChange,
   onSignIn,
   onSignOut,
   onSwitch,
@@ -2500,6 +2600,7 @@ function Header({
 }: {
   session?: { user?: { name?: string | null; image?: string | null } } | null;
   isPremium?: boolean;
+  onCountryChange?: (region: WatchRegion) => void;
   onSignIn?: () => void;
   onSignOut?: () => void;
   onSwitch?: () => void;
@@ -2519,7 +2620,7 @@ function Header({
         )}
       </div>
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <CountrySwitch />
+        <CountrySwitch onChange={onCountryChange} />
         {onGuestReset && (
           <button onClick={onGuestReset} className="text-sm text-gray-300 underline hover:text-white">Reset guest session</button>
         )}
@@ -2665,12 +2766,17 @@ interface MovieDetails {
   tagline: string | null;
 }
 
+function providersMatchRegion(providers: Movie["providers"], region: WatchRegion) {
+  return providers?.link?.match(/[?&]locale=(US|CA)(?:&|$)/i)?.[1]?.toUpperCase() === region;
+}
+
 function FlippableCard({ movie, index, region, contentType = "movie" }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show" }) {
   const [flipped, setFlipped] = useState(false);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const fetchedRef = useRef(false);
+  const runtime = details?.runtime ?? movie.runtime;
   const [localProviders, setLocalProviders] = useState<Movie["providers"]>();
-  const savedProvidersMatchRegion = movie.providers?.link?.match(/[?&]locale=(US|CA)(?:&|$)/i)?.[1]?.toUpperCase() === region;
+  const savedProvidersMatchRegion = providersMatchRegion(movie.providers, region);
   const providers = localProviders ?? (savedProvidersMatchRegion ? movie.providers : undefined);
 
   const handleTap = (e: React.MouseEvent | React.TouchEvent) => {
@@ -2759,7 +2865,7 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
               </h3>
               <p className="text-gray-500 mt-0.5">
                 {movie.release_date?.slice(0, 4)}
-              </p>
+              {movie.runtime ? ` · ${movie.runtime} min` : ""}</p>
               {movie.reason && (
                 <p className="text-purple-400 text-sm font-medium mt-1.5 line-clamp-2">
                   ✨ {movie.reason}
@@ -2826,7 +2932,7 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
               <span>{movie.release_date?.slice(0, 4)}</span>
-              {details?.runtime && <><span>·</span><span>{formatRuntime(details.runtime)}</span></>}
+              {runtime && <><span>·</span><span>{formatRuntime(runtime)}</span></>}
               {details?.director && <><span>·</span><span>{contentType === "show" ? "Creator" : "Dir."} {details.director}</span></>}
               {details?.genres && details.genres.length > 0 && (
                 <><span>·</span><span>{details.genres.join(", ")}</span></>

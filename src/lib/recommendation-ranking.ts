@@ -1,4 +1,5 @@
 import { conflictsWithAnimation, getRecommendedMovies, getSimilarMovies, lookupMovie, type Movie, type WatchProviders } from "./tmdb";
+import { matchesProvider } from "./provider-label";
 import type { RatedMovie } from "./openai";
 
 export type RecommendationSource = "ai" | "related" | "catalog";
@@ -48,6 +49,10 @@ export async function getSeedMatches(picks: readonly MovieSeed[], locale?: strin
   return related;
 }
 
+export function hasWatchOptions(providers: WatchProviders) {
+  return Boolean(providers.flatrate?.length || providers.rent?.length || providers.buy?.length);
+}
+
 export function movieMatchesSelection(movie: Movie, minYear: number | null, genreId: number | null, today: string) {
   return Boolean(movie.poster_path && isReleased(movie.release_date, today)
     && (!minYear || Number(movie.release_date.slice(0, 4)) >= minYear)
@@ -55,13 +60,14 @@ export function movieMatchesSelection(movie: Movie, minYear: number | null, genr
     && !conflictsWithAnimation(movie.genre_ids, genreId));
 }
 
-export function rankMovieRecommendations(movies: RankedMovie[]) {
+export function rankMovieRecommendations(movies: RankedMovie[], preferredProviderIds: readonly number[] = []) {
   function score(movie: RankedMovie) {
     const personal = movie.recommendationSource !== "catalog";
     const available = movie.providers.flatrate?.length ? 6 : movie.providers.rent?.length || movie.providers.buy?.length ? 3 : 0;
+    const preferred = movie.providers.flatrate?.some((provider) => preferredProviderIds.some((id) => matchesProvider(provider, id))) ? 15 : 0;
     const adultRating = movie.certification === "R" || movie.certification === "NC-17" ? 2 : movie.certification === "NR" ? 4 : 0;
     return (personal ? 100 : 0) + (movie.recommendationSource === "ai" ? 3 : 0) +
-      available + recognizability(movie) - adultRating;
+      preferred + available + recognizability(movie) - adultRating;
   }
   return [...movies].sort((a, b) => score(b) - score(a));
 }

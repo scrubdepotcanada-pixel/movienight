@@ -54,7 +54,7 @@ const FEATURES = [
     icon: "🎬",
     title: "Search by Actor or Director",
     description:
-      "Love Tom Hanks? Type his name and filter every result to show only his films. Works for directors too.",
+      "Love Tom Hanks? Search a name in the movie picker and open that person’s filmography.",
     tag: "Filter",
   },
   {
@@ -68,14 +68,14 @@ const FEATURES = [
     icon: "🌍",
     title: "Language Filter",
     description:
-      "Only want Korean thrillers or French dramas? Filter results to one language and the AI still learns your taste within it.",
+      "Use the movie picker to find movies in one original language.",
     tag: "Filter",
   },
   {
     icon: "🎚️",
     title: "Rating & Runtime Filters",
     description:
-      "Narrow by minimum rating or maximum runtime. Want something under 90 minutes rated 7+? Done in two taps.",
+      "Find movies in the picker by minimum audience score or maximum runtime.",
     tag: "Filter",
   },
 ];
@@ -91,8 +91,8 @@ const FREE_FEATURES = [
   "Mood search and title search",
   "Age-safe rating caps for each family member",
   "Tell us your streaming services — picks you can watch tonight rank first",
-  "Filter by streaming platform — Netflix, Disney+, Prime, and more",
-  "Decade filter, genre browsing, and a reason on every pick: why we chose it for you",
+  "Filter movies by one streaming service at a time",
+  "Era filtering on results, genre browsing, and a reason on each recommendation",
 ];
 
 export default function PremiumPage() {

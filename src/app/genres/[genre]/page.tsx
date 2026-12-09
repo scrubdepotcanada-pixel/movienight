@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!genre) return {};
 
   const title = `Best ${genre.name} Movies to Watch Right Now`;
-  const description = `AI-picked ${genre.name.toLowerCase()} movies for US streaming — see MPAA ratings and where to watch on Netflix, Disney+, Hulu, Max, Prime, and more.`;
+  const description = `AI-picked ${genre.name.toLowerCase()} movies with streaming availability — see MPAA ratings and where to watch on Netflix, Disney+, Hulu, Max, Prime, and more.`;
 
   return pageMetadata({ path: `/genres/${genre.slug}`, title, description });
 }
@@ -86,7 +86,7 @@ export default async function GenreDetailPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-3">
             <span className="text-4xl">{genre.emoji}</span>
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              Best {genre.name} Movies to Watch Right Now
+              Best {genre.name} Movies to Watch in {WATCH_REGIONS[region]}
             </h1>
           </div>
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">
@@ -100,7 +100,7 @@ export default async function GenreDetailPage({ params }: Props) {
           href={pickerHref}
           className="inline-flex items-center justify-center bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-6 py-3 text-sm font-bold transition-all shadow-md shadow-purple-900/30 mb-10"
         >
-          Try the Picker — Get {genre.name} Picks for Your Family
+          Get {genre.name} Picks
         </Link>
 
         {/* Movie grid */}

@@ -34,8 +34,8 @@ export default function BrowseHeader({ pickerHref = "/" }: { pickerHref?: string
             </Link>
           )}
           {status !== "loading" && (
-            <Link href={pickerHref} className="rounded-xl bg-purple-700 px-4 py-2 font-semibold text-white hover:bg-purple-600">
-              {status === "authenticated" ? "Open picker" : "Try It Free"}
+            <Link href={pickerHref === "/" && status !== "authenticated" ? "/?fresh=1" : pickerHref} className="rounded-xl bg-purple-700 px-4 py-2 font-semibold text-white hover:bg-purple-600">
+              {status === "authenticated" || pickerHref !== "/" ? "Open picker" : "Try It Free"}
             </Link>
           )}
         </div>

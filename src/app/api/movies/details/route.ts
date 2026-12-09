@@ -1,3 +1,4 @@
+import { getMovieCertification } from "@/lib/tmdb";
 import { NextRequest, NextResponse } from "next/server";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -13,9 +14,10 @@ export async function GET(req: NextRequest) {
   const movieId = req.nextUrl.searchParams.get("movieId");
   if (!movieId) return NextResponse.json({ error: "movieId required" }, { status: 400 });
 
-  const [detailsRes, creditsRes] = await Promise.all([
+  const [detailsRes, creditsRes, certification] = await Promise.all([
     fetch(`${TMDB_BASE}/movie/${movieId}?language=en-US`, { headers: headers() }),
     fetch(`${TMDB_BASE}/movie/${movieId}/credits`, { headers: headers() }),
+    getMovieCertification(Number(movieId)),
   ]);
 
   const details = await detailsRes.json();
@@ -29,6 +31,13 @@ export async function GET(req: NextRequest) {
   const genres = (details.genres || []).map((g: Record<string, unknown>) => String(g.name));
 
   return NextResponse.json({
+    id: details.id,
+    title: details.title,
+    certification,
+    poster_path: details.poster_path || null,
+    overview: details.overview,
+    release_date: details.release_date,
+    vote_average: details.vote_average,
     runtime: details.runtime || null,
     genres,
     director: director ? String(director.name) : null,

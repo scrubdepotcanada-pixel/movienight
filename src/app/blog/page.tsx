@@ -1,3 +1,4 @@
+import SiteFooter from "@/components/SiteFooter";
 import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
@@ -10,10 +11,12 @@ export const metadata = pageMetadata({
   description: "Explore guides for family movie night, age-appropriate films, and movie recommendations on Next Movie.",
 });
 
+const orderedPosts = [...BLOG_POSTS].sort((a, b) => b.date.localeCompare(a.date));
+
 const blogItemListSchema = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  itemListElement: BLOG_POSTS.map((post, i) => ({
+  itemListElement: orderedPosts.map((post, i) => ({
     "@type": "ListItem",
     position: i + 1,
     url: `https://www.nextmovie.app/blog/${post.slug}`,
@@ -22,7 +25,7 @@ const blogItemListSchema = {
 };
 
 export default function BlogPage() {
-  const [featured, ...rest] = BLOG_POSTS;
+  const [featured, ...rest] = orderedPosts;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
@@ -40,7 +43,7 @@ export default function BlogPage() {
             </span>
           </Link>
           <Link
-            href="/"
+            href="/?fresh=1"
             className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-5 py-2 text-sm font-bold transition-all"
           >
             Try It Free
@@ -140,33 +143,7 @@ export default function BlogPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-800/50 py-8 px-4 mt-12">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-sm">🎬</span>
-            <span className="text-sm font-semibold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Next Movie
-            </span>
-          </Link>
-          <div className="flex items-center gap-4 text-gray-600 text-xs">
-            <Link href="/faq" className="hover:text-gray-400 transition-colors">FAQ</Link>
-            <Link href="/genres" className="hover:text-gray-400 transition-colors">Genres</Link>
-            <Link href="/premium" className="hover:text-gray-400 transition-colors">Premium</Link>
-            <a href="mailto:support@nextmovie.app" className="hover:text-gray-400 transition-colors">Contact</a>
-          </div>
-          <p className="text-gray-600 text-xs">
-            &copy; {new Date().getFullYear()} nextmovie.app
-          </p>
-          <a
-            href="https://thewebguys.ca"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-gray-600 hover:text-purple-400 text-xs transition-colors"
-          >
-            Built by thewebguys.ca
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

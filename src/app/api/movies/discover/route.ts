@@ -1,8 +1,11 @@
 import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
 import { NextRequest, NextResponse } from "next/server";
+import db from "@/lib/db";
+import { isReleased, hasWatchOptions } from "@/lib/recommendation-ranking";
+import { matchesProvider } from "@/lib/provider-label";
 import { getOrCreateFamily } from "@/lib/session";
 import { getFamilyPremiumStatus } from "@/lib/premium";
-import { discoverMovies, enrichWithCertifications, getGenreId, getWatchProviders, type WatchProviders } from "@/lib/tmdb";
+import { discoverMovies, enrichWithCertifications, getGenreId, getMovieDetails, getWatchProviders } from "@/lib/tmdb";
 import { getMemberRestrictions } from "@/lib/member";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 
@@ -10,7 +13,6 @@ const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
 export async function GET(req: NextRequest) {
   const familyId = await getOrCreateFamily();
-  if (!familyId) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
 
   const locale = req.cookies.get("locale")?.value;
   const genreName = req.nextUrl.searchParams.get("genre") || undefined;
@@ -27,10 +29,9 @@ export async function GET(req: NextRequest) {
     excludeIdsParam ? excludeIdsParam.split(",").map(Number).filter((n) => Number.isFinite(n)) : []
   );
 
-  // Platform filter is free for signed-in users; all other filters require premium
+  // The one-service filter is available to guests and free accounts.
   const hasPremiumFilter = decade || minRating || maxRuntime || personId || language;
-  const premium = await getFamilyPremiumStatus(familyId);
-  if (hasPremiumFilter && !premium.isPremium) {
+  if (hasPremiumFilter && (!familyId || !(await getFamilyPremiumStatus(familyId)).isPremium)) {
     return NextResponse.json({ error: "PREMIUM_REQUIRED", message: "Upgrade to use advanced filters" }, { status: 403 });
   }
   const watchRegion = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
@@ -41,6 +42,12 @@ export async function GET(req: NextRequest) {
   const guestMaxRatingParam = req.nextUrl.searchParams.get("guestMaxRating");
   let maxRating: MaxRating | null = VALID_RATINGS.has(guestMaxRatingParam || "") ? (guestMaxRatingParam as MaxRating) : null;
   if (memberId) {
+    if (!familyId) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    const member = await db.execute({
+      sql: "SELECT id FROM members WHERE id = ? AND family_id = ?",
+      args: [memberId, familyId],
+    });
+    if (!member.rows.length) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
     const restrictions = await getMemberRestrictions(memberId);
     maxRating = restrictions.maxRating;
   }
@@ -54,35 +61,37 @@ export async function GET(req: NextRequest) {
     personId: personId ? Number(personId) : undefined,
     language,
     watchRegion,
+    minVoteCount: 100,
+    monetizationTypes: providerId ? "flatrate" : undefined,
+    sortBy: "vote_count.desc",
     maxRating: maxRating || undefined,
   }, locale);
 
-  const enriched = await enrichWithCertifications(movies.slice(0, 20), locale);
-  // Defense in depth — TMDB's certification filter can be incomplete, so
-  // re-check every result against the cap rather than trusting it alone.
-  const allowed = enriched
-    .filter((m) => isMovieAllowed(m.certification, maxRating))
-    .filter((m) => !excludeIds.has(m.id))
-    .slice(0, 12);
-
-  const reason = providerName
-    ? `Available on ${providerName}`
-    : languageName
-      ? `${languageName}-language pick`
-      : minRating
-        ? `Rated ${minRating}+ and matches your filters`
-        : maxRuntime
-          ? `Under ${maxRuntime} minutes and matches your filters`
-          : "Matches your filters";
-
-  const providers: Record<number, WatchProviders> = {};
-  await Promise.all(
-    allowed.map(async (m) => {
-      providers[m.id] = await getWatchProviders(m.id, watchRegion);
-    })
+  const qualifying = movies.filter((movie) =>
+    movie.poster_path && isReleased(movie.release_date) && (movie.vote_count ?? 0) >= 100 && !excludeIds.has(movie.id),
   );
+  const rated = await enrichWithCertifications(qualifying, locale);
+  const allowed = rated.filter((movie) => isMovieAllowed(movie.certification, maxRating));
+  const matches = await Promise.all(allowed.map(async (movie) => {
+    const [providers, details] = await Promise.all([
+      getWatchProviders(movie.id, watchRegion),
+      maxRuntime ? getMovieDetails(movie.id, locale) : null,
+    ]);
+    if (!hasWatchOptions(providers)) return null;
+    if (providerId && !providers.flatrate?.some((provider) => matchesProvider(provider, Number(providerId)))) return null;
+    if (maxRuntime && (!details?.runtime || details.runtime > Number(maxRuntime))) return null;
 
-  return NextResponse.json({
-    movies: allowed.map((m) => ({ ...m, reason, providers: providers[m.id] || {} })),
-  });
+    const criteria = [
+      languageName ? `${languageName}-language` : null,
+      minRating ? `rated ${minRating}+` : null,
+      details?.runtime ? `${details.runtime} minutes` : null,
+      genreName,
+      decade ? `from the ${decade}s` : null,
+    ].filter(Boolean);
+    const reason = criteria.length ? `Matches your filters · ${criteria.join(" · ")}`
+      : `Audience rating ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes${providerName ? ` · ${providerName}` : ""}`;
+    return { ...movie, runtime: details?.runtime, reason, providers, recommendationSource: "catalog" };
+  }));
+
+  return NextResponse.json({ movies: matches.filter(Boolean).slice(0, 12) });
 }

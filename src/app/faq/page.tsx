@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 export const metadata = pageMetadata({
   path: "/faq",
   title: "Movie Picker FAQ",
-  description: "Learn how to get free movie picks, set age caps, find US streaming options, and manage Next Movie Premium.",
+  description: "Learn how to get free movie picks, set age caps, find streaming options in the United States and Canada, and manage Next Movie Premium.",
 });
 
 const FAQS = [
@@ -27,12 +27,12 @@ const FAQS = [
   {
     question: "Does Next Movie work for families in the United States?",
     answer:
-      "Yes. Next Movie is built for US families and shows streaming availability for Netflix, Disney+, Hulu, Max, Amazon Prime Video, Peacock, Paramount+, and Apple TV+. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
+      "Yes. Select United States for local streaming availability on services such as Netflix, Disney+, Hulu, and Max. You can switch to Canada at any time. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
   },
   {
     question: "How does the AI learn what movies I like?",
     answer:
-      "Every time you like, dislike, or skip a movie, the AI updates your taste profile. It tracks your preferences across 12 genres independently. So if you love comedies but hate horror, it knows the difference. The more you use nextmovie.app, the better your picks get.",
+      "For saved profiles, Next Movie uses your picks and feedback to personalize future recommendations. Marking a movie as watched helps keep it out of later picks.",
   },
   {
     question: "Can I filter movies by age rating for my kids?",
@@ -72,7 +72,7 @@ const FAQS = [
   {
     question: "Does Next Movie work outside the US?",
     answer:
-      "Yes, including Canada, the UK, Australia, and 50+ other countries. It detects your location automatically and shows local streaming availability, including Canadian options like Crave.",
+      "Next Movie shows streaming availability for the United States and Canada. Use the Streaming country selector to switch. United States is the default.",
   },
 ];
 
@@ -106,7 +106,7 @@ export default function FAQPage() {
             </span>
           </Link>
           <Link
-            href="/"
+            href="/?fresh=1"
             className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-5 py-2 text-sm font-bold transition-all"
           >
             Try It Free
@@ -152,7 +152,7 @@ export default function FAQPage() {
             Still have questions? Try Next Movie for free and see for yourself.
           </p>
           <Link
-            href="/"
+            href="/?fresh=1"
             className="inline-block bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-8 py-3 font-bold transition-all shadow-md shadow-purple-900/30"
           >
             Start Movie Night

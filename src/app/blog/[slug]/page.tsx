@@ -1,3 +1,4 @@
+import SiteFooter from "@/components/SiteFooter";
 import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -145,7 +146,7 @@ export default async function BlogPostPage({ params }: Props) {
             </span>
           </Link>
           <Link
-            href="/"
+            href="/?fresh=1"
             className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-5 py-2 text-sm font-bold transition-all"
           >
             Try It Free
@@ -211,10 +212,10 @@ export default async function BlogPostPage({ params }: Props) {
             Next Movie is free. AI-powered picks, mood search, and age-safe filters for the whole family.
           </p>
           <Link
-            href="/"
+            href={`/?mood=${encodeURIComponent(post.title)}&type=movie`}
             className="inline-block bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-8 py-3 font-bold transition-all shadow-md shadow-purple-900/30"
           >
-            Start Movie Night — It&apos;s Free
+            Get picks inspired by this guide
           </Link>
         </div>
 
@@ -261,33 +262,7 @@ export default async function BlogPostPage({ params }: Props) {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-gray-800/50 py-8 px-4 mt-12">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-sm">🎬</span>
-            <span className="text-sm font-semibold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Next Movie
-            </span>
-          </Link>
-          <div className="flex items-center gap-4 text-gray-600 text-xs">
-            <Link href="/faq" className="hover:text-gray-400 transition-colors">FAQ</Link>
-            <Link href="/genres" className="hover:text-gray-400 transition-colors">Genres</Link>
-            <Link href="/premium" className="hover:text-gray-400 transition-colors">Premium</Link>
-            <a href="mailto:support@nextmovie.app" className="hover:text-gray-400 transition-colors">Contact</a>
-          </div>
-          <p className="text-gray-600 text-xs">
-            &copy; {new Date().getFullYear()} nextmovie.app
-          </p>
-          <a
-            href="https://thewebguys.ca"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-gray-600 hover:text-purple-400 text-xs transition-colors"
-          >
-            Built by thewebguys.ca
-          </a>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
