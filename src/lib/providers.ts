@@ -1,3 +1,5 @@
+import type { WatchRegion } from "./watch-region";
+
 export interface StreamingProvider {
   name: string;
   slug: string;
@@ -75,6 +77,22 @@ export const US_PROVIDERS: StreamingProvider[] = [
   },
 ];
 
+const CRAVE: StreamingProvider = {
+  name: "Crave",
+  slug: "crave",
+  id: 230,
+  emoji: "🟤",
+  description: "Canadian streaming service with HBO series, films, and originals.",
+};
+
+export function providersForRegion(region: WatchRegion): StreamingProvider[] {
+  if (region === "US") return US_PROVIDERS;
+  const common = US_PROVIDERS.filter(({ slug }) =>
+    ["netflix", "disney-plus", "prime-video", "paramount-plus", "apple-tv-plus"].includes(slug)
+  );
+  return [...common, CRAVE];
+}
+
 export function getProviderBySlug(slug: string): StreamingProvider | undefined {
-  return US_PROVIDERS.find((p) => p.slug === slug);
+  return slug === CRAVE.slug ? CRAVE : US_PROVIDERS.find((provider) => provider.slug === slug);
 }

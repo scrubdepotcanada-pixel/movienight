@@ -1,3 +1,5 @@
+import { dedupeProviderLabels } from "./provider-label";
+
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
 
@@ -50,7 +52,7 @@ export async function getMovieCertification(movieId: number, _locale?: string): 
   // for API consistency but not used in the TMDB call.
   const res = await fetch(
     `${TMDB_BASE}/movie/${movieId}/release_dates`,
-    { headers: headers() }
+    { headers: headers(), next: { revalidate: 86400 } }
   );
   const data = await res.json();
   const usRelease = data.results?.find(
@@ -134,6 +136,7 @@ export async function resolveAISuggestions(
 
 export interface WatchProvider {
   provider_id: number;
+  provider_ids?: number[];
   provider_name: string;
   logo_path: string;
 }
@@ -145,18 +148,18 @@ export interface WatchProviders {
   link?: string;              // TMDB JustWatch link
 }
 
-export async function getWatchProviders(movieId: number, region: string = "CA"): Promise<WatchProviders> {
+export async function getWatchProviders(movieId: number, region: string = "US"): Promise<WatchProviders> {
   const res = await fetch(
     `${TMDB_BASE}/movie/${movieId}/watch/providers`,
-    { headers: headers() }
+    { headers: headers(), next: { revalidate: 3600 } }
   );
   const data = await res.json();
   const countryData = data.results?.[region];
   if (!countryData) return {};
   return {
-    flatrate: countryData.flatrate || [],
-    rent: countryData.rent || [],
-    buy: countryData.buy || [],
+    flatrate: dedupeProviderLabels<WatchProvider>(countryData.flatrate || []),
+    rent: dedupeProviderLabels<WatchProvider>(countryData.rent || []),
+    buy: dedupeProviderLabels<WatchProvider>(countryData.buy || []),
     link: countryData.link,
   };
 }
@@ -362,7 +365,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
     params.set("certification.lte", filters.maxRating);
   }
 
-  const res = await fetch(`${TMDB_BASE}/discover/movie?${params}`, { headers: headers() });
+  const res = await fetch(`${TMDB_BASE}/discover/movie?${params}`, { headers: headers(), next: { revalidate: 3600 } });
   const data = await res.json();
   return (data.results || []).slice(0, 20).map((m: Record<string, unknown>) => ({
     id: Number(m.id),
@@ -523,18 +526,18 @@ export async function resolveAIShowSuggestions(
   return results.filter((m): m is Movie & { certification: string } => m !== null);
 }
 
-export async function getTVWatchProviders(showId: number, region: string = "CA"): Promise<WatchProviders> {
+export async function getTVWatchProviders(showId: number, region: string = "US"): Promise<WatchProviders> {
   const res = await fetch(
     `${TMDB_BASE}/tv/${showId}/watch/providers`,
-    { headers: headers() }
+    { headers: headers(), next: { revalidate: 3600 } }
   );
   const data = await res.json();
   const countryData = data.results?.[region];
   if (!countryData) return {};
   return {
-    flatrate: countryData.flatrate || [],
-    rent: countryData.rent || [],
-    buy: countryData.buy || [],
+    flatrate: dedupeProviderLabels<WatchProvider>(countryData.flatrate || []),
+    rent: dedupeProviderLabels<WatchProvider>(countryData.rent || []),
+    buy: dedupeProviderLabels<WatchProvider>(countryData.buy || []),
     link: countryData.link,
   };
 }

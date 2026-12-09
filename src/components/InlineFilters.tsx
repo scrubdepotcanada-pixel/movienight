@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { providersForRegion } from "@/lib/providers";
+import { watchRegion } from "@/lib/watch-region";
 
 type FilterField = "provider" | "genre" | "decade" | "rating" | "runtime" | "language" | "person";
 
@@ -22,16 +24,6 @@ interface InlineFiltersProps {
   // fields they actually want here, to avoid shipping a duplicate control.
   fields?: FilterField[];
 }
-
-const PLATFORMS = [
-  { id: 8,   name: "Netflix",   logo: "🔴" },
-  { id: 337, name: "Disney+",   logo: "🔵" },
-  { id: 9,   name: "Prime",     logo: "🟡" },
-  { id: 2,   name: "Apple TV+", logo: "⚫" },
-  { id: 384, name: "HBO Max",   logo: "🟣" },
-  { id: 15,  name: "Hulu",      logo: "🟢" },
-  { id: 230, name: "Crave",     logo: "🟤" },
-];
 
 const GENRES = [
   "Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Romance",
@@ -75,19 +67,6 @@ const RATINGS = [
   { label: "7+", value: 7 },
   { label: "8+", value: 8 },
 ];
-
-const COUNTRY_FLAGS: Record<string, string> = {
-  US: "🇺🇸", CA: "🇨🇦", GB: "🇬🇧", AU: "🇦🇺", FR: "🇫🇷", DE: "🇩🇪",
-  IN: "🇮🇳", BR: "🇧🇷", MX: "🇲🇽", JP: "🇯🇵", KR: "🇰🇷", IL: "🇮🇱",
-  ES: "🇪🇸", IT: "🇮🇹", NL: "🇳🇱", SE: "🇸🇪", NO: "🇳🇴", DK: "🇩🇰",
-};
-
-const COUNTRY_NAMES: Record<string, string> = {
-  US: "United States", CA: "Canada", GB: "United Kingdom", AU: "Australia",
-  FR: "France", DE: "Germany", IN: "India", BR: "Brazil", MX: "Mexico",
-  JP: "Japan", KR: "South Korea", IL: "Israel", ES: "Spain", IT: "Italy",
-  NL: "Netherlands", SE: "Sweden", NO: "Norway", DK: "Denmark",
-};
 
 function FilterDropdown({ label, value, children, active }: {
   label: string; value: string; children: React.ReactNode; active: boolean;
@@ -269,7 +248,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
     onChange({ ...filters, ...patch });
   };
 
-  const currentRegion = filters.region || detectedCountry;
+  const currentRegion = detectedCountry;
 
   const hasAny = !!(filters.providerId || filters.genre || filters.decade || filters.minRating || filters.maxRuntime || filters.personId);
 
@@ -277,21 +256,15 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
     <div className="max-w-6xl mx-auto px-4 mb-4">
       <div className="bg-gray-800/50 border border-gray-700/40 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          {/* Country chip — always visible */}
-          <div className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs bg-gray-700/50 border border-gray-600/40 text-gray-300 whitespace-nowrap" title={`Streaming availability: ${COUNTRY_NAMES[currentRegion] || currentRegion}`}>
-            <span>{COUNTRY_FLAGS[currentRegion] || "🌍"}</span>
-            <span>{COUNTRY_NAMES[currentRegion] || currentRegion}</span>
-          </div>
-
           {/* Platform — free for signed-in users, sign-up prompt for guests */}
           {show("provider") && (!isGuest ? (
             <FilterDropdown label="Platform" value={filters.providerName || (filters.providerId ? "Selected service" : "Any")} active={!!filters.providerId}>
               <DropdownItem label="Any platform" selected={!filters.providerId} onClick={() => update({ providerId: undefined, providerName: undefined })} />
-              {PLATFORMS.map(p => (
+              {providersForRegion(watchRegion(currentRegion)).map(p => (
                 <DropdownItem
                   key={p.id}
                   label={p.name}
-                  icon={p.logo}
+                  icon={p.emoji}
                   selected={filters.providerId === p.id}
                   onClick={() => update({ providerId: p.id, providerName: p.name, region: currentRegion })}
                 />

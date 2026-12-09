@@ -1,3 +1,5 @@
+import { getWatchRegion } from "@/lib/server-watch-region";
+import { WATCH_REGIONS } from "@/lib/watch-region";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -41,7 +43,8 @@ export default async function GenreDetailPage({ params }: Props) {
   const genre = getGenreBySlug(slug);
   if (!genre) notFound();
 
-  const withProviders = await loadBrowseMovies({ genre: genre.id }, 12, genre.slug === "family");
+  const region = await getWatchRegion();
+  const withProviders = await loadBrowseMovies({ genre: genre.id, watchRegion: region }, 12, genre.slug === "family");
   const pickerHref = `/?genre=${genre.id}`;
 
   const itemListSchema = {
@@ -93,7 +96,7 @@ export default async function GenreDetailPage({ params }: Props) {
           </div>
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">
             {genre.description} Ratings below are MPAA certifications and TMDB
-            audience scores, with current US streaming availability for each title.
+            audience scores, with streaming availability in {WATCH_REGIONS[region]}.
           </p>
         </div>
 

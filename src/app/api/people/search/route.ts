@@ -24,9 +24,16 @@ export async function GET(req: NextRequest) {
     return Math.log1p(Number(person.popularity) || 0) * 2
       + Math.log1p(credits.reduce((total, credit) => total + (credit.vote_count || 0), 0));
   };
+  const seen = new Set<string>();
   const results = people.filter((person) => person.name &&
     (person.known_for_department === "Acting" || person.known_for_department === "Directing"))
-    .sort((a, b) => score(b) - score(a)).slice(0, 6).map((p: Record<string, unknown>) => ({
+    .sort((a, b) => score(b) - score(a)).filter((person) => {
+      const name = String(person.name).normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+      const key = `${name}:${person.known_for_department}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 6).map((p: Record<string, unknown>) => ({
     id: Number(p.id),
     name: String(p.name || ""),
     known_for_department: String(p.known_for_department || ""),

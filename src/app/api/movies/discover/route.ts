@@ -1,3 +1,4 @@
+import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { getOrCreateFamily } from "@/lib/session";
 import { getFamilyPremiumStatus } from "@/lib/premium";
@@ -32,10 +33,7 @@ export async function GET(req: NextRequest) {
   if (hasPremiumFilter && !premium.isPremium) {
     return NextResponse.json({ error: "PREMIUM_REQUIRED", message: "Upgrade to use advanced filters" }, { status: 403 });
   }
-  const watchRegion = req.nextUrl.searchParams.get("region") ||
-    req.headers.get("x-vercel-ip-country") ||
-    req.headers.get("cf-ipcountry") ||
-    "US";
+  const watchRegion = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
 
   // Rating caps win over every filter, same as every other recommendation
   // route — a filter can never surface a title above a member's cap.

@@ -347,7 +347,7 @@ export async function getForYouAI(
 ): Promise<MovieSuggestion[]> {
   const excludeBlock = buildExcludeBlock(watchedTitles, dislikedTitles);
   const ratingBlock = ratingRestrictionPrompt(maxRating);
-  const count = 12 + Math.min(4, bonusCount(maxRating));
+  const count = 7 + Math.min(2, bonusCount(maxRating));
 
   const movieList = likedMovies.map((m) => `"${m.title}" (rated ${m.rating}/5)`).join(", ");
   const topRated = likedMovies.filter((m) => m.rating >= 4).map((m) => m.title);
@@ -392,7 +392,7 @@ export async function getForYouShowsAI(
 ): Promise<ShowSuggestion[]> {
   const excludeBlock = buildExcludeBlock(watchedTitles, dislikedTitles);
   const ratingBlock = ratingRestrictionPrompt(maxRating);
-  const count = 12 + Math.min(4, bonusCount(maxRating));
+  const count = 7 + Math.min(2, bonusCount(maxRating));
 
   const showList = likedShows.map((m) => `"${m.title}" (rated ${m.rating}/5)`).join(", ");
   const topRated = likedShows.filter((m) => m.rating >= 4).map((m) => m.title);

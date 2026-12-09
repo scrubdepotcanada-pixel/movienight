@@ -1,6 +1,6 @@
 import { discoverMovies, enrichWithCertifications, getWatchProviders, type DiscoverFilters, type Movie } from "./tmdb";
 
-import { providerLabel } from "./provider-label";
+import { matchesProvider, providerLabel } from "./provider-label";
 
 export function uniqueProviderNames(providers: { provider_name: string }[] = []): string[] {
   const names = providers.map(({ provider_name }) => providerLabel(provider_name));
@@ -8,8 +8,9 @@ export function uniqueProviderNames(providers: { provider_name: string }[] = [])
 }
 
 export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false) {
+  const region = filters.watchRegion || "US";
   const discovered = await discoverMovies({
-    watchRegion: "US",
+    watchRegion: region,
     monetizationTypes: "flatrate",
     minVoteCount: 100,
     sortBy: "popularity.desc",
@@ -27,8 +28,8 @@ export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, 
 
   const movies = await Promise.all(rated.map(async (movie) => ({
     ...movie,
-    providers: uniqueProviderNames((await getWatchProviders(movie.id, "US")).flatrate?.filter(
-      (provider) => !filters.providerId || provider.provider_id === filters.providerId,
+    providers: uniqueProviderNames((await getWatchProviders(movie.id, region)).flatrate?.filter(
+      (provider) => !filters.providerId || matchesProvider(provider, filters.providerId),
     )),
   })));
 

@@ -1,3 +1,6 @@
+import { recommendationResponse } from "@/lib/recommendation-response";
+import type { RecommendationStage } from "@/lib/recommendation-progress";
+import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAIShowSuggestions, getTVWatchProviders, discoverTVShows, getTVShowCertification, conflictsWithAnimation, ANIMATION_GENRE_ID, type WatchProviders } from "@/lib/tmdb";
 import { getForYouShowsAI, type RatedMovie } from "@/lib/openai";
@@ -8,9 +11,14 @@ import db from "@/lib/db";
 const DEFAULT_RATING = 5; // explicit picks with no star rating supplied are assumed loved
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
-export async function POST(req: NextRequest) {
+export function POST(req: NextRequest) {
+  return recommendationResponse(req, (progress, canceled) => recommend(req, progress, canceled));
+}
+
+async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean) {
   const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
 
+  progress(0);
   const picks: RatedMovie[] = Array.isArray(moviePicks) && moviePicks.length > 0
     ? moviePicks.map((p: { title: string; rating?: number }) => ({
         title: String(p.title),
@@ -24,6 +32,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Need at least 3 show titles" }, { status: 400 });
   }
 
+  const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
   const locale = req.cookies.get("locale")?.value;
 
   let maxRating = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;
@@ -59,10 +68,26 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const suggestions = await getForYouShowsAI(allLikedShows, watchedTitles, dislikedTitles, maxRating, genreName, minDecade);
-  const allShows = await resolveAIShowSuggestions(suggestions, locale);
   const minYear = minDecade ? Number(minDecade) : null;
   const genreId = /^\d+$/.test(category) ? Number(category) : null;
+
+  const backfillRequest = discoverTVShows(
+      {
+        genre: genreId || undefined,
+        excludeGenre: genreId && genreId !== ANIMATION_GENRE_ID ? ANIMATION_GENRE_ID : undefined,
+        minYear: minYear || undefined,
+        sortBy: genreId || minYear ? "popularity.desc" : "vote_average.desc",
+        minVoteCount: 500,
+      },
+      locale
+  ).catch(() => []);
+  const aiStarted = performance.now();
+  const suggestions = await getForYouShowsAI(allLikedShows, watchedTitles, dislikedTitles, maxRating, genreName, minDecade);
+  const tmdbStarted = performance.now();
+  if (canceled()) return new Response(null, { status: 499 });
+  progress(1);
+  const allShows = await resolveAIShowSuggestions(suggestions, locale);
+
 
   // Hard exclusion backstop — the AI prompt asks it not to repeat watched/
   // disliked/already-picked titles, but that's a soft instruction it can
@@ -82,24 +107,15 @@ export async function POST(req: NextRequest) {
   // exclusion) and left us short — backfill from TMDB discover
   if (shows.length < 12) {
     const seenIds = new Set(shows.map((m) => m.id));
-    const backfill = await discoverTVShows(
-      {
-        genre: genreId || undefined,
-        excludeGenre: genreId && genreId !== ANIMATION_GENRE_ID ? ANIMATION_GENRE_ID : undefined,
-        minYear: minYear || undefined,
-        sortBy: genreId || minYear ? "popularity.desc" : "vote_average.desc",
-        minVoteCount: 500,
-      },
-      locale
-    );
-    for (const m of backfill) {
-      if (shows.length >= 20) break;
-      if (!m.poster_path || seenIds.has(m.id) || excludeIds.has(m.id) || excludeTitles.has(m.title.toLowerCase())) continue;
-      const cert = await getTVShowCertification(m.id);
-      if (!isMovieAllowed(cert, maxRating)) continue;
-      seenIds.add(m.id);
-      shows.push({ ...m, certification: cert, reason: genreName ? `Popular ${genreName} pick` : "Popular and highly rated" });
-    }
+    const backfill = await backfillRequest;
+    const candidates = backfill.filter((show) => show.poster_path && !seenIds.has(show.id) &&
+      !excludeIds.has(show.id) && !excludeTitles.has(show.title.toLowerCase()));
+    const checked = await Promise.all(candidates.map(async (show) => ({
+      ...show,
+      certification: await getTVShowCertification(show.id),
+      reason: genreName ? `Popular ${genreName} pick` : "Popular and highly rated",
+    })));
+    shows.push(...checked.filter((show) => isMovieAllowed(show.certification, maxRating)));
   }
 
   shows = shows.slice(0, 20);
@@ -107,11 +123,14 @@ export async function POST(req: NextRequest) {
   const providers: Record<number, WatchProviders> = {};
   await Promise.all(
     shows.map(async (m) => {
-      providers[m.id] = await getTVWatchProviders(m.id, "CA");
+      providers[m.id] = await getTVWatchProviders(m.id, region);
     })
   );
 
-  if (memberId) {
+  if (canceled()) return new Response(null, { status: 499 });
+  progress(2);
+  const dbStarted = performance.now();
+  if (memberId && !canceled()) {
     for (const pick of picks) {
       await db.execute({
         sql: "INSERT INTO liked_movies (member_id, title, category, rating, content_type) VALUES (?, ?, ?, ?, 'show')",
@@ -138,5 +157,9 @@ export async function POST(req: NextRequest) {
       ...m,
       providers: providers[m.id] || {},
     })),
+  }, {
+    headers: {
+      "Server-Timing": `ai;dur=${Math.round(tmdbStarted - aiStarted)}, catalog;dur=${Math.round(dbStarted - tmdbStarted)}, save;dur=${Math.round(performance.now() - dbStarted)}`,
+    },
   });
 }

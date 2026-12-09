@@ -1,3 +1,5 @@
+import { getWatchRegion } from "@/lib/server-watch-region";
+import { WATCH_REGIONS } from "@/lib/watch-region";
 import Image from "next/image";
 import Link from "next/link";
 import { cache } from "react";
@@ -44,9 +46,10 @@ export async function generateMetadata({ params }: Props) {
 export default async function MovieDetailsPage({ params }: Props) {
   const { id } = await params;
   const movieId = canonicalMovieId(id);
+  const region = await getWatchRegion();
   const [movie, availability] = await Promise.all([
     loadMovie(movieId),
-    getWatchProviders(movieId, "US"),
+    getWatchProviders(movieId, region),
   ]);
 
   const url = `${SITE_URL}/movies/${movie.id}`;
@@ -67,7 +70,7 @@ export default async function MovieDetailsPage({ params }: Props) {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "US streaming guide", item: `${SITE_URL}/watch` },
+          { "@type": "ListItem", position: 1, name: `${WATCH_REGIONS[region]} streaming guide`, item: `${SITE_URL}/watch` },
           { "@type": "ListItem", position: 2, name: movie.title, item: url },
         ],
       },
@@ -86,7 +89,7 @@ export default async function MovieDetailsPage({ params }: Props) {
       <BrowseHeader />
       <main className="mx-auto grid max-w-4xl gap-6 px-4 py-10 sm:grid-cols-[12rem_1fr]">
         <nav aria-label="Breadcrumb" className="text-sm text-gray-300 sm:col-span-2">
-          <Link href="/watch" className="text-purple-300 underline">US streaming guide</Link>
+          <Link href="/watch" className="text-purple-300 underline">{WATCH_REGIONS[region]} streaming guide</Link>
           <span aria-hidden="true"> / </span>
           <span aria-current="page">{movie.title}</span>
         </nav>
@@ -99,7 +102,7 @@ export default async function MovieDetailsPage({ params }: Props) {
               .filter(Boolean).join(" · ")}
           </p>
           {movie.overview && <p className="mt-5 leading-relaxed text-gray-200">{movie.overview}</p>}
-          <h2 className="mt-8 text-xl font-semibold">Where to watch in the US</h2>
+          <h2 className="mt-8 text-xl font-semibold">Where to watch in {WATCH_REGIONS[region]}</h2>
           {providers.some(([, names]) => names.length) ? (
             <dl className="mt-3 space-y-3 text-gray-300">
               {providers.filter(([, names]) => names.length).map(([label, names]) => (
@@ -109,7 +112,7 @@ export default async function MovieDetailsPage({ params }: Props) {
                 </div>
               ))}
             </dl>
-          ) : <p className="mt-3 text-gray-300">No US streaming, rental, or purchase listings found.</p>}
+          ) : <p className="mt-3 text-gray-300">No streaming, rental, or purchase listings found for {WATCH_REGIONS[region]}.</p>}
           {availability.link?.startsWith("https://www.themoviedb.org/") && (
             <a href={availability.link} className="mt-4 inline-block text-purple-300 underline">See current options</a>
           )}

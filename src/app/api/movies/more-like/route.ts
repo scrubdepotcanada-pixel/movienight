@@ -1,3 +1,4 @@
+import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { getSimilarMovies, getRecommendedMovies, getMovieCertification, getWatchProviders, discoverMovies, conflictsWithAnimation, ANIMATION_GENRE_ID } from "@/lib/tmdb";
 import { getMemberRestrictions } from "@/lib/member";
@@ -11,6 +12,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing memberId" }, { status: 400 });
   }
 
+  const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
   const locale = req.cookies.get("locale")?.value;
 
   const [{ maxRating }, likedRows, watchedRows, dislikedRows, activeRecs] = await Promise.all([
@@ -94,7 +96,7 @@ export async function POST(req: NextRequest) {
     candidates.map(async (m) => {
       const cert = await getMovieCertification(m.id, locale);
       if (!isMovieAllowed(cert, maxRating)) return null;
-      const providers = await getWatchProviders(m.id, "CA");
+      const providers = await getWatchProviders(m.id, region);
       const reason = m._seedTitle ? `Because you liked ${m._seedTitle}` : "Popular and highly rated";
       const { _seedTitle, ...movieFields } = m;
       return { ...movieFields, certification: cert, providers, reason };

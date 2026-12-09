@@ -1,7 +1,9 @@
+import { getWatchRegion } from "@/lib/server-watch-region";
+import { WATCH_REGIONS } from "@/lib/watch-region";
 import Link from "next/link";
 import BrowseHeader from "@/components/BrowseHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { US_PROVIDERS } from "@/lib/providers";
+import { providersForRegion } from "@/lib/providers";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -10,22 +12,23 @@ export const metadata = pageMetadata({
   description: "Browse movies on Netflix, Disney+, Hulu, Max, Prime Video, and other US streaming services. See MPAA ratings, runtimes, and watch options.",
 });
 
-export default function WatchPage() {
+export default async function WatchPage() {
+  const region = await getWatchRegion();
   return (
     <div className="min-h-screen bg-gray-950 text-white">
       <BrowseHeader />
       <main className="mx-auto max-w-5xl px-4 py-12">
-        <h1 className="text-3xl font-bold sm:text-4xl">Where to watch movies in the US</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">Where to watch movies in {WATCH_REGIONS[region]}</h1>
         <p className="mt-3 max-w-2xl text-gray-300">
-          Choose a streaming service to browse movies included with a US subscription. Open a movie to see its rating,
+          Choose a streaming service to browse movies included with a subscription in {WATCH_REGIONS[region]}. Open a movie to see its rating,
           runtime, and other ways to watch. Catalogs change, so check the service before you press play.
         </p>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {US_PROVIDERS.map((provider) => (
+          {providersForRegion(region).map((provider) => (
             <li key={provider.slug}>
               <Link href={`/watch/${provider.slug}`} className="block h-full rounded-xl border border-gray-700 p-5 hover:border-purple-400">
                 <h2 className="text-lg font-semibold">Movies on {provider.name}</h2>
-                <p className="mt-1 text-sm text-gray-300">{provider.description}</p>
+                <p className="mt-1 text-sm text-gray-300">{provider.description.replace(" in the US", "")}</p>
               </Link>
             </li>
           ))}

@@ -17,7 +17,7 @@ const FAQS = [
   {
     question: "Is Next Movie really free?",
     answer:
-      "The core experience is free — no credit card, no account required. Just open nextmovie.app, pick 3 movies you love, and get recommendations. Premium ($4.99/month, $49.99/year, or $99.99 lifetime) adds actor and director search, language and rating/runtime filters, and unlimited family members, but everything you need to get a great recommendation is free.",
+      "The core experience is free — no credit card, no account required. Just open nextmovie.app, pick 3 movies you love, and get recommendations. Premium (US$4.99/month, US$49.99/year, or US$99.99 lifetime) adds actor and director search, language and rating/runtime filters, and unlimited family members, but everything you need to get a great recommendation is free.",
   },
   {
     question: "How is Next Movie different from JustWatch or IMDb?",

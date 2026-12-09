@@ -1,3 +1,5 @@
+import { getWatchRegion } from "@/lib/server-watch-region";
+import { WATCH_REGIONS } from "@/lib/watch-region";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -5,7 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import SiteFooter from "@/components/SiteFooter";
-import { US_PROVIDERS, getProviderBySlug } from "@/lib/providers";
+import { US_PROVIDERS, getProviderBySlug, providersForRegion } from "@/lib/providers";
 import BrowseHeader from "@/components/BrowseHeader";
 import { loadBrowseMovies } from "@/lib/browse-movies";
 import { posterUrl } from "@/lib/tmdb";
@@ -26,8 +28,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const provider = getProviderBySlug(slug);
   if (!provider) return {};
 
-  const title = `Best Movies on ${provider.name} Right Now (US)`;
-  const description = `AI-picked movies streaming on ${provider.name} in the US right now, with MPAA ratings for every title. See what's actually in your subscription before you start scrolling.`;
+  const market = provider.slug === "crave" ? "Canada" : "US";
+  const title = `Best Movies on ${provider.name} Right Now (${market})`;
+  const description = `AI-picked movies streaming on ${provider.name} in ${market === "US" ? "the US" : market} right now, with MPAA ratings for every title. See what's actually in your subscription before you start scrolling.`;
 
   return pageMetadata({ path: `/watch/${provider.slug}`, title, description });
 }
@@ -41,8 +44,11 @@ export default async function ProviderDetailPage({ params }: Props) {
   const provider = getProviderBySlug(slug);
   if (!provider) notFound();
 
-  const enriched = await loadBrowseMovies({ providerId: provider.id }, 16);
-  const pickerHref = `/?provider=${provider.id}`;
+  const region = await getWatchRegion();
+  const regionalProviders = providersForRegion(region);
+  const availableInRegion = regionalProviders.some((entry) => entry.id === provider.id);
+  const enriched = availableInRegion ? await loadBrowseMovies({ providerId: provider.id, watchRegion: region }, 16) : [];
+  const pickerHref = availableInRegion ? `/?provider=${provider.id}` : "/";
 
   const itemListSchema = {
     "@context": "https://schema.org",
@@ -62,7 +68,7 @@ export default async function ProviderDetailPage({ params }: Props) {
     })),
   };
 
-  const otherProviders = US_PROVIDERS.filter((p) => p.slug !== provider.slug);
+  const otherProviders = regionalProviders.filter((p) => p.slug !== provider.slug);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
@@ -86,13 +92,11 @@ export default async function ProviderDetailPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-3">
             <span className="text-4xl">{provider.emoji}</span>
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              Best Movies on {provider.name} Right Now (US)
+              Best Movies on {provider.name} Right Now ({region})
             </h1>
           </div>
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">
-            {provider.description} Every title below is currently included in
-            the {provider.name} subscription in the US, with its real MPAA
-            rating and TMDB audience score.
+            Movies listed with a {provider.name} subscription in {WATCH_REGIONS[region]}, with MPAA ratings and TMDB audience scores.
           </p>
         </div>
 
@@ -101,7 +105,7 @@ export default async function ProviderDetailPage({ params }: Props) {
           href={pickerHref}
           className="inline-flex items-center justify-center bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-6 py-3 text-sm font-bold transition-all shadow-md shadow-purple-900/30 mb-10"
         >
-          Try the Picker — AI Picks for {provider.name}
+          {availableInRegion ? `Try the Picker — AI Picks for ${provider.name}` : "Open the movie picker"}
         </Link>
 
         {/* Movie grid */}
@@ -147,7 +151,7 @@ export default async function ProviderDetailPage({ params }: Props) {
           </div>
         ) : (
           <p className="text-gray-400 text-sm mb-16">
-            We could not load live {provider.name} catalog data right now.
+            No matching {provider.name} titles were found for {WATCH_REGIONS[region]}.
             Try the picker above for AI-powered recommendations.
           </p>
         )}

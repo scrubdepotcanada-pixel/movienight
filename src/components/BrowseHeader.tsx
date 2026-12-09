@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import CountrySwitch from "./CountrySwitch";
 import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
@@ -25,7 +26,8 @@ export default function BrowseHeader({ pickerHref = "/" }: { pickerHref?: string
     <header className="sticky top-0 z-50 border-b border-gray-800/50 bg-gray-950/90 backdrop-blur-lg">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
         <Link href="/" className="text-lg font-bold text-purple-200 sm:text-xl">Next Movie</Link>
-        <div className="flex items-center gap-3 text-sm">
+        <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
+          <CountrySwitch />
           {status === "authenticated" && (
             <Link href="/premium" className="text-gray-300 hover:text-white">
               {memberId && premiumAccount === memberId ? "Premium active" : "Signed in"}

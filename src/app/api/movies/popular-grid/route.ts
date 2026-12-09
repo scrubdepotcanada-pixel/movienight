@@ -1,3 +1,4 @@
+import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { discoverMovies, enrichWithCertifications, ANIMATION_GENRE_ID, type Movie } from "@/lib/tmdb";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
 
   const provider = Number(req.nextUrl.searchParams.get("providerId"));
   const availability = Number.isSafeInteger(provider) && provider > 0
-    ? { providerId: provider, watchRegion: "US", monetizationTypes: "flatrate" }
+    ? { providerId: provider, watchRegion: selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value), monetizationTypes: "flatrate" }
     : {};
 
   const newFilmsMinYear = new Date().getFullYear() - NEW_FILMS_MAX_AGE_YEARS;

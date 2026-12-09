@@ -6,10 +6,15 @@ import MemberSelector from "@/components/MemberSelector";
 import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
-import { providerLabel } from "@/lib/provider-label";
+import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
+import { watchRegionFromCookie } from "@/lib/watch-region";
+import CountrySwitch from "@/components/CountrySwitch";
+import { providersForRegion } from "@/lib/providers";
+import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage } from "@/lib/recommendation-progress";
 
 interface WatchProvider {
   provider_id: number;
+  provider_ids?: number[];
   provider_name: string;
   logo_path: string;
 }
@@ -61,21 +66,16 @@ const PREFERRED_PROVIDERS_KEY = "nextmovie_preferred_providers_v1";
 
 // TMDB watch-provider IDs — stable across regions. Lets a user say "I have
 // these" once so results rank what's actually watchable tonight first.
-const STREAMING_PLATFORMS: { id: number; name: string; logo: string }[] = [
-  { id: 8, name: "Netflix", logo: "🔴" },
-  { id: 337, name: "Disney+", logo: "🔵" },
-  { id: 9, name: "Prime Video", logo: "🟡" },
-  { id: 350, name: "Apple TV+", logo: "⚫" },
-  { id: 1899, name: "Max", logo: "🟣" },
-  { id: 15, name: "Hulu", logo: "🟢" },
-  { id: 230, name: "Crave", logo: "🟤" },
-];
+function streamingPlatforms() {
+  const region = typeof document === "undefined" ? "US" : watchRegionFromCookie(document.cookie);
+  return providersForRegion(region);
+}
 
 function sortForDisplay(movies: Movie[], preferredProviderIds: number[]): Movie[] {
   const byRating = [...movies].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
   if (preferredProviderIds.length === 0) return byRating;
   const preferredSet = new Set(preferredProviderIds);
-  const isWatchableNow = (m: Movie) => (m.providers?.flatrate || []).some((p) => preferredSet.has(p.provider_id));
+  const isWatchableNow = (m: Movie) => (m.providers?.flatrate || []).some((p) => [...preferredSet].some((id) => matchesProvider(p, id)));
   const available = byRating.filter(isWatchableNow);
   const rest = byRating.filter((m) => !isWatchableNow(m));
   return [...available, ...rest];
@@ -122,24 +122,6 @@ function passesDecade(movie: Movie, minDecade: string | null): boolean {
 
 function sortByRating(movies: Movie[]): Movie[] {
   return [...movies].sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
-}
-
-// TMDB lists near-duplicate entries per service ("Netflix" vs "Netflix
-// Standard with Ads", "Amazon Prime Video" vs "...with Ads") as distinct
-// provider ids. Collapse those down to one logo per real service.
-function dedupeProviders(providers: WatchProvider[]): WatchProvider[] {
-  const seen = new Set<string>();
-  const out: WatchProvider[] = [];
-  for (const p of providers) {
-    const key = providerLabel(p.provider_name)
-      .replace(/\s*\(.*?\)\s*/g, "")
-      .trim()
-      .toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ ...p, provider_name: providerLabel(p.provider_name) });
-  }
-  return out;
 }
 
 function consumePendingProvider(): number | undefined {
@@ -251,6 +233,7 @@ export default function ClientPage() {
   const [archivedSession, setArchivedSession] = useState<SavedSession | null>(null);
   const [archivePending, setArchivePending] = useState(false);
   const [savedCategories, setSavedCategories] = useState<SavedSession[]>([]);
+  const [recommendationStage, setRecommendationStage] = useState<RecommendationStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [swipingId, setSwipingId] = useState<number | null>(null);
   const [fetchingMore, setFetchingMore] = useState(false);
@@ -305,6 +288,17 @@ export default function ClientPage() {
   const GUEST_STORAGE_KEY = "nextmovie_guest_session_v1";
   const GUEST_STORAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+  function resetGuest() {
+    try {
+      localStorage.removeItem(GUEST_STORAGE_KEY);
+      localStorage.removeItem(PREFERRED_PROVIDERS_KEY);
+      sessionStorage.removeItem(PENDING_GENRE_KEY);
+      sessionStorage.removeItem(PENDING_MOOD_KEY);
+      sessionStorage.removeItem("nextmovie_pending_provider");
+    } catch {}
+    window.location.replace("/");
+  }
+
   function readGuestSnapshot(): Record<string, unknown> | null {
     try {
       const raw = localStorage.getItem(GUEST_STORAGE_KEY);
@@ -354,7 +348,7 @@ export default function ClientPage() {
     setActiveGenre((snap.activeGenre as string) ?? null);
     setActiveCategory((snap.activeCategory as string) || "for-you");
     setMinDecade((snap.minDecade as string) ?? null);
-    setSelectedIds(new Set(Array.isArray(snap.selectedIds) ? (snap.selectedIds as number[]) : []));
+    setSelectedIds(new Set(Array.isArray(snap.selectedIds) ? (snap.selectedIds as number[]).slice(0, PICK_COUNT) : []));
     setSelectedRatings((snap.selectedRatings as Record<number, number>) || {});
     const restoredGrid = Array.isArray(snap.gridMovies) ? (snap.gridMovies as Movie[]) : [];
     const restoredRecs = Array.isArray(snap.recommendations) ? (snap.recommendations as Movie[]) : [];
@@ -374,7 +368,14 @@ export default function ClientPage() {
     guestLikedTitlesRef.current = Array.isArray(snap.guestLikedTitles) ? (snap.guestLikedTitles as string[]) : [];
     guestExcludedIdsRef.current = new Set(Array.isArray(snap.guestExcludedIds) ? (snap.guestExcludedIds as number[]) : []);
     guestExcludedTitlesRef.current = Array.isArray(snap.guestExcludedTitles) ? (snap.guestExcludedTitles as string[]) : [];
-    setStep(snap.step as "pick" | "results");
+    if (snap.watchRegion !== watchRegionFromCookie(document.cookie)) {
+      setRecommendations([]);
+      setRecBuffer([]);
+      setStep("pick");
+      loadGrid(1, false, (snap.activeGenre as string) ?? null, snap.contentType === "show" ? "show" : "movie", (snap.guestMaxRating as string) ?? "PG");
+    } else {
+      setStep(snap.step as "pick" | "results");
+    }
   }, [status]);
 
   // Preferred streaming services — a durable per-device preference, set once
@@ -424,6 +425,7 @@ export default function ClientPage() {
         guestLikedTitles: guestLikedTitlesRef.current,
         guestExcludedIds: Array.from(guestExcludedIdsRef.current),
         guestExcludedTitles: guestExcludedTitlesRef.current,
+        watchRegion: watchRegionFromCookie(document.cookie),
         savedAt: Date.now(),
       }));
     } catch {}
@@ -694,6 +696,7 @@ export default function ClientPage() {
     recommendationRequest.current?.controller.abort();
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "pick" };
+    setRecommendationStage(null);
     setStep("loading");
     setActiveMood(mood);
     setActiveCategory("mood");
@@ -748,6 +751,7 @@ export default function ClientPage() {
     recommendationRequest.current?.controller.abort();
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "pick" };
+    setRecommendationStage(null);
     setStep("loading");
     setActiveMood(null);
     setActiveCategory("filtered");
@@ -759,7 +763,6 @@ export default function ClientPage() {
       if (discoverFilters.providerId) {
         params.set("providerId", String(discoverFilters.providerId));
         if (discoverFilters.providerName) params.set("providerName", discoverFilters.providerName);
-        params.set("region", discoverFilters.region || "CA");
       }
       if (discoverFilters.language) {
         params.set("language", discoverFilters.language);
@@ -845,7 +848,7 @@ export default function ClientPage() {
     const provider = consumePendingProvider();
     if (provider) {
       setContentType("movie");
-      setDiscoverFilters({ providerId: provider, providerName: STREAMING_PLATFORMS.find((item) => item.id === provider)?.name, region: "US" });
+      setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
       setShowFilterBar(true);
       setStep("pick");
       loadGrid(1, false, null, "movie", member.max_rating || defaultMaxRatingForAge(member.age), provider);
@@ -902,6 +905,7 @@ export default function ClientPage() {
     recommendationRequest.current?.controller.abort();
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "saved-genres" };
+    setRecommendationStage(null);
     setStep("loading");
     const base = savedType === "show" ? "/api/shows" : "/api/movies";
 
@@ -969,7 +973,7 @@ export default function ClientPage() {
     }
     if (provider) {
       setContentType("movie");
-      setDiscoverFilters({ providerId: provider, providerName: STREAMING_PLATFORMS.find((item) => item.id === provider)?.name, region: "US" });
+      setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
       setShowFilterBar(true);
     }
     loadGrid(1, false, pending?.genreId ?? null, provider ? "movie" : pending?.type, cap, provider);
@@ -996,7 +1000,7 @@ export default function ClientPage() {
       setStep("pick");
       if (provider) {
         setContentType("movie");
-        setDiscoverFilters({ providerId: provider, providerName: STREAMING_PLATFORMS.find((item) => item.id === provider)?.name, region: "US" });
+        setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
         setShowFilterBar(true);
       }
       loadGrid(1, false, null, provider ? "movie" : undefined, guestMaxRating, provider);
@@ -1060,6 +1064,7 @@ export default function ClientPage() {
     recommendationRequest.current?.controller.abort();
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "pick" };
+    setRecommendationStage(0);
     setStep("loading");
     setError(null);
     setMinDecade(null);
@@ -1075,12 +1080,11 @@ export default function ClientPage() {
       const res = await fetch(`${apiBase}/for-you`, {
         signal: controller.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Accept: RECOMMENDATION_STREAM_TYPE },
         body: JSON.stringify({
           movieTitles: titles,
           moviePicks,
           providerId: discoverFilters.providerId,
-          watchRegion: discoverFilters.region,
           memberId: selectedMember?.id,
           category,
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
@@ -1093,7 +1097,9 @@ export default function ClientPage() {
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
-      const data = await res.json();
+      const data = await readRecommendationProgress<{ movies: Movie[] }>(res, (stage) => {
+        if (!controller.signal.aborted) setRecommendationStage(stage);
+      });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("Recommendations unavailable");
       const all = sortByRating(data.movies || []);
@@ -1480,6 +1486,7 @@ export default function ClientPage() {
           session={session}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
+          onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
@@ -1524,6 +1531,7 @@ export default function ClientPage() {
           session={session}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
+          onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
@@ -1618,6 +1626,7 @@ export default function ClientPage() {
           session={session}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
+          onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
@@ -2009,8 +2018,8 @@ export default function ClientPage() {
         <div className="fixed bottom-0 left-0 right-0 bg-[#0a0a1a]/95 backdrop-blur-md border-t border-gray-800/50 px-4 py-3 z-50">
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex gap-1.5">
-                {[0, 1, 2, 3, 4].map((i) => (
+              <div data-testid="picker-progress-dots" aria-hidden="true" className="flex gap-1.5">
+                {Array.from({ length: PICK_COUNT }, (_, i) => i).map((i) => (
                   <div
                     key={i}
                     className={`w-2.5 h-2.5 rounded-full transition-all ${
@@ -2097,7 +2106,7 @@ export default function ClientPage() {
               </div>
               <p className="text-gray-500 text-sm mb-4">Pick your streaming services and we&apos;ll rank what&apos;s watchable tonight first. Set it once — we&apos;ll remember.</p>
               <div className="grid grid-cols-2 gap-2 mb-5">
-                {STREAMING_PLATFORMS.map((p) => {
+                {streamingPlatforms().map((p) => {
                   const isSelected = preferredProviders.includes(p.id);
                   return (
                     <button
@@ -2113,7 +2122,7 @@ export default function ClientPage() {
                           : "bg-gray-800 text-gray-400 hover:text-white hover:bg-gray-700"
                       }`}
                     >
-                      <span>{p.logo}</span> {p.name}
+                      <span>{p.emoji}</span> {p.name}
                     </button>
                   );
                 })}
@@ -2205,15 +2214,18 @@ export default function ClientPage() {
             ? "Opening this saved session…"
             : "Finding matches and checking ratings. This can take a few seconds."}
         </p>
-        <div role="progressbar" aria-label="Loading recommendations" className="mt-8 flex gap-1">
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="w-2 h-2 rounded-full bg-purple-500 animate-pulse"
-              style={{ animationDelay: `${i * 200}ms` }}
-            />
-          ))}
-        </div>
+        {recommendationStage !== null ? (
+          <ol aria-label="Recommendation progress" className="mt-6 space-y-2 text-sm">
+            {RECOMMENDATION_STEPS.map((label, index) => (
+              <li key={label} aria-current={index === recommendationStage ? "step" : undefined}
+                className={index === recommendationStage ? "font-semibold text-purple-200" : "text-gray-300"}>
+                <span aria-hidden="true" className="mr-2">{index < recommendationStage ? "✓" : `${index + 1}.`}</span>
+                {label}
+              </li>
+            ))}
+          </ol>
+        ) : <div role="progressbar" aria-label="Loading recommendations" className="mt-6 h-1 w-24 animate-pulse rounded bg-purple-500" />}
+        <p className="sr-only" role="status">{recommendationStage !== null ? RECOMMENDATION_STEPS[recommendationStage] : "Loading recommendations"}</p>
         <button className="mt-8 rounded-lg border border-gray-600 px-4 py-2 text-sm text-gray-200 hover:bg-gray-800" onClick={() => {
           const request = recommendationRequest.current;
           request?.controller.abort();
@@ -2242,6 +2254,7 @@ export default function ClientPage() {
           session={session}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
+          onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
@@ -2458,12 +2471,14 @@ function Header({
   onSignIn,
   onSignOut,
   onSwitch,
+  onGuestReset,
   memberName,
 }: {
   session?: { user?: { name?: string | null; image?: string | null } } | null;
   onSignIn?: () => void;
   onSignOut?: () => void;
   onSwitch?: () => void;
+  onGuestReset?: () => void;
   memberName?: string;
 }) {
   return (
@@ -2471,7 +2486,11 @@ function Header({
       <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
         Next Movie
       </span>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        <CountrySwitch />
+        {onGuestReset && (
+          <button onClick={onGuestReset} className="text-sm text-gray-300 underline hover:text-white">Reset guest session</button>
+        )}
         {memberName && (
           <button
             onClick={onSwitch}
@@ -2714,7 +2733,7 @@ function FlippableCard({ movie, index, contentType = "movie" }: { movie: Movie; 
                 const list = flat.length > 0 ? flat : rentBuy;
                 const label = flat.length > 0 ? "Stream" : rentBuy.length > 0 ? "Rent/Buy" : null;
                 if (!label || !movie.providers?.link) {
-                  return <span className="text-gray-300 text-xs">Not streaming in Canada</span>;
+                  return <span className="text-gray-300 text-xs">No streaming listing for the selected country</span>;
                 }
                 return (
                   <a
@@ -2803,7 +2822,7 @@ function FlippableCard({ movie, index, contentType = "movie" }: { movie: Movie; 
               if (!label || !movie.providers?.link) {
                 return (
                   <div className="flex items-center justify-between">
-                    <span className="text-gray-300 text-xs">Not streaming in Canada right now</span>
+                    <span className="text-gray-300 text-xs">No streaming listing for the selected country</span>
                     <span className="text-purple-400 text-xs font-medium">← Tap to flip back</span>
                   </div>
                 );
