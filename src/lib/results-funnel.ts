@@ -9,6 +9,7 @@ export function trackResults(action: string, placement: string, detail?: string)
   };
   windowWithAnalytics.gtag?.("event", `results_${action}`, {
     placement,
+    transport_type: "beacon",
     ...(detail ? { detail } : {}),
   });
 }

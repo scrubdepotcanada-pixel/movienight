@@ -24,18 +24,17 @@ export function ResultsUpgradeSheet({ offer, onClose }: { offer: ResultsOffer; o
 }
 
 export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
   const card = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    try { if (sessionStorage.getItem(SEEN_OFFER)) return; } catch {}
+    setVisible(true);
+  }, []);
+
+  useEffect(() => {
     const element = card.current;
-    if (!element) return;
-    try {
-      if (sessionStorage.getItem(SEEN_OFFER)) {
-        setVisible(false);
-        return;
-      }
-    } catch {}
+    if (!visible || !element) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       try { sessionStorage.setItem(SEEN_OFFER, "1"); } catch {}
@@ -44,11 +43,11 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
     }, { threshold: 0.35 });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [visible]);
 
   if (!visible) return null;
   return (
-    <section ref={card} className="rounded-2xl border border-purple-600/50 bg-purple-950/40 p-5 text-white">
+    <section ref={card} className="mt-4 rounded-2xl border border-purple-600/50 bg-purple-950/40 p-5 text-white">
       <h3 className="text-lg font-bold">Want picks tuned to your family?</h3>
       {seeds.length > 0 && <p className="mt-1 text-sm text-purple-200">Start with your taste for {seeds.join(", ")} and narrow down what fits tonight.</p>}
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-gray-200">

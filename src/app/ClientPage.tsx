@@ -2578,11 +2578,7 @@ export default function ClientPage() {
                     {savedKeys.has(`${contentType}-${movie.id}`) && <Link href="/saved-picks" className="ml-2 self-center text-sm text-purple-200 underline">View saved picks</Link>}
                   </div>
                 )}
-                {showFreeOffers && i === 2 && (
-                  <div className="mt-4">
-                    <ResultsPremiumCard seeds={seeds} />
-                  </div>
-                )}
+                {showFreeOffers && i === 2 && <ResultsPremiumCard seeds={seeds} />}
               </div>
             ))}
             {saveError && <p role="alert" className="text-sm text-red-300">{saveError}</p>}
