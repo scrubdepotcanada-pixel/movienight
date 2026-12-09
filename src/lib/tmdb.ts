@@ -307,7 +307,7 @@ export interface DiscoverFilters {
   watchRegion?: string;
   personId?: number;
   language?: string;
-  originCountry?: "IR";
+  originCountry?: string;
   maxRating?: string; // MPAA cap, e.g. "PG-13" — maps to TMDB's certification.lte
   monetizationTypes?: string; // e.g. "flatrate" to restrict to subscription-included titles
 }

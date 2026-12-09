@@ -1,4 +1,4 @@
-import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { getSimilarMovies, getRecommendedMovies, getMovieCertification, getWatchProviders, discoverMovies, conflictsWithAnimation, ANIMATION_GENRE_ID } from "@/lib/tmdb";
 import { getMemberRestrictions } from "@/lib/member";
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing memberId" }, { status: 400 });
   }
 
-  const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
+  const region = await getRequestWatchRegion(req);
   const locale = req.cookies.get("locale")?.value;
 
   const [{ maxRating }, likedRows, watchedRows, dislikedRows, activeRecs] = await Promise.all([

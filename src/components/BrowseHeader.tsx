@@ -27,7 +27,7 @@ export default function BrowseHeader({ pickerHref = "/" }: { pickerHref?: string
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4">
         <Link href="/" className="text-lg font-bold text-purple-200 sm:text-xl">Next Movie</Link>
         <div className="flex flex-wrap items-center justify-end gap-3 text-sm">
-          <CountrySwitch />
+          <CountrySwitch isPremium={Boolean(memberId && premiumAccount === memberId)} />
           {status === "authenticated" && (
             <Link href="/premium" className="text-gray-300 hover:text-white">
               {memberId && premiumAccount === memberId ? "Premium active" : "Signed in"}

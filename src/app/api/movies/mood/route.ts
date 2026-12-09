@@ -1,4 +1,4 @@
-import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAISuggestions, resolveAIShowSuggestions, getWatchProviders, getTVWatchProviders, discoverMovies, discoverTVShows, getMovieCertification, getTVShowCertification, type WatchProviders } from "@/lib/tmdb";
 import { getMoodRecommendationsAI } from "@/lib/openai";
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ct = contentType === "show" ? "show" : "movie";
-  const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
+  const region = await getRequestWatchRegion(req);
   const locale = req.cookies.get("locale")?.value;
   const minYear = minDecade ? Number(minDecade) : null;
 

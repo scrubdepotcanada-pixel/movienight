@@ -4,7 +4,7 @@ import { getSeedMatches, hasWatchOptions, movieMatchesSelection, rankMovieRecomm
 import { recommendationResponse } from "@/lib/recommendation-response";
 import type { RecommendationStage } from "@/lib/recommendation-progress";
 import { matchesProvider } from "@/lib/provider-label";
-import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, ANIMATION_GENRE_ID } from "@/lib/tmdb";
 import { getForYouAI } from "@/lib/openai";
@@ -90,7 +90,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const serviceId = Number(providerId);
   const serviceFilter = Number.isSafeInteger(serviceId) && serviceId > 0;
   const preferred = Array.isArray(preferredProviderIds) ? preferredProviderIds.map(Number).filter(Number.isSafeInteger).slice(0, 25) : [];
-  const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
+  const region = await getRequestWatchRegion(req);
   const minYear = minDecade ? Number(minDecade) : null;
   const genreId = /^\d+$/.test(category) ? Number(category) : null;
   const familySafe = maxRating === "G" || maxRating === "PG" || genreId === 10751;

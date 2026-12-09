@@ -1,6 +1,6 @@
 import { recommendationResponse } from "@/lib/recommendation-response";
 import type { RecommendationStage } from "@/lib/recommendation-progress";
-import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAIShowSuggestions, getTVWatchProviders, discoverTVShows, getTVShowCertification, conflictsWithAnimation, ANIMATION_GENRE_ID, type WatchProviders } from "@/lib/tmdb";
 import { getForYouShowsAI, type RatedMovie } from "@/lib/openai";
@@ -32,7 +32,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     return NextResponse.json({ error: "Need at least 3 show titles" }, { status: 400 });
   }
 
-  const region = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
+  const region = await getRequestWatchRegion(req);
   const locale = req.cookies.get("locale")?.value;
 
   let maxRating = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;

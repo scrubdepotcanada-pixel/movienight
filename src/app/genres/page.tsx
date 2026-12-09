@@ -7,7 +7,7 @@ import { GENRES } from "@/lib/genres";
 export const metadata = pageMetadata({
   path: "/genres",
   title: "Browse Movies by Genre",
-  description: "Browse action, comedy, family movies and nine other genres. Compare MPAA ratings, audience scores, and streaming options in the United States and Canada.",
+  description: "Browse action, comedy, family movies and nine other genres. Compare MPAA ratings, audience scores, and streaming options in your streaming country.",
 });
 
 const itemListSchema = {

@@ -5,7 +5,7 @@ import { GENRES } from "@/lib/genres";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 
 const title = "Free AI Movie Picker for Family Movie Night";
-const description = "Pick 3 movies you love and get free AI recommendations for family movie night. Set age caps, search by mood, and find where to stream in the United States and Canada.";
+const description = "Pick 3 movies you love and get free AI recommendations for family movie night. Set age caps, search by mood, and find where to stream in your streaming country.";
 
 export const metadata = pageMetadata({ path: "/", title, description });
 

@@ -11,7 +11,7 @@ import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
-import { WATCH_REGIONS, watchRegionFromCookie, type WatchRegion } from "@/lib/watch-region";
+import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
 import CountrySwitch from "@/components/CountrySwitch";
 import { providersForRegion } from "@/lib/providers";
 import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage } from "@/lib/recommendation-progress";
@@ -72,10 +72,6 @@ const PREFERRED_PROVIDERS_KEY = "nextmovie_preferred_providers_v1";
 
 // TMDB watch-provider IDs — stable across regions. Lets a user say "I have
 // these" once so results rank what's actually watchable tonight first.
-function streamingPlatforms() {
-  const region = typeof document === "undefined" ? "US" : watchRegionFromCookie(document.cookie);
-  return providersForRegion(region);
-}
 
 function sortForDisplay(movies: Movie[], preferredProviderIds: number[]): Movie[] {
   const ranked = movies.some((movie) => movie.recommendationSource) ? movies : sortByRating(movies);
@@ -201,7 +197,19 @@ export default function ClientPage() {
 
   const [step, setStep] = useState<"select-member" | "saved-genres" | "pick" | "loading" | "results">("select-member");
   const [countryOverride, setCountryOverride] = useState<WatchRegion>("US");
-  useEffect(() => setCountryOverride(watchRegionFromCookie(document.cookie)), []);
+  const activeCountry = useRef<WatchRegion>("US");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/geo", { cache: "no-store", signal: controller.signal })
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (data?.country && !controller.signal.aborted) {
+          activeCountry.current = data.country;
+          setCountryOverride(data.country);
+        }
+      }).catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [contentType, setContentType] = useState<"movie" | "show">("movie");
   const apiBase = contentType === "show" ? "/api/shows" : "/api/movies";
   const [guestMaxRating, setGuestMaxRating] = useState<string | null>("PG"); // safe default until the guest actively confirms
@@ -461,11 +469,11 @@ export default function ClientPage() {
         guestLikedTitles: guestLikedTitlesRef.current,
         guestExcludedIds: Array.from(guestExcludedIdsRef.current),
         guestExcludedTitles: guestExcludedTitlesRef.current,
-        watchRegion: watchRegionFromCookie(document.cookie),
+        watchRegion: countryOverride,
         savedAt: Date.now(),
       }));
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount, countryOverride]);
 
   // A real sign-in supersedes any saved guest session — drop it so it can
   // never resurface stale picks after logging out and returning as a guest.
@@ -1000,7 +1008,7 @@ export default function ClientPage() {
     const provider = consumePendingProvider();
     if (provider) {
       setContentType("movie");
-      setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
+      setDiscoverFilters({ providerId: provider, providerName: providersForRegion(countryOverride).find((item) => item.id === provider)?.name });
       setShowFilterBar(true);
       setStep("pick");
       loadGrid(1, false, null, "movie", member.max_rating || defaultMaxRatingForAge(member.age), provider);
@@ -1135,7 +1143,7 @@ export default function ClientPage() {
     }
     if (provider) {
       setContentType("movie");
-      setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
+      setDiscoverFilters({ providerId: provider, providerName: providersForRegion(countryOverride).find((item) => item.id === provider)?.name });
       setShowFilterBar(true);
     }
     loadGrid(1, false, pending?.genreId ?? null, provider ? "movie" : pending?.type ?? mood?.type, cap, provider);
@@ -1165,7 +1173,7 @@ export default function ClientPage() {
       setStep("pick");
       if (provider) {
         setContentType("movie");
-        setDiscoverFilters({ providerId: provider, providerName: streamingPlatforms().find((item) => item.id === provider)?.name });
+        setDiscoverFilters({ providerId: provider, providerName: providersForRegion(countryOverride).find((item) => item.id === provider)?.name });
         setShowFilterBar(true);
       }
       loadGrid(1, false, null, provider ? "movie" : undefined, guestMaxRating, provider);
@@ -1210,6 +1218,7 @@ export default function ClientPage() {
   }, [step]);
 
   const changePickerCountry = (region: WatchRegion) => {
+    activeCountry.current = region;
     setCountryOverride(region);
     if (step === "results") {
       const ids = [...new Set([...recommendations, ...recBuffer].map((movie) => movie.id))];
@@ -1222,7 +1231,7 @@ export default function ClientPage() {
           return [id, undefined] as const;
         }
       })).then((entries) => {
-        if (watchRegionFromCookie(document.cookie) !== region) return;
+        if (activeCountry.current !== region) return;
         const providers = new Map(entries);
         const update = (movies: Movie[]) => movies.map((movie) =>
           providers.has(movie.id) ? { ...movie, providers: providers.get(movie.id) } : movie);
@@ -1672,7 +1681,7 @@ export default function ClientPage() {
     const stillRestoringGuest = hasPendingGuestRestore && !guestRestoreAttempted;
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header onCountryChange={changePickerCountry} />
+        <Header onCountryChange={changePickerCountry} country={countryOverride} />
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="text-6xl mb-6">🍿</div>
           <h1 className="mb-3 text-4xl font-bold text-white">Find a movie for family night</h1>
@@ -1729,7 +1738,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
-          onCountryChange={changePickerCountry}
+          onCountryChange={changePickerCountry} country={countryOverride}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1781,7 +1790,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
-          onCountryChange={changePickerCountry}
+          onCountryChange={changePickerCountry} country={countryOverride}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1878,7 +1887,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
-          onCountryChange={changePickerCountry}
+          onCountryChange={changePickerCountry} country={countryOverride}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -2016,6 +2025,14 @@ export default function ClientPage() {
                     onUpgrade={(feature) => setUpsellFeature(feature ?? "Filter by language, rating, or runtime — see exactly the movies you want")}
                     fields={["provider", "language", "rating", "runtime"]}
                   />
+                  {isPremium && !discoverFilters.language && !discoverFilters.originCountry && (
+                    <p className="mb-3 text-center text-xs text-gray-300">
+                      Browsing another country?{" "}
+                      <button type="button" className="text-purple-200 underline" onClick={() =>
+                        setDiscoverFilters((filters) => ({ ...filters, language: "en", languageName: "English" }))
+                      }>Choose English-language movies</button>
+                    </p>
+                  )}
                   {hasActiveDiscoverFilter && (
                     <div className="flex justify-center mt-2">
                       <button
@@ -2371,7 +2388,7 @@ export default function ClientPage() {
               </div>
               <p className="text-gray-500 text-sm mb-4">Pick your streaming services and we&apos;ll rank what&apos;s watchable tonight first. Set it once — we&apos;ll remember.</p>
               <div className="grid grid-cols-2 gap-2 mb-5">
-                {streamingPlatforms().map((p) => {
+                {providersForRegion(countryOverride).map((p) => {
                   const isSelected = preferredProviders.includes(p.id);
                   return (
                     <button
@@ -2461,7 +2478,7 @@ export default function ClientPage() {
         <Header
           session={session}
           isPremium={status === "authenticated" && isPremium}
-          onCountryChange={changePickerCountry}
+          onCountryChange={changePickerCountry} country={countryOverride}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -2749,6 +2766,7 @@ function Header({
   session,
   isPremium = false,
   onCountryChange,
+  country,
   onSignIn,
   onSignOut,
   onSwitch,
@@ -2758,6 +2776,7 @@ function Header({
   session?: { user?: { name?: string | null; image?: string | null } } | null;
   isPremium?: boolean;
   onCountryChange?: (region: WatchRegion) => void;
+  country?: WatchRegion;
   onSignIn?: () => void;
   onSignOut?: () => void;
   onSwitch?: () => void;
@@ -2777,7 +2796,7 @@ function Header({
           </Link>
         )}
       </div>
-      <div className="col-start-2 row-start-1 justify-self-end sm:ml-auto"><CountrySwitch onChange={onCountryChange} /></div>
+      <div className="col-start-2 row-start-1 justify-self-end sm:ml-auto"><CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} /></div>
       <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-end">
         {onGuestReset && (
           <button type="button" onClick={() => resetDialog.current?.showModal()} className="min-h-8 text-xs text-gray-300 underline hover:text-white sm:text-sm">Reset guest session</button>
@@ -2935,7 +2954,7 @@ interface MovieDetails {
 }
 
 function providersMatchRegion(providers: Movie["providers"], region: WatchRegion) {
-  return providers?.link?.match(/[?&]locale=(US|CA)(?:&|$)/i)?.[1]?.toUpperCase() === region;
+  return providers?.link?.match(/[?&]locale=([A-Z]{2})(?:&|$)/i)?.[1]?.toUpperCase() === region;
 }
 
 function FlippableCard({ movie, index, region, contentType = "movie" }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show" }) {

@@ -1,4 +1,4 @@
-import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 import { isReleased, hasWatchOptions } from "@/lib/recommendation-ranking";
@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
   if (hasPremiumFilter && (!familyId || !(await getFamilyPremiumStatus(familyId)).isPremium)) {
     return NextResponse.json({ error: "PREMIUM_REQUIRED", message: "Upgrade to use advanced filters" }, { status: 403 });
   }
-  const watchRegion = selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value);
+  const watchRegion = await getRequestWatchRegion(req);
 
   // Rating caps win over every filter, same as every other recommendation
   // route — a filter can never surface a title above a member's cap.

@@ -68,7 +68,7 @@ const FEATURES = [
     icon: "🌍",
     title: "Language & Cinema Filters",
     description:
-      "Browse movies by original language, including Persian (Farsi), or choose Iranian Cinema to find movies from Iran.",
+      "Explore the full streaming country list. Choose English or another original language, including Persian (Farsi), or browse Iranian Cinema.",
     tag: "Filter",
   },
   {

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { watchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { resolveWatchRegion } from "@/lib/server-watch-region";
+import { WATCH_REGION_COOKIE } from "@/lib/watch-region";
 
-export function GET(req: NextRequest) {
-  return NextResponse.json({ country: watchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value) }, {
-    headers: { "Cache-Control": "private, no-store" },
-  });
+export async function GET(req: NextRequest) {
+  const settings = await resolveWatchRegion(req.headers, req.cookies.get(WATCH_REGION_COOKIE)?.value);
+  return NextResponse.json(settings, { headers: { "Cache-Control": "private, no-store" } });
 }

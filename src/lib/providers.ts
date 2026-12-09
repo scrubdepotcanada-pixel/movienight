@@ -90,7 +90,7 @@ export function providersForRegion(region: WatchRegion): StreamingProvider[] {
   const common = US_PROVIDERS.filter(({ slug }) =>
     ["netflix", "disney-plus", "prime-video", "paramount-plus", "apple-tv-plus"].includes(slug)
   );
-  return [...common, CRAVE];
+  return region === "CA" ? [...common, CRAVE] : common;
 }
 
 export function getProviderBySlug(slug: string): StreamingProvider | undefined {

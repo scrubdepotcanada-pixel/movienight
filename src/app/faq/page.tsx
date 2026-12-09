@@ -5,7 +5,7 @@ import SiteFooter from "@/components/SiteFooter";
 export const metadata = pageMetadata({
   path: "/faq",
   title: "Movie Picker FAQ",
-  description: "Learn how to get free movie picks, set age caps, find streaming options in the United States and Canada, and manage Next Movie Premium.",
+  description: "Learn how to get free movie picks, set age caps, find streaming options in your streaming country, and manage Next Movie Premium.",
 });
 
 const FAQS = [
@@ -27,7 +27,7 @@ const FAQS = [
   {
     question: "Does Next Movie work for families in the United States?",
     answer:
-      "Yes. Select United States for local streaming availability on services such as Netflix, Disney+, Hulu, and Max. You can switch to Canada at any time. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
+      "Yes. Next Movie detects your streaming country and shows local availability. You can also select the United States or Canada, and Premium members can choose from the full country list. You can set each family member's age rating to G, PG, PG-13, or R, and the AI only suggests movies that fit each person's rating.",
   },
   {
     question: "How does the AI learn what movies I like?",
@@ -72,7 +72,7 @@ const FAQS = [
   {
     question: "Does Next Movie work outside the US?",
     answer:
-      "Next Movie shows streaming availability for the United States and Canada. Use the Streaming country selector to switch. United States is the default.",
+      "Next Movie estimates your streaming country from your internet connection. Use the Streaming country selector to change it. Premium opens the full country list. Watch listings vary by country.",
   },
 ];
 

@@ -1,4 +1,4 @@
-import { watchRegion as selectedWatchRegion, WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
 import { discoverMovies, enrichWithCertifications, ANIMATION_GENRE_ID, type Movie } from "@/lib/tmdb";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -16,9 +16,10 @@ export async function GET(req: NextRequest) {
   const maxRatingParam = req.nextUrl.searchParams.get("maxRating");
   const maxRating: MaxRating | undefined = maxRatingParam && VALID_RATINGS.has(maxRatingParam) ? (maxRatingParam as MaxRating) : undefined;
 
+  const region = await getRequestWatchRegion(req);
   const provider = Number(req.nextUrl.searchParams.get("providerId"));
   const availability = Number.isSafeInteger(provider) && provider > 0
-    ? { providerId: provider, watchRegion: selectedWatchRegion(req.cookies.get(WATCH_REGION_COOKIE)?.value), monetizationTypes: "flatrate" }
+    ? { providerId: provider, watchRegion: region, monetizationTypes: "flatrate" }
     : {};
 
   const newFilmsMinYear = new Date().getFullYear() - NEW_FILMS_MAX_AGE_YEARS;
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
   // Two buckets fetched in parallel: recent releases (by popularity) and
   // all-time top-rated films from 2000 onward (by rating) — then interleaved
   // so the grid is a genuine mix, not front-loaded with just one or the other.
-  const [newFilms, topRated] = await Promise.all([
+  const [newFilms, topRated, localFilms] = await Promise.all([
     discoverMovies({
       ...availability,
       genre: genreId,
@@ -45,12 +46,25 @@ export async function GET(req: NextRequest) {
       minYear: TOP_RATED_MIN_YEAR,
       maxRating,
     }, locale, page),
+    page === 1 ? discoverMovies({
+      ...availability,
+      genre: genreId,
+      excludeGenre,
+      originCountry: region,
+      sortBy: "vote_count.desc",
+      minVoteCount: 50,
+      maxRating,
+    }, locale).catch(() => []) : [],
   ]);
 
   const today = new Date().toISOString().slice(0, 10);
   const isReleased = (movie: Movie) => Boolean(movie.release_date && movie.release_date <= today);
   const seen = new Set<number>();
   const combined: Movie[] = [];
+  for (const movie of localFilms.filter((movie) => isReleased(movie) && movie.poster_path).slice(0, 8)) {
+    seen.add(movie.id);
+    combined.push(movie);
+  }
   const maxLen = Math.max(newFilms.length, topRated.length);
   for (let i = 0; i < maxLen; i++) {
     const nf = newFilms[i];
