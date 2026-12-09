@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters from "@/components/InlineFilters";
@@ -1487,6 +1488,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          isPremium={status === "authenticated" && isPremium}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1532,6 +1534,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          isPremium={status === "authenticated" && isPremium}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -1627,6 +1630,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          isPremium={status === "authenticated" && isPremium}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -2256,6 +2260,7 @@ export default function ClientPage() {
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
           session={session}
+          isPremium={status === "authenticated" && isPremium}
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
@@ -2473,6 +2478,7 @@ export default function ClientPage() {
 
 function Header({
   session,
+  isPremium = false,
   onSignIn,
   onSignOut,
   onSwitch,
@@ -2480,6 +2486,7 @@ function Header({
   memberName,
 }: {
   session?: { user?: { name?: string | null; image?: string | null } } | null;
+  isPremium?: boolean;
   onSignIn?: () => void;
   onSignOut?: () => void;
   onSwitch?: () => void;
@@ -2488,9 +2495,16 @@ function Header({
 }) {
   return (
     <header className="flex items-center justify-between px-4 py-3 border-b border-gray-800/50">
-      <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-        Next Movie
-      </span>
+      <div className="flex shrink-0 flex-col items-start">
+        <Link href="/" className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
+          Next Movie
+        </Link>
+        {isPremium && (
+          <Link href="/premium" aria-label="Premium active. View plan" className="text-xs font-medium leading-tight text-purple-200 hover:underline">
+            Premium
+          </Link>
+        )}
+      </div>
       <div className="flex flex-wrap items-center justify-end gap-3">
         <CountrySwitch />
         {onGuestReset && (
