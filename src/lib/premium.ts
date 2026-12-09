@@ -2,7 +2,7 @@ import db from "./db";
 
 export interface PremiumStatus {
   isPremium: boolean;
-  plan: "monthly" | "yearly" | null;
+  plan: "monthly" | "yearly" | "lifetime" | "gifted" | "admin" | null;
   expiresAt: string | null;
 }
 
@@ -34,7 +34,7 @@ export async function getFamilyPremiumStatus(familyId: string): Promise<PremiumS
   const isPremium = new Date(premiumUntil) > new Date();
   return {
     isPremium,
-    plan: (plan === "monthly" || plan === "yearly") ? plan : null,
+    plan: plan === "monthly" || plan === "yearly" || plan === "lifetime" || plan === "gifted" || plan === "admin" ? plan : null,
     expiresAt: premiumUntil,
   };
 }
