@@ -240,7 +240,7 @@ export default function MemberSelector({
                 ? "bg-blue-600/20 border-blue-500 ring-2 ring-blue-500/50 scale-105 shadow-lg"
                 : "bg-gray-800/40 border-gray-700/50 hover:bg-gray-700/40 hover:border-blue-500/50 hover:scale-105 hover:shadow-lg"}`}
           >
-            <span className="text-5xl">👨‍👩‍👧‍👦</span>
+            <span className="text-5xl">🏡</span>
             <span className="text-white text-base font-semibold">Everyone</span>
           </button>
         )}

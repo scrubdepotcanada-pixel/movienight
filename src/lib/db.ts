@@ -79,6 +79,13 @@ export async function initDB() {
       FOREIGN KEY (member_id) REFERENCES members(id),
       UNIQUE(member_id, tmdb_id)
     )`,
+    `CREATE TABLE IF NOT EXISTS archived_picker_sessions (
+      member_id INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
+      category TEXT NOT NULL,
+      content_type TEXT NOT NULL,
+      archived_at TEXT NOT NULL,
+      PRIMARY KEY (member_id, category, content_type)
+    )`,
     `CREATE TABLE IF NOT EXISTS swipe_sessions (
       id TEXT PRIMARY KEY,
       family_id TEXT NOT NULL,

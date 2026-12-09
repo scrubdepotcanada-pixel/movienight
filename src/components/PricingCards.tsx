@@ -179,8 +179,8 @@ export default function PricingCards() {
         {/* Monthly */}
         <div className="bg-gray-800/50 border border-gray-700/50 rounded-2xl p-6 text-center">
           <p className="text-gray-400 text-sm mb-1">Monthly</p>
-          <p className="text-white text-4xl font-bold">$4.99</p>
-          <p className="text-gray-500 text-xs mt-1 mb-6">per month</p>
+          <p className="text-white text-4xl font-bold">US$4.99</p>
+          <p className="text-gray-300 text-xs mt-1 mb-6">per month</p>
           <button
             onClick={() => handleCheckout("monthly")}
             disabled={checkoutDisabled}
@@ -193,12 +193,12 @@ export default function PricingCards() {
         {/* Yearly — featured */}
         <div className="bg-purple-950/50 border-2 border-purple-500 rounded-2xl p-6 text-center relative">
           <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-green-600 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
-            Save 17%
+            Most popular · Save 17%
           </span>
           <p className="text-purple-300 text-sm mb-1">Yearly</p>
-          <p className="text-white text-4xl font-bold">$49.99</p>
-          <p className="text-gray-500 text-xs mt-1 mb-1">per year</p>
-          <p className="text-purple-400 text-xs mb-5">$4.17/month</p>
+          <p className="text-white text-4xl font-bold">US$49.99</p>
+          <p className="text-gray-300 text-xs mt-1 mb-1">per year</p>
+          <p className="text-purple-400 text-xs mb-5">US$4.17/month</p>
           <button
             onClick={() => handleCheckout("yearly")}
             disabled={checkoutDisabled}
@@ -211,8 +211,8 @@ export default function PricingCards() {
         {/* Lifetime */}
         <div className="bg-gray-800/50 border border-gray-700/50 rounded-2xl p-6 text-center">
           <p className="text-gray-400 text-sm mb-1">Lifetime</p>
-          <p className="text-white text-4xl font-bold">$99.99</p>
-          <p className="text-gray-500 text-xs mt-1 mb-1">one-time</p>
+          <p className="text-white text-4xl font-bold">US$99.99</p>
+          <p className="text-gray-300 text-xs mt-1 mb-1">one-time</p>
           <p className="text-green-400 text-xs mb-5">Pay once, keep forever</p>
           <button
             onClick={() => handleCheckout("lifetime")}
@@ -229,17 +229,13 @@ export default function PricingCards() {
           {error}
         </p>
       )}
-      <p className="text-center text-gray-600 text-xs">
-        Cancel anytime. No questions asked.
-        {signedIn && (
-          <>
-            {" · "}
-            <button onClick={handlePortal} disabled={busy} className="text-purple-400 hover:text-purple-300 transition-colors">
-              Manage billing
-            </button>
-          </>
-        )}
-      </p>
+      {signedIn && (
+        <p className="text-center text-sm">
+          <button onClick={handlePortal} disabled={busy} className="text-purple-300 hover:text-white">
+            Manage billing
+          </button>
+        </p>
+      )}
     </div>
   );
 }

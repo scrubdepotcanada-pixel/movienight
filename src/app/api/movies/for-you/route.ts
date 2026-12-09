@@ -9,7 +9,7 @@ const DEFAULT_RATING = 5; // explicit picks with no star rating supplied are ass
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
 export async function POST(req: NextRequest) {
-  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
+  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, watchRegion, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   const picks: RatedMovie[] = Array.isArray(moviePicks) && moviePicks.length > 0
     ? moviePicks.map((p: { title: string; rating?: number }) => ({
@@ -59,7 +59,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  const serviceId = Number(providerId);
+  const serviceFilter = Number.isSafeInteger(serviceId) && serviceId > 0;
+  const region = typeof watchRegion === "string" && /^[A-Z]{2}$/.test(watchRegion) ? watchRegion : "US";
+  const aiStarted = performance.now();
   const suggestions = await getForYouAI(allLikedMovies, watchedTitles, dislikedTitles, maxRating, genreName, minDecade);
+  const tmdbStarted = performance.now();
   const allMovies = await resolveAISuggestions(suggestions, locale);
   const minYear = minDecade ? Number(minDecade) : null;
   const genreId = /^\d+$/.test(category) ? Number(category) : null;
@@ -80,11 +85,12 @@ export async function POST(req: NextRequest) {
 
   // AI ignored the genre/decade instructions (or ran out of fresh ideas after
   // exclusion) and left us short — backfill from TMDB discover
-  if (movies.length < 12) {
+  if (movies.length < 12 || serviceFilter) {
     const seenIds = new Set(movies.map((m) => m.id));
     const backfill = await discoverMovies(
       {
         genre: genreId || undefined,
+        ...(serviceFilter && { providerId: serviceId, watchRegion: region, monetizationTypes: "flatrate" }),
         excludeGenre: genreId && genreId !== ANIMATION_GENRE_ID ? ANIMATION_GENRE_ID : undefined,
         minYear: minYear || undefined,
         sortBy: genreId || minYear ? "popularity.desc" : "vote_average.desc",
@@ -93,45 +99,45 @@ export async function POST(req: NextRequest) {
       },
       locale
     );
-    for (const m of backfill) {
-      if (movies.length >= 20) break;
-      if (!m.poster_path || seenIds.has(m.id) || excludeIds.has(m.id) || excludeTitles.has(m.title.toLowerCase())) continue;
-      const cert = await getMovieCertification(m.id, locale);
-      if (!isMovieAllowed(cert, maxRating)) continue;
-      seenIds.add(m.id);
-      movies.push({ ...m, certification: cert, reason: genreName ? `Popular ${genreName} pick` : "Popular and highly rated" });
-    }
+    const candidates = backfill.filter((m) => m.poster_path && !seenIds.has(m.id) &&
+      !excludeIds.has(m.id) && !excludeTitles.has(m.title.toLowerCase()));
+    const checked = await Promise.all(candidates.map(async (m) => ({
+      ...m,
+      certification: await getMovieCertification(m.id, locale),
+      reason: genreName ? `Popular ${genreName} pick` : "Popular and highly rated",
+    })));
+    movies.push(...checked.filter((m) => isMovieAllowed(m.certification, maxRating)));
   }
 
-  movies = movies.slice(0, 20);
+  if (!serviceFilter) movies = movies.slice(0, 20);
 
   const providers: Record<number, WatchProviders> = {};
   await Promise.all(
     movies.map(async (m) => {
-      providers[m.id] = await getWatchProviders(m.id, "CA");
+      providers[m.id] = await getWatchProviders(m.id, region);
     })
   );
 
-  if (memberId) {
-    for (const pick of picks) {
-      await db.execute({
+  if (serviceFilter) {
+    movies = movies.filter((movie) => providers[movie.id]?.flatrate?.some((provider) => provider.provider_id === serviceId)).slice(0, 20);
+  }
+  const dbStarted = performance.now();
+  if (memberId && !req.signal.aborted) {
+    await db.batch([
+      ...picks.map((pick) => ({
         sql: "INSERT INTO liked_movies (member_id, title, category, rating, content_type) VALUES (?, ?, ?, ?, 'movie')",
         args: [memberId, pick.title, category, pick.rating],
-      });
-    }
-
-    await db.execute({
-      sql: "UPDATE recommendations SET is_active = 0 WHERE member_id = ? AND category = ? AND content_type = 'movie'",
-      args: [memberId, category],
-    });
-
-    for (const movie of movies) {
-      await db.execute({
+      })),
+      {
+        sql: "UPDATE recommendations SET is_active = 0 WHERE member_id = ? AND category = ? AND content_type = 'movie'",
+        args: [memberId, category],
+      },
+      ...movies.map((movie) => ({
         sql: `INSERT INTO recommendations (member_id, tmdb_id, title, poster_path, vote_average, certification, overview, release_date, category, content_type, reason)
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'movie', ?)`,
         args: [memberId, movie.id, movie.title, movie.poster_path, movie.vote_average, movie.certification, movie.overview, movie.release_date || null, category, movie.reason || null],
-      });
-    }
+      })),
+    ], "write");
   }
 
   return NextResponse.json({
@@ -139,5 +145,9 @@ export async function POST(req: NextRequest) {
       ...m,
       providers: providers[m.id] || {},
     })),
+  }, {
+    headers: {
+      "Server-Timing": `ai;dur=${Math.round(tmdbStarted - aiStarted)}, catalog;dur=${Math.round(dbStarted - tmdbStarted)}, save;dur=${Math.round(performance.now() - dbStarted)}`,
+    },
   });
 }

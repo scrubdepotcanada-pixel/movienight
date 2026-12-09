@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 
 import SiteFooter from "@/components/SiteFooter";
 import { GENRES, getGenreBySlug } from "@/lib/genres";
-import { discoverMovies, enrichWithCertifications, getWatchProviders, posterUrl } from "@/lib/tmdb";
+import BrowseHeader from "@/components/BrowseHeader";
+import { loadBrowseMovies } from "@/lib/browse-movies";
+import { posterUrl } from "@/lib/tmdb";
 
 export const revalidate = 86400; // refresh daily — movie availability changes
 
@@ -52,15 +54,8 @@ export default async function GenreDetailPage({ params }: Props) {
   const genre = getGenreBySlug(slug);
   if (!genre) notFound();
 
-  const discovered = await discoverMovies({ genre: genre.id, watchRegion: "US" }, "en");
-  const movies = discovered.slice(0, 12);
-  const enriched = await enrichWithCertifications(movies, "en");
-  const withProviders = await Promise.all(
-    enriched.map(async (m) => {
-      const providers = await getWatchProviders(m.id, "US");
-      return { ...m, flatrate: providers.flatrate || [] };
-    })
-  );
+  const withProviders = await loadBrowseMovies({ genre: genre.id }, 12, genre.slug === "family");
+  const pickerHref = `/?genre=${genre.id}`;
 
   const itemListSchema = {
     "@context": "https://schema.org",
@@ -87,22 +82,7 @@ export default async function GenreDetailPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema) }}
       />
 
-      {/* Header */}
-      <header className="border-b border-gray-800/50 bg-gray-950/80 backdrop-blur-lg sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Next Movie
-            </span>
-          </Link>
-          <Link
-            href="/"
-            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-5 py-2 text-sm font-bold transition-all"
-          >
-            Try It Free
-          </Link>
-        </div>
-      </header>
+      <BrowseHeader pickerHref={pickerHref} />
 
       <main className="max-w-5xl mx-auto px-4 py-12">
         {/* Breadcrumb */}
@@ -130,7 +110,7 @@ export default async function GenreDetailPage({ params }: Props) {
 
         {/* Picker CTA */}
         <Link
-          href={`/?genre=${genre.id}`}
+          href={pickerHref}
           className="inline-flex items-center justify-center bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-6 py-3 text-sm font-bold transition-all shadow-md shadow-purple-900/30 mb-10"
         >
           Try the Picker — Get {genre.name} Picks for Your Family
@@ -142,9 +122,10 @@ export default async function GenreDetailPage({ params }: Props) {
             {withProviders.map((movie) => {
               const year = movie.release_date?.slice(0, 4);
               return (
-                <div
+                <Link
                   key={movie.id}
-                  className="bg-gray-800/40 border border-gray-700/40 rounded-2xl overflow-hidden flex flex-col"
+                  href={`/movies/${movie.id}`}
+                  className="focus-visible:ring-2 focus-visible:ring-purple-400 hover:border-purple-500 bg-gray-800/40 border border-gray-700/40 rounded-2xl overflow-hidden flex flex-col"
                 >
                   <div className="relative w-full aspect-[2/3] bg-gray-900">
                     <Image
@@ -167,17 +148,15 @@ export default async function GenreDetailPage({ params }: Props) {
                       </span>
                       {movie.vote_average > 0 && (
                         <span className="text-xs text-yellow-400">
-                          {movie.vote_average.toFixed(1)}/10 TMDB
+                          {movie.vote_average.toFixed(1)}/10 · {(movie.vote_count ?? 0).toLocaleString("en-US")} votes
                         </span>
                       )}
                     </div>
                     <p className="text-xs text-gray-500 mt-2 flex-1">
-                      {movie.flatrate.length > 0
-                        ? `Watch on ${movie.flatrate.slice(0, 3).map((p) => p.provider_name).join(", ")}`
-                        : "Not currently on a US subscription service"}
+                      {movie.providers.slice(0, 3).join(", ")}
                     </p>
                   </div>
-                </div>
+                </Link>
               );
             })}
           </div>

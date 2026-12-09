@@ -70,7 +70,7 @@ const FEATURES = [
     tag: "Filter",
   },
   {
-    icon: "👨‍👩‍👧‍👦",
+    icon: "🏡",
     title: "Unlimited Family Members",
     description:
       "Free users get 2 profiles. Premium lets the whole family join — grandparents, cousins, everyone.",
@@ -99,7 +99,7 @@ const COMING_SOON = [
 ];
 
 const FREE_FEATURES = [
-  "AI movie and TV picks from 3–5 movies you love",
+  "AI movie and TV picks from 3 movies you love",
   "Mood search and title search",
   "Age-safe rating caps for each family member",
   "Tell us your streaming services — picks you can watch tonight rank first",
@@ -132,8 +132,8 @@ export default function PremiumPage() {
 
       <main className="max-w-5xl mx-auto px-4 py-12">
         {/* Hero */}
-        <div className="text-center mb-16">
-          <div className="mx-auto mb-6 w-32 h-32">
+        <div className="text-center mb-7">
+          <div className="mx-auto mb-3 h-16 w-16">
             <Image
               src="/popcorn--king.png"
               alt="Premium popcorn mascot"
@@ -155,6 +155,18 @@ export default function PremiumPage() {
             whole family.
           </p>
         </div>
+
+        <section aria-labelledby="pricing-heading" className="mb-10">
+          <h2 id="pricing-heading" className="mb-3 text-center text-2xl font-bold">Choose your plan</h2>
+          <p className="mx-auto mb-2 max-w-2xl text-center text-sm text-gray-200">
+            <strong>US$4.99/month · US$49.99/year · US$99.99 lifetime</strong>
+          </p>
+          <p className="mx-auto mb-6 max-w-2xl text-center text-sm text-gray-300">
+            Monthly and yearly plans renew automatically. Cancel in Manage billing and keep access through the paid period.
+            Lifetime is a one-time payment. Refunds are reviewed case by case. <Link href="/terms" className="text-purple-200 underline">Billing terms</Link>
+          </p>
+          <PricingCards />
+        </section>
 
         {/* Feature grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-10 max-w-2xl mx-auto">
@@ -184,10 +196,8 @@ export default function PremiumPage() {
         {/* Coming soon — built, not included yet */}
         <div className="max-w-2xl mx-auto mb-10 bg-gray-800/20 border border-gray-700/30 rounded-2xl p-6">
           <h2 className="text-lg font-bold text-white mb-2">Coming soon</h2>
-          <p className="text-gray-500 text-sm mb-4">
-            These are built and on the way. They are not included in Premium
-            today, and we will not charge you for them as if they were — when
-            each one launches, it will be added to Premium at no extra cost.
+          <p className="text-gray-300 text-sm mb-4">
+            These features are planned. Today’s prices cover the Premium features listed above.
           </p>
           <ul className="space-y-2">
             {COMING_SOON.map((item) => (
@@ -212,17 +222,6 @@ export default function PremiumPage() {
               </li>
             ))}
           </ul>
-        </div>
-
-        {/* Pricing */}
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-center mb-3">Choose your plan</h2>
-          <p className="text-gray-500 text-sm text-center max-w-xl mx-auto mb-8">
-            Premium today means: actor and director search, language and
-            rating/runtime filters, plus unlimited family members.
-            Everything in &quot;Free for everyone&quot; stays free.
-          </p>
-          <PricingCards />
         </div>
 
         <div className="text-center mb-8">
@@ -250,10 +249,7 @@ export default function PremiumPage() {
               get their own profile and taste — free covers 2 profiles.
             </p>
             <p>
-              More is coming — a watchlist, taste stats, and Family Swipe
-              Mode are built and on the way. They are not included yet, and
-              when they launch they will be added to Premium at no extra
-              cost.
+              The watchlist, taste stats, and Family Swipe Mode are planned features.
             </p>
           </div>
         </section>

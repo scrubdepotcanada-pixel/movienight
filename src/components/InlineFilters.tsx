@@ -114,6 +114,7 @@ function FilterDropdown({ label, value, children, active }: {
         }`}
       >
         <span>{label}</span>
+        {label !== "Platform" && <span className="rounded bg-purple-950 px-1.5 py-0.5 text-purple-200">Premium</span>}
         <span className={active ? "text-white font-semibold" : ""}>{value}</span>
         <svg className={`w-3 h-3 ml-0.5 transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -229,7 +230,7 @@ function PersonSearch({ value, onSelect, onClear }: {
             >
               <span className="text-gray-500">{p.known_for_department === "Directing" ? "🎬" : "🎭"}</span>
               <span>{p.name}</span>
-              <span className="text-gray-600 text-xs ml-auto">{p.known_for_department}</span>
+              <span className="text-gray-300 text-xs ml-auto">{p.known_for_department === "Directing" ? "Director" : "Actor"}</span>
             </button>
           ))}
         </div>
@@ -284,7 +285,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
 
           {/* Platform — free for signed-in users, sign-up prompt for guests */}
           {show("provider") && (!isGuest ? (
-            <FilterDropdown label="📺 " value={filters.providerName || "Any"} active={!!filters.providerId}>
+            <FilterDropdown label="Platform" value={filters.providerName || (filters.providerId ? "Selected service" : "Any")} active={!!filters.providerId}>
               <DropdownItem label="Any platform" selected={!filters.providerId} onClick={() => update({ providerId: undefined, providerName: undefined })} />
               {PLATFORMS.map(p => (
                 <DropdownItem
@@ -304,7 +305,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
 
           {/* Language — premium only */}
           {show("language") && (isPremium ? (
-            <FilterDropdown label="🌍 " value={filters.languageName || "Any"} active={!!filters.language}>
+            <FilterDropdown label="Language" value={filters.languageName || "Any"} active={!!filters.language}>
               <DropdownItem label="Any language" selected={!filters.language} onClick={() => update({ language: undefined, languageName: undefined })} />
               {LANGUAGES.map(l => (
                 <DropdownItem key={l.code} label={`${l.flag} ${l.name}`} selected={filters.language === l.code} onClick={() => update({ language: l.code, languageName: l.name })} />
@@ -318,13 +319,13 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             >
               <span>🌍</span>
               <span>Language</span>
-              <span className="text-yellow-600 text-xs">⭐</span>
+              <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}
 
           {/* Rating — premium only */}
           {show("rating") && (isPremium ? (
-            <FilterDropdown label="⭐ " value={filters.minRating ? `${filters.minRating}+` : "Any"} active={!!filters.minRating}>
+            <FilterDropdown label="Rating" value={filters.minRating ? `${filters.minRating}+` : "Any"} active={!!filters.minRating}>
               {RATINGS.map(r => (
                 <DropdownItem
                   key={r.value}
@@ -336,13 +337,13 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             </FilterDropdown>
           ) : (
             <button onClick={() => { trackFilter("rating", "locked:upgrade"); onUpgrade?.(); }} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-700/40 border border-gray-600/40 text-gray-400 hover:text-gray-200 hover:border-gray-500 whitespace-nowrap transition-all" title="Upgrade to Premium">
-              <span>⭐</span><span>Rating</span><span className="text-yellow-600 text-xs">⭐</span>
+              <span>⭐</span><span>Rating</span><span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}
 
           {/* Runtime — premium only */}
           {show("runtime") && (isPremium ? (
-            <FilterDropdown label="⏱ " value={filters.maxRuntime ? `<${filters.maxRuntime}m` : "Any"} active={!!filters.maxRuntime}>
+            <FilterDropdown label="Runtime" value={filters.maxRuntime ? `<${filters.maxRuntime}m` : "Any"} active={!!filters.maxRuntime}>
               <DropdownItem label="Any length" selected={!filters.maxRuntime} onClick={() => update({ maxRuntime: undefined })} />
               <DropdownItem label="< 90 min" selected={filters.maxRuntime === 90} onClick={() => update({ maxRuntime: 90 })} />
               <DropdownItem label="< 2 hrs" selected={filters.maxRuntime === 120} onClick={() => update({ maxRuntime: 120 })} />
@@ -350,13 +351,13 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             </FilterDropdown>
           ) : (
             <button onClick={() => { trackFilter("runtime", "locked:upgrade"); onUpgrade?.(); }} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-700/40 border border-gray-600/40 text-gray-400 hover:text-gray-200 hover:border-gray-500 whitespace-nowrap transition-all" title="Upgrade to Premium">
-              <span>⏱</span><span>Runtime</span><span className="text-yellow-600 text-xs">⭐</span>
+              <span>⏱</span><span>Runtime</span><span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}
 
           {/* Genre — premium only */}
           {show("genre") && (isPremium ? (
-            <FilterDropdown label="🎭 " value={filters.genre ? filters.genre.charAt(0).toUpperCase() + filters.genre.slice(1) : "Any"} active={!!filters.genre}>
+            <FilterDropdown label="Genre" value={filters.genre ? filters.genre.charAt(0).toUpperCase() + filters.genre.slice(1) : "Any"} active={!!filters.genre}>
               <DropdownItem label="Any genre" selected={!filters.genre} onClick={() => update({ genre: undefined })} />
               {GENRES.map(g => (
                 <DropdownItem
@@ -369,13 +370,13 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             </FilterDropdown>
           ) : (
             <button onClick={() => { trackFilter("genre", "locked:upgrade"); onUpgrade?.(); }} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-700/40 border border-gray-600/40 text-gray-400 hover:text-gray-200 hover:border-gray-500 whitespace-nowrap transition-all" title="Upgrade to Premium">
-              <span>🎭</span><span>Genre</span><span className="text-yellow-600 text-xs">⭐</span>
+              <span>🎭</span><span>Genre</span><span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}
 
           {/* Decade — premium only */}
           {show("decade") && (isPremium ? (
-            <FilterDropdown label="📅 " value={filters.decade ? `${filters.decade}s` : "Any"} active={!!filters.decade}>
+            <FilterDropdown label="Decade" value={filters.decade ? `${filters.decade}s` : "Any"} active={!!filters.decade}>
               <DropdownItem label="Any decade" selected={!filters.decade} onClick={() => update({ decade: undefined })} />
               {DECADES.map(d => (
                 <DropdownItem
@@ -388,7 +389,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             </FilterDropdown>
           ) : (
             <button onClick={() => { trackFilter("decade", "locked:upgrade"); onUpgrade?.(); }} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-gray-700/40 border border-gray-600/40 text-gray-400 hover:text-gray-200 hover:border-gray-500 whitespace-nowrap transition-all" title="Upgrade to Premium">
-              <span>📅</span><span>Decade</span><span className="text-yellow-600 text-xs">⭐</span>
+              <span>📅</span><span>Decade</span><span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}
 
@@ -407,7 +408,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             >
               <span>🎬</span>
               <span>Actor / Director</span>
-              <span className="text-yellow-600 text-xs">⭐</span>
+              <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
             </button>
           ))}
 

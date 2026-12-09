@@ -1,3 +1,4 @@
+import BrowseHeader from "@/components/BrowseHeader";
 import type { Metadata } from "next";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
@@ -41,21 +42,7 @@ export default function GenresPage() {
       />
 
       {/* Header */}
-      <header className="border-b border-gray-800/50 bg-gray-950/80 backdrop-blur-lg sticky top-0 z-50">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-xl font-bold bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
-              Next Movie
-            </span>
-          </Link>
-          <Link
-            href="/"
-            className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-5 py-2 text-sm font-bold transition-all"
-          >
-            Try It Free
-          </Link>
-        </div>
-      </header>
+      <BrowseHeader />
 
       <main className="max-w-5xl mx-auto px-4 py-12">
         {/* Page heading */}

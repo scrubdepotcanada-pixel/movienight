@@ -18,7 +18,15 @@ export async function GET(req: NextRequest) {
     }
   );
   const data = await res.json();
-  const results = (data.results || []).slice(0, 6).map((p: Record<string, unknown>) => ({
+  const people: Record<string, unknown>[] = Array.isArray(data.results) ? data.results : [];
+  const score = (person: Record<string, unknown>) => {
+    const credits: { vote_count?: number }[] = Array.isArray(person.known_for) ? person.known_for : [];
+    return Math.log1p(Number(person.popularity) || 0) * 2
+      + Math.log1p(credits.reduce((total, credit) => total + (credit.vote_count || 0), 0));
+  };
+  const results = people.filter((person) => person.name &&
+    (person.known_for_department === "Acting" || person.known_for_department === "Directing"))
+    .sort((a, b) => score(b) - score(a)).slice(0, 6).map((p: Record<string, unknown>) => ({
     id: Number(p.id),
     name: String(p.name || ""),
     known_for_department: String(p.known_for_department || ""),

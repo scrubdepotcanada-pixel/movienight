@@ -13,6 +13,9 @@ export interface Movie {
   title: string;
   poster_path: string | null;
   vote_average: number;
+  vote_count?: number;
+  popularity?: number;
+  credit?: string;
   overview: string;
   release_date: string;
   certification?: string;
@@ -68,7 +71,7 @@ export async function getMovieGenreIds(movieId: number): Promise<number[]> {
   return Array.isArray(data.genres) ? data.genres.map((g: { id: number }) => Number(g.id)) : [];
 }
 
-export async function getMovieDetails(movieId: number, locale?: string): Promise<Movie & { certification: string }> {
+export async function getMovieDetails(movieId: number, locale?: string): Promise<Movie & { certification: string; runtime?: number }> {
   const [movieRes, cert] = await Promise.all([
     fetch(`${TMDB_BASE}/movie/${movieId}?language=${tmdbLanguage(locale)}`, { headers: headers() }),
     getMovieCertification(movieId, locale),
@@ -264,25 +267,26 @@ export async function getPersonMovies(personId: number, locale?: string): Promis
     { headers: headers() }
   );
   const data = await res.json();
-  const allMovies = [...(data.cast || []), ...(data.crew || []).filter((c: Record<string, unknown>) => c.job === "Director")];
-  const seen = new Set<number>();
-  const unique: Movie[] = [];
-  for (const m of allMovies) {
-    if (seen.has(Number(m.id)) || !m.poster_path) continue;
-    seen.add(Number(m.id));
-    unique.push({
-      id: Number(m.id),
-      title: String(m.title || ""),
-      poster_path: m.poster_path ? String(m.poster_path) : null,
-      vote_average: Number(m.vote_average || 0),
-      overview: String(m.overview || ""),
-      release_date: String(m.release_date || ""),
-    });
+  const credits: Array<Movie & { job?: string; character?: string }> = [
+    ...(data.cast || []).map((movie: Movie) => ({ ...movie, credit: "Actor" })),
+    ...(data.crew || []).filter((movie: { job: string }) => movie.job === "Director")
+      .map((movie: Movie) => ({ ...movie, credit: "Director" })),
+  ];
+  const unique = new Map<number, Movie>();
+  const today = new Date().toISOString().slice(0, 10);
+  for (const movie of credits) {
+    if (!movie.poster_path || !movie.title || movie.vote_average <= 0 || !movie.release_date || movie.release_date > today) continue;
+    const existing = unique.get(movie.id);
+    if (!existing) unique.set(movie.id, movie);
+    else if (existing.credit !== movie.credit) existing.credit = "Actor and Director";
   }
-  return unique
-    .filter(m => m.vote_average > 0)
-    .sort((a, b) => b.vote_average - a.vote_average)
-    .slice(0, 20);
+
+  return [...unique.values()]
+    .sort((a, b) => {
+      const score = (movie: Movie) => Math.log1p(movie.vote_count ?? 0) * 2 + Math.log1p(movie.popularity ?? 0);
+      return score(b) - score(a);
+    })
+    .slice(0, 30);
 }
 
 // ── Discover (Advanced Filters) ─────────────────────────────────

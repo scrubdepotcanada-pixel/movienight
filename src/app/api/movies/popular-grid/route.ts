@@ -15,6 +15,11 @@ export async function GET(req: NextRequest) {
   const maxRatingParam = req.nextUrl.searchParams.get("maxRating");
   const maxRating: MaxRating | undefined = maxRatingParam && VALID_RATINGS.has(maxRatingParam) ? (maxRatingParam as MaxRating) : undefined;
 
+  const provider = Number(req.nextUrl.searchParams.get("providerId"));
+  const availability = Number.isSafeInteger(provider) && provider > 0
+    ? { providerId: provider, watchRegion: "US", monetizationTypes: "flatrate" }
+    : {};
+
   const newFilmsMinYear = new Date().getFullYear() - NEW_FILMS_MAX_AGE_YEARS;
 
   // Two buckets fetched in parallel: recent releases (by popularity) and
@@ -22,6 +27,7 @@ export async function GET(req: NextRequest) {
   // so the grid is a genuine mix, not front-loaded with just one or the other.
   const [newFilms, topRated] = await Promise.all([
     discoverMovies({
+      ...availability,
       genre: genreId,
       excludeGenre,
       sortBy: "popularity.desc",
@@ -30,6 +36,7 @@ export async function GET(req: NextRequest) {
       maxRating,
     }, locale, page),
     discoverMovies({
+      ...availability,
       genre: genreId,
       excludeGenre,
       sortBy: "vote_average.desc",

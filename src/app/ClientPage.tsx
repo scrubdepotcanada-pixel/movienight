@@ -6,6 +6,7 @@ import MemberSelector from "@/components/MemberSelector";
 import SiteFooter from "@/components/SiteFooter";
 import InlineFilters from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
+import { defaultMaxRatingForAge } from "@/lib/ageRating";
 
 interface WatchProvider {
   provider_id: number;
@@ -18,6 +19,7 @@ interface Movie {
   title: string;
   poster_path: string | null;
   vote_average: number;
+  credit?: string;
   overview?: string;
   release_date?: string;
   certification?: string;
@@ -41,8 +43,7 @@ interface Member {
 }
 
 const TMDB_IMG = "https://image.tmdb.org/t/p";
-const MAX_PICKS = 5;
-const MIN_PICKS = 3;
+const PICK_COUNT = 3;
 
 // TODO: replace with the real ad-unit slot ids from AdSense (Ads > By ad
 // unit > Display ads) — these are the client/publisher id only, not slots.
@@ -135,6 +136,16 @@ function dedupeProviders(providers: WatchProvider[]): WatchProvider[] {
   return out;
 }
 
+function consumePendingProvider(): number | undefined {
+  try {
+    const value = Number(sessionStorage.getItem("nextmovie_pending_provider"));
+    sessionStorage.removeItem("nextmovie_pending_provider");
+    return Number.isSafeInteger(value) && value > 0 ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const PENDING_GENRE_KEY = "nextmovie_pending_genre";
 
 function consumePendingGenre(): { genreId: string; type: "movie" | "show" } | null {
@@ -184,6 +195,10 @@ export default function ClientPage() {
   const { data: session, status } = useSession();
 
   const [members, setMembers] = useState<Member[]>([]);
+  const [profileState, setProfileState] = useState<"loading" | "ready" | "error">("loading");
+  const [profileAttempt, setProfileAttempt] = useState(0);
+  const [everyone, setEveryone] = useState(false);
+  const recommendationRequest = useRef<{ controller: AbortController; back: "pick" | "saved-genres" } | null>(null);
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [guestMode, setGuestMode] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -226,7 +241,8 @@ export default function ClientPage() {
   const [gridExhausted, setGridExhausted] = useState(false);
   const [activeGenre, setActiveGenre] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>("for-you");
-  const [savedCategories, setSavedCategories] = useState<{ category: string; content_type: "movie" | "show"; count: number }[]>([]);
+  const [archiveError, setArchiveError] = useState("");
+  const [savedCategories, setSavedCategories] = useState<{ category: string; content_type: "movie" | "show"; count: number; updated_at?: string }[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [swipingId, setSwipingId] = useState<number | null>(null);
   const [fetchingMore, setFetchingMore] = useState(false);
@@ -415,7 +431,21 @@ export default function ClientPage() {
 
   useEffect(() => {
     if (status !== "authenticated" && !guestMode) return;
-    fetch("/api/members").then((r) => r.json()).then(setMembers).catch(() => {});
+    if (status === "authenticated") {
+      const controller = new AbortController();
+      fetch("/api/members", { signal: controller.signal })
+        .then(async (response) => {
+          const data = await response.json();
+          if (!response.ok || !Array.isArray(data)) throw new Error("Profiles unavailable");
+          if (!controller.signal.aborted) { setMembers(data); setProfileState("ready"); }
+        })
+        .catch(() => { if (!controller.signal.aborted) setProfileState("error"); });
+      return () => controller.abort();
+    }
+  }, [status, profileAttempt]);
+
+  useEffect(() => {
+    if (status !== "authenticated" && !guestMode) return;
     fetch("/api/premium").then((r) => r.json()).then((d) => setIsPremium(Boolean(d?.isPremium))).catch(() => {});
   }, [status, guestMode]);
 
@@ -429,6 +459,8 @@ export default function ClientPage() {
       const params = new URLSearchParams(window.location.search);
       const genre = params.get("genre");
       const mood = params.get("mood");
+      const provider = params.get("provider");
+      if (provider && /^\d+$/.test(provider)) sessionStorage.setItem("nextmovie_pending_provider", provider);
       const type = params.get("type") === "show" ? "show" : "movie";
       const authErrorCode = params.get("error");
       if (genre && /^\d+$/.test(genre)) {
@@ -443,7 +475,7 @@ export default function ClientPage() {
         // which looked exactly like "nothing happens when I click sign in".
         setAuthError(AUTH_ERROR_MESSAGES[authErrorCode] || AUTH_ERROR_MESSAGES.Default);
       }
-      if (genre || mood || authErrorCode) {
+      if (genre || mood || provider || authErrorCode) {
         window.history.replaceState({}, "", window.location.pathname);
       }
     } catch {}
@@ -453,7 +485,7 @@ export default function ClientPage() {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [step]);
 
-  const loadGrid = async (page = 1, append = false, genreId?: string | null, typeOverride?: "movie" | "show", maxRatingOverride?: string | null) => {
+  const loadGrid = async (page = 1, append = false, genreId?: string | null, typeOverride?: "movie" | "show", maxRatingOverride?: string | null, providerOverride?: number) => {
     if (page === 1) {
       setLoadingGrid(true);
       setGridExhausted(false);
@@ -465,6 +497,8 @@ export default function ClientPage() {
       const effectiveMaxRating = maxRatingOverride !== undefined ? maxRatingOverride : (selectedMember?.max_rating || guestMaxRating);
       const params = new URLSearchParams({ page: String(page) });
       if (genreId) params.set("genre", genreId);
+      const providerId = providerOverride ?? discoverFilters.providerId;
+      if (providerId && base === "/api/movies") params.set("providerId", String(providerId));
       if (effectiveMaxRating && effectiveMaxRating !== "ALL") params.set("maxRating", effectiveMaxRating);
       const res = await fetch(`${base}/popular-grid?${params}`);
       const data = await res.json();
@@ -649,6 +683,9 @@ export default function ClientPage() {
     setMoodLoading(true);
     setError(null);
     setShowMoodPanel(false);
+    recommendationRequest.current?.controller.abort();
+    const controller = new AbortController();
+    recommendationRequest.current = { controller, back: "pick" };
     setStep("loading");
     setActiveMood(mood);
     setActiveCategory("mood");
@@ -657,6 +694,7 @@ export default function ClientPage() {
     setEraExhausted(null);
     try {
       const res = await fetch("/api/movies/mood", {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -673,6 +711,7 @@ export default function ClientPage() {
         }),
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       const all = sortByRating(data.movies || []);
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all.slice(0, 10));
@@ -680,6 +719,7 @@ export default function ClientPage() {
       setStep(all.length > 0 ? "results" : "pick");
       if (all.length === 0) setError("Couldn't find anything for that mood — try describing it differently.");
     } catch {
+      if (controller.signal.aborted) return;
       setError("Something went wrong. Please try again.");
       setStep("pick");
     }
@@ -697,6 +737,9 @@ export default function ClientPage() {
       return;
     }
     setError(null);
+    recommendationRequest.current?.controller.abort();
+    const controller = new AbortController();
+    recommendationRequest.current = { controller, back: "pick" };
     setStep("loading");
     setActiveMood(null);
     setActiveCategory("filtered");
@@ -724,13 +767,15 @@ export default function ClientPage() {
       const excludeIds = Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current]));
       if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
 
-      const res = await fetch(`/api/movies/discover?${params}`);
+      const res = await fetch(`/api/movies/discover?${params}`, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       if (res.status === 403) {
         setUpsellFeature("Filter by language, rating, or runtime — see exactly the movies you want");
         setStep("pick");
         return;
       }
       const data = await res.json();
+      if (controller.signal.aborted) return;
       const all = sortByRating(data.movies || []);
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all.slice(0, 10));
@@ -738,18 +783,21 @@ export default function ClientPage() {
       setStep(all.length > 0 ? "results" : "pick");
       if (all.length === 0) setError("No matches for those filters — try loosening one.");
     } catch {
+      if (controller.signal.aborted) return;
       setError("Something went wrong. Please try again.");
       setStep("pick");
     }
   };
 
   const handleSelectMember = async (member: Member) => {
+    setEveryone(false);
     setSelectedMember(member);
     setSelectedIds(new Set());
     setSelectedRatings({});
     setRecommendations([]);
     setRecBuffer([]);
 
+    setPreferredProviders([]);
     if (member.preferred_providers) {
       try {
         const ids = JSON.parse(member.preferred_providers);
@@ -773,20 +821,30 @@ export default function ClientPage() {
       setContentType(pending.type);
       setActiveGenre(pending.genreId);
       setStep("pick");
-      loadGrid(1, false, pending.genreId, pending.type);
+      loadGrid(1, false, pending.genreId, pending.type, member.max_rating || defaultMaxRatingForAge(member.age));
       return;
     }
 
     if (pendingMood) {
       setContentType(pendingMood.type);
       setStep("pick");
-      loadGrid(1, false, null, pendingMood.type);
+      loadGrid(1, false, null, pendingMood.type, member.max_rating || defaultMaxRatingForAge(member.age));
+      return;
+    }
+
+    const provider = consumePendingProvider();
+    if (provider) {
+      setContentType("movie");
+      setDiscoverFilters({ providerId: provider, providerName: STREAMING_PLATFORMS.find((item) => item.id === provider)?.name, region: "US" });
+      setShowFilterBar(true);
+      setStep("pick");
+      loadGrid(1, false, null, "movie", member.max_rating || defaultMaxRatingForAge(member.age), provider);
       return;
     }
 
     try {
       const res = await fetch(`/api/session/categories?memberId=${member.id}`);
-      const cats: { category: string; content_type: "movie" | "show"; count: number }[] = await res.json();
+      const cats: { category: string; content_type: "movie" | "show"; count: number; updated_at?: string }[] = await res.json();
       if (Array.isArray(cats) && cats.length > 0) {
         setSavedCategories(cats);
         setStep("saved-genres");
@@ -795,20 +853,37 @@ export default function ClientPage() {
     } catch {}
 
     setStep("pick");
-    loadGrid();
+    loadGrid(1, false, null, undefined, member.max_rating || defaultMaxRatingForAge(member.age));
   };
+
+  async function archiveSession(category: string, type: "movie" | "show") {
+    if (!selectedMember) return;
+    setArchiveError("");
+    const params = new URLSearchParams({ memberId: String(selectedMember.id), category, contentType: type });
+    try {
+      const response = await fetch(`/api/session/categories?${params}`, { method: "DELETE" });
+      if (!response.ok) throw new Error("Archive failed");
+      setSavedCategories((sessions) => sessions.filter((entry) => entry.category !== category || entry.content_type !== type));
+    } catch {
+      setArchiveError("Couldn’t archive this session. Please try again.");
+    }
+  }
 
   const loadSavedGenre = async (category: string, savedType: "movie" | "show" = "movie") => {
     if (!selectedMember) return;
     setContentType(savedType);
     setActiveCategory(category);
     setLikedStreak([]);
+    recommendationRequest.current?.controller.abort();
+    const controller = new AbortController();
+    recommendationRequest.current = { controller, back: "saved-genres" };
     setStep("loading");
     const base = savedType === "show" ? "/api/shows" : "/api/movies";
 
     try {
-      const res = await fetch(`/api/session?memberId=${selectedMember.id}&category=${encodeURIComponent(category)}&contentType=${savedType}`);
+      const res = await fetch(`/api/session?memberId=${selectedMember.id}&category=${encodeURIComponent(category)}&contentType=${savedType}`, { signal: controller.signal });
       const data = await res.json();
+      if (controller.signal.aborted) return;
       if (data.activeRecommendations && data.activeRecommendations.length > 0) {
         const saved = data.activeRecommendations.map((r: Record<string, unknown>) => ({
           id: Number(r.tmdb_id),
@@ -828,11 +903,13 @@ export default function ClientPage() {
 
       // No active recs but user has history — fetch more via TMDB (free)
       const moreRes = await fetch(`${base}/more-like`, {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ memberId: selectedMember.id, category, minDecade }),
       });
       const moreData = await moreRes.json();
+      if (controller.signal.aborted) return;
       const fresh: Movie[] = sortByRating(moreData.movies || []);
       if (fresh.length > 0) {
         setRecommendations(fresh.slice(0, 5));
@@ -840,11 +917,37 @@ export default function ClientPage() {
         setStep("results");
         return;
       }
-    } catch {}
+    } catch {
+      if (controller.signal.aborted) return;
+    }
 
     setStep("pick");
     setActiveGenre(category === "for-you" ? null : category);
     loadGrid(1, false, category === "for-you" ? null : category, savedType);
+  };
+
+  const handleEveryone = () => {
+    const caps = ["G", "PG", "PG-13", "R", "NC-17", "ALL"];
+    const cap = caps.find((rating) => members.some((member) => (member.max_rating || defaultMaxRatingForAge(member.age)) === rating)) || "PG";
+    setSelectedMember(null);
+    setPreferredProviders([]);
+    setEveryone(true);
+    setGuestMaxRating(cap);
+    setGuestRatingTouched(true);
+    setActiveGenre(null);
+    handleStartOver(false);
+    const pending = consumePendingGenre();
+    const provider = consumePendingProvider();
+    if (pending) {
+      setContentType(pending.type);
+      setActiveGenre(pending.genreId);
+    }
+    if (provider) {
+      setContentType("movie");
+      setDiscoverFilters({ providerId: provider, providerName: STREAMING_PLATFORMS.find((item) => item.id === provider)?.name, region: "US" });
+      setShowFilterBar(true);
+    }
+    loadGrid(1, false, pending?.genreId ?? null, provider ? "movie" : pending?.type, cap, provider);
   };
 
   const handleGuestStart = () => {
@@ -864,8 +967,14 @@ export default function ClientPage() {
       setStep("pick");
       loadGrid(1, false, null, pendingMood.type, guestMaxRating);
     } else {
+      const provider = consumePendingProvider();
       setStep("pick");
-      loadGrid(1, false, null, undefined, guestMaxRating);
+      if (provider) {
+        setContentType("movie");
+        setDiscoverFilters({ providerId: provider, providerName: STREAMING_PLATFORMS.find((item) => item.id === provider)?.name, region: "US" });
+        setShowFilterBar(true);
+      }
+      loadGrid(1, false, null, provider ? "movie" : undefined, guestMaxRating, provider);
     }
     if (pendingMood) {
       setMoodText(pendingMood.mood);
@@ -875,9 +984,9 @@ export default function ClientPage() {
 
   const GUEST_RATING_TIERS: { value: string; label: string; desc: string; icon: string }[] = [
     { value: "G", label: "Kids", desc: "G-rated only", icon: "🧸" },
-    { value: "PG", label: "Whole Family", desc: "G & PG — safe to watch together", icon: "👨‍👩‍👧‍👦" },
+    { value: "PG", label: "Whole Family", desc: "G & PG — safe to watch together", icon: "🏡" },
     { value: "PG-13", label: "Teens", desc: "Up to PG-13", icon: "🎒" },
-    { value: "ALL", label: "Adults", desc: "No restrictions", icon: "🔞" },
+    { value: "ALL", label: "Adults", desc: "No restrictions", icon: "🎟️" },
   ];
 
   const handleGuestRatingSelect = (rating: string) => {
@@ -898,7 +1007,7 @@ export default function ClientPage() {
           delete nr[id];
           return nr;
         });
-      } else if (next.size < MAX_PICKS) {
+      } else if (next.size < PICK_COUNT) {
         next.add(id);
         setSelectedRatings((r: Record<number, number>) => ({ ...r, [id]: 5 }));
       }
@@ -917,12 +1026,15 @@ export default function ClientPage() {
     const moviePicks = picked.map((m: Movie) => ({ title: m.title, rating: selectedRatings[m.id] || 5 }));
     const titles = picked.map((m: Movie) => m.title);
 
-    if (titles.length < MIN_PICKS) return;
+    if (titles.length < PICK_COUNT) return;
     if (guestMode && !selectedMember && !guestRatingTouched) {
       setError("Pick who's watching above before we show you results.");
       return;
     }
 
+    recommendationRequest.current?.controller.abort();
+    const controller = new AbortController();
+    recommendationRequest.current = { controller, back: "pick" };
     setStep("loading");
     setError(null);
     setMinDecade(null);
@@ -936,30 +1048,37 @@ export default function ClientPage() {
 
     try {
       const res = await fetch(`${apiBase}/for-you`, {
+        signal: controller.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           movieTitles: titles,
           moviePicks,
+          providerId: discoverFilters.providerId,
+          watchRegion: discoverFilters.region,
           memberId: selectedMember?.id,
           category,
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
           minDecade: null,
           guestMaxRating,
           // Shown-this-session dedup applies to everyone, signed in or
-          // not — picking a different 3-5 movies a minute later shouldn't
+          // not — picking a different 3 movies a minute later shouldn't
           // resurface what the last round just showed.
           excludeIds: Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
+      if (!res.ok) throw new Error("Recommendations unavailable");
       const all = sortByRating(data.movies || []);
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all.slice(0, 10));
       setRecBuffer(all.slice(10));
-      setStep("results");
+      setStep(all.length ? "results" : "pick");
+      if (!all.length) setError("No matches for these picks and filters. Try a different title or service.");
     } catch {
+      if (controller.signal.aborted) return;
       setError("Something went wrong. Please try again.");
       setStep("pick");
     }
@@ -1197,7 +1316,7 @@ export default function ClientPage() {
     setLastSwipe(null);
   }, [lastSwipe, selectedMember, activeCategory, contentType]);
 
-  const handleStartOver = () => {
+  const handleStartOver = (reload = true) => {
     setSelectedIds(new Set());
     setSelectedRatings({});
     setRecommendations([]);
@@ -1215,7 +1334,7 @@ export default function ClientPage() {
     // what's already been shown and start repeating it.
     guestLikedTitlesRef.current = [];
     setStep("pick");
-    loadGrid(1, false, activeGenre);
+    if (reload) loadGrid(1, false, activeGenre);
   };
 
   const handleBackToGenres = () => {
@@ -1278,7 +1397,7 @@ export default function ClientPage() {
     const stillRestoringGuest = hasPendingGuestRestore && !guestRestoreAttempted;
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header onSignIn={() => signIn("google")} />
+        <Header />
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="text-6xl mb-6">🍿</div>
           <p className="text-4xl font-bold text-white mb-3">Next Movie</p>
@@ -1287,9 +1406,9 @@ export default function ClientPage() {
           ) : (
             <>
               <p className="text-gray-400 text-lg mb-2 max-w-md">
-                Pick 5 movies you love. We&apos;ll tell you what to watch next.
+                Pick {PICK_COUNT} movies you love. We&apos;ll tell you what to watch next.
               </p>
-              <p className="text-gray-600 text-sm mb-8">
+              <p className="text-gray-300 text-sm mb-8">
                 Free to start — no account needed. <a href="/premium" className="text-purple-400 hover:text-purple-300">Premium</a> unlocks more.
               </p>
               {authError && (
@@ -1297,18 +1416,29 @@ export default function ClientPage() {
                   <p className="text-red-300 text-sm">{authError}</p>
                 </div>
               )}
-              <button
-                onClick={() => signIn("google")}
-                className="bg-white text-gray-900 font-semibold px-8 py-3 rounded-full text-lg hover:bg-gray-100 transition mb-4"
-              >
+              <button onClick={handleGuestStart} className="mb-3 rounded-full bg-purple-600 px-8 py-3 text-lg font-semibold text-white hover:bg-purple-500">
+                Start as a guest
+              </button>
+              <button onClick={() => signIn("google")} className="mb-6 rounded-full px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
                 Sign in with Google
               </button>
-              <button
-                onClick={handleGuestStart}
-                className="text-gray-500 hover:text-gray-300 transition text-sm"
-              >
-                Try without signing in
-              </button>
+              <ul aria-label="Example movie picks" className="mb-8 grid w-full max-w-md grid-cols-3 gap-3 text-left">
+                {[
+                  { title: "Toy Story", poster: "/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg", details: "G · 81 min", service: "Disney+" },
+                  { title: "Luca", poster: "/jTswp6KyDYKtvC52GbHagrZbGvD.jpg", details: "PG · 95 min", service: "Disney+" },
+                  { title: "Soul", poster: "/hm58Jw4Lw8OIeECIq5qyPYhAeRJ.jpg", details: "PG · 100 min", service: "Disney+" },
+                ].map((movie) => (
+                  <li key={movie.title} className="overflow-hidden rounded-xl border border-gray-700 bg-gray-900">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={posterUrl(movie.poster)} alt="" width={154} height={231} className="aspect-[2/3] w-full object-cover" />
+                    <div className="p-2 text-xs text-gray-300">
+                      <p className="font-semibold text-white">{movie.title}</p>
+                      <p>{movie.details}</p>
+                      <p>{movie.service}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </>
           )}
         </div>
@@ -1327,22 +1457,35 @@ export default function ClientPage() {
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
-          memberName={selectedMember?.name}
+          memberName={everyone ? "Everyone" : selectedMember?.name}
         />
         <div className="flex-1 flex flex-col items-center justify-center px-4">
           <h2 className="text-2xl font-bold text-white mb-2">Who&apos;s watching?</h2>
-          <p className="text-gray-500 text-sm mb-8">Pick your profile to get personalized picks</p>
+          <p className="mb-8 text-sm text-gray-300">
+            {profileState === "ready" && members.length === 0
+              ? "Create your first profile to set an age cap and save personalized picks."
+              : "Pick your profile to get personalized picks"}
+          </p>
           <div className="w-full max-w-lg">
-            <MemberSelector
+            {profileState === "loading" ? (
+              <div role="status" className="grid grid-cols-3 gap-3 text-center text-gray-300">
+                <span className="col-span-3">Loading profiles…</span>
+                {[0, 1, 2].map((index) => <div key={index} className="h-28 animate-pulse rounded-2xl bg-gray-800" />)}
+              </div>
+            ) : profileState === "error" ? (
+              <button className="text-purple-300 underline" onClick={() => { setProfileState("loading"); setProfileAttempt((n) => n + 1); }}>
+                Couldn’t load profiles. Try again
+              </button>
+            ) : <MemberSelector
               members={members}
               selectedMember={selectedMember}
               onSelect={handleSelectMember}
               onAdd={handleAddMember}
               onDelete={handleDeleteMember}
               onUpdateMember={handleUpdateMember}
-              viewingAll={false}
-              onViewAll={() => {}}
-            />
+              viewingAll={everyone}
+              onViewAll={handleEveryone}
+            />}
           </div>
         </div>
       </div>
@@ -1358,7 +1501,7 @@ export default function ClientPage() {
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
-          memberName={selectedMember?.name}
+          memberName={everyone ? "Everyone" : selectedMember?.name}
         />
         <div className="flex-1 px-4 pt-8 pb-8 max-w-lg mx-auto w-full">
           <div className="text-center mb-8">
@@ -1366,41 +1509,46 @@ export default function ClientPage() {
             <p className="text-gray-500 text-sm">Continue where you left off or start fresh</p>
           </div>
 
-          <div className="space-y-3 mb-8">
-            {savedCategories.map((cat) => (
-              <button
-                key={`${cat.content_type}-${cat.category}`}
-                onClick={() => loadSavedGenre(cat.category, cat.content_type)}
-                className="w-full flex items-center justify-between bg-gray-900/60 hover:bg-gray-800/80 border border-gray-800/50 rounded-2xl px-5 py-4 transition-all group"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="text-2xl">{cat.content_type === "show" ? "📺" : "🎬"}</span>
-                  <div className="text-left">
-                    <p className="text-white font-semibold">{genreLabel(cat.category, cat.content_type)}</p>
-                    <p className="text-gray-500 text-xs">{cat.count} {cat.content_type === "show" ? "shows" : "movies"} rated</p>
-                  </div>
-                </div>
-                <svg className="w-5 h-5 text-gray-600 group-hover:text-white transition" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            ))}
-          </div>
-
-          <div className="text-center">
+          <div className="mb-6 text-center">
             <button
               onClick={() => { setStep("pick"); setActiveGenre(null); setActiveCategory("for-you"); loadGrid(); }}
-              className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold px-8 py-3 rounded-full hover:from-purple-500 hover:to-pink-500 transition shadow-lg shadow-purple-500/25"
+              className="rounded-full bg-purple-600 px-8 py-3 font-semibold text-white hover:bg-purple-500"
             >
               New Picks
             </button>
           </div>
+
+          <details className="rounded-2xl border border-gray-700 bg-gray-900 p-4">
+            <summary className="cursor-pointer font-semibold text-white">Saved sessions ({savedCategories.length})</summary>
+            {archiveError && <p role="alert" className="mt-3 text-sm text-red-300">{archiveError}</p>}
+            <ul className="mt-3 space-y-3">
+              {savedCategories.map((cat) => {
+                const label = genreLabel(cat.category, cat.content_type);
+                const type = cat.content_type === "show" ? "show" : "movie";
+                const date = cat.updated_at ? new Date(cat.updated_at.replace(" ", "T") + "Z") : null;
+                return (
+                  <li key={`${cat.content_type}-${cat.category}`} className="flex items-center justify-between gap-3 border-t border-gray-700 pt-3">
+                    <button onClick={() => loadSavedGenre(cat.category, cat.content_type)} className="min-w-0 text-left">
+                      <span className="block font-medium text-white">{label}</span>
+                      <span className="block text-sm text-gray-300">
+                        {cat.count} {type}{cat.count === 1 ? "" : "s"} rated
+                        {date && Number.isFinite(date.getTime()) ? ` · ${date.toLocaleDateString()}` : ""}
+                      </span>
+                    </button>
+                    <button onClick={() => archiveSession(cat.category, cat.content_type)} aria-label={`Archive ${label} ${type} session`} className="text-sm text-purple-300 underline">
+                      Archive
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
         </div>
       </div>
     );
   }
 
-  // ── Pick 5 ──
+  // ── Pick 3 ──
   if (step === "pick") {
     const count = selectedIds.size;
     const label = contentType === "show" ? "shows" : "movies";
@@ -1444,7 +1592,7 @@ export default function ClientPage() {
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
-          memberName={selectedMember?.name}
+          memberName={everyone ? "Everyone" : selectedMember?.name}
         />
 
         <div className="flex-1 px-4 pt-4 pb-32 max-w-4xl mx-auto w-full">
@@ -1468,7 +1616,7 @@ export default function ClientPage() {
             ) : (
               <div className="mb-4 bg-gray-900/60 border border-gray-800/50 rounded-2xl px-3 py-3">
                 <p className="text-gray-400 text-sm font-medium mb-2 text-center">
-                  🔞 Who&apos;s watching? <span className="text-gray-500">(keeps picks age-appropriate)</span>
+                  Who&apos;s watching? <span className="text-gray-500">(keeps picks age-appropriate)</span>
                 </p>
                 <div className="flex items-center justify-center gap-2 flex-wrap">
                   {GUEST_RATING_TIERS.map((tier) => (
@@ -1527,10 +1675,10 @@ export default function ClientPage() {
             </div>
           </div>
 
-          {/* Two equal entry points: Pick 5 vs Mood */}
+          {/* Two equal entry points: Pick 3 vs Mood */}
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div className="bg-gradient-to-br from-purple-900/40 to-pink-900/20 border border-purple-700/40 rounded-2xl px-4 py-4 text-center">
-              <p className="text-white font-bold text-base mb-1">🎬 Pick {count}/5 you love</p>
+              <p className="text-white font-bold text-base mb-1">🎬 Pick {count}/{PICK_COUNT} you love</p>
               <p className="text-gray-300 text-sm">Browse below &amp; tap to select</p>
             </div>
             <button
@@ -1652,7 +1800,8 @@ export default function ClientPage() {
                     <span className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center text-xs">🎭</span>
                   )}
                   <span className="text-xs text-gray-200 font-medium">{p.name}</span>
-                  {!isPremium && <span className="text-[10px]">🔒</span>}
+                  <span className="text-xs text-gray-300">{p.known_for_department === "Directing" ? "Director" : "Actor"}</span>
+                  {!isPremium && <span className="text-xs text-purple-300">Premium</span>}
                 </button>
               ))}
             </div>
@@ -1679,7 +1828,7 @@ export default function ClientPage() {
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
                 {displayedGridMovies.map((movie: Movie) => {
                   const isSelected = selectedIds.has(movie.id);
-                  const isFull = count >= MAX_PICKS && !isSelected;
+                  const isFull = count >= PICK_COUNT && !isSelected;
                   const rating = selectedRatings[movie.id] || 5;
                   return (
                     <div
@@ -1756,8 +1905,9 @@ export default function ClientPage() {
 
                       <div className="absolute top-1.5 left-1.5">
                         <span className="text-[10px] font-bold bg-black/70 text-amber-400 px-1.5 py-0.5 rounded">
-                          {movie.vote_average.toFixed(1)}
+                          {movie.vote_average > 0 ? movie.vote_average.toFixed(1) : "Not rated"}
                         </span>
+                        {movie.credit && <span className="text-xs text-gray-300">{movie.credit}</span>}
                       </div>
                     </div>
                   );
@@ -1843,19 +1993,15 @@ export default function ClientPage() {
                 ))}
               </div>
               <span className="text-gray-300 text-sm sm:text-base">
-                {count < MIN_PICKS
-                  ? `${count} of ${MIN_PICKS} picks needed`
-                  : count < MAX_PICKS
-                    ? `${count} picked — add up to ${MAX_PICKS} to sharpen results`
-                    : `${count} of ${MAX_PICKS} picks`}
+                {`${count} of ${PICK_COUNT} picks`}
               </span>
             </div>
 
             <button
               onClick={handleGetRecommendations}
-              disabled={count < MIN_PICKS}
+              disabled={count < PICK_COUNT}
               className={`px-6 py-2.5 rounded-full font-semibold text-base transition-all shrink-0 ${
-                count >= MIN_PICKS
+                count >= PICK_COUNT
                   ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500 shadow-lg shadow-purple-500/25"
                   : "bg-gray-800 text-gray-600 cursor-not-allowed"
               }`}
@@ -2028,9 +2174,11 @@ export default function ClientPage() {
         <div className="text-6xl mb-6 animate-bounce">🍿</div>
         <h2 className="text-xl font-bold text-white mb-2">Finding your perfect {contentType === "show" ? "shows" : "movies"}...</h2>
         <p className="text-gray-500 text-sm text-center max-w-sm">
-          Analyzing your taste across {selectedIds.size} picks to find {contentType === "show" ? "shows" : "movies"} you&apos;ll love
+          {recommendationRequest.current?.back === "saved-genres"
+            ? "Opening this saved session…"
+            : "Finding matches and checking ratings. This can take a few seconds."}
         </p>
-        <div className="mt-8 flex gap-1">
+        <div role="progressbar" aria-label="Loading recommendations" className="mt-8 flex gap-1">
           {[0, 1, 2].map((i) => (
             <div
               key={i}
@@ -2039,6 +2187,15 @@ export default function ClientPage() {
             />
           ))}
         </div>
+        <button className="mt-8 rounded-lg border border-gray-600 px-4 py-2 text-sm text-gray-200 hover:bg-gray-800" onClick={() => {
+          const request = recommendationRequest.current;
+          request?.controller.abort();
+          recommendationRequest.current = null;
+          setMoodLoading(false);
+          setStep(request?.back ?? "pick");
+        }}>
+          Cancel and go back
+        </button>
       </div>
     );
   }
@@ -2059,7 +2216,7 @@ export default function ClientPage() {
           onSignIn={() => signIn("google")}
           onSignOut={() => signOut()}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
-          memberName={selectedMember?.name}
+          memberName={everyone ? "Everyone" : selectedMember?.name}
         />
 
         <div className="flex-1 px-4 pt-4 pb-8 max-w-xl mx-auto w-full">
@@ -2237,7 +2394,7 @@ export default function ClientPage() {
 
           <div className="mt-8 flex flex-col items-center gap-4">
             <button
-              onClick={handleStartOver}
+              onClick={() => handleStartOver()}
               className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold px-8 py-3 rounded-full hover:from-purple-500 hover:to-pink-500 transition shadow-lg shadow-purple-500/25"
             >
               Pick Again
@@ -2530,7 +2687,7 @@ function FlippableCard({ movie, index, contentType = "movie" }: { movie: Movie; 
                 const list = flat.length > 0 ? flat : rentBuy;
                 const label = flat.length > 0 ? "Stream" : rentBuy.length > 0 ? "Rent/Buy" : null;
                 if (!label || !movie.providers?.link) {
-                  return <span className="text-gray-600 text-xs">Not streaming in Canada</span>;
+                  return <span className="text-gray-300 text-xs">Not streaming in Canada</span>;
                 }
                 return (
                   <a
@@ -2619,7 +2776,7 @@ function FlippableCard({ movie, index, contentType = "movie" }: { movie: Movie; 
               if (!label || !movie.providers?.link) {
                 return (
                   <div className="flex items-center justify-between">
-                    <span className="text-gray-600 text-xs">Not streaming in Canada right now</span>
+                    <span className="text-gray-300 text-xs">Not streaming in Canada right now</span>
                     <span className="text-purple-400 text-xs font-medium">← Tap to flip back</span>
                   </div>
                 );

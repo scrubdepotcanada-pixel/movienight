@@ -152,7 +152,7 @@ export default function Home() {
         </p>
         <p>
           It works on any iPhone, Android phone, iPad, or laptop in the US —
-          no app download, no account required to start. Pick 3-5 movies you
+          no app download, no account required to start. Pick 3 movies you
           already love, and Next Movie learns your taste from there.
         </p>
 
