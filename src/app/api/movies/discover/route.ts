@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
 
   const locale = req.cookies.get("locale")?.value;
   const genreName = req.nextUrl.searchParams.get("genre") || undefined;
+  const minYear = Number(req.nextUrl.searchParams.get("minYear"));
   const decade = req.nextUrl.searchParams.get("decade") || undefined;
   const minRating = req.nextUrl.searchParams.get("minRating");
   const maxRuntime = req.nextUrl.searchParams.get("maxRuntime");
@@ -55,6 +56,7 @@ export async function GET(req: NextRequest) {
   const movies = await discoverMovies({
     genre: genreName ? getGenreId(genreName) : undefined,
     decade,
+    minYear: Number.isInteger(minYear) && minYear > 1800 ? minYear : undefined,
     minRating: minRating ? Number(minRating) : undefined,
     maxRuntime: maxRuntime ? Number(maxRuntime) : undefined,
     providerId: providerId ? Number(providerId) : undefined,

@@ -766,6 +766,29 @@ export default function ClientPage() {
     discoverFilters.providerId || discoverFilters.language || discoverFilters.minRating || discoverFilters.maxRuntime
   );
 
+  const buildDiscoverParams = (minYear?: string | null) => {
+    const params = new URLSearchParams();
+    if (minYear) params.set("minYear", minYear);
+    if (discoverFilters.providerId) {
+      params.set("providerId", String(discoverFilters.providerId));
+      if (discoverFilters.providerName) params.set("providerName", discoverFilters.providerName);
+    }
+    if (discoverFilters.language) {
+      params.set("language", discoverFilters.language);
+      if (discoverFilters.languageName) params.set("languageName", discoverFilters.languageName);
+    }
+    if (discoverFilters.minRating) params.set("minRating", String(discoverFilters.minRating));
+    if (discoverFilters.maxRuntime) params.set("maxRuntime", String(discoverFilters.maxRuntime));
+    if (selectedMember?.id) {
+      params.set("memberId", String(selectedMember.id));
+    } else if (guestMaxRating) {
+      params.set("guestMaxRating", guestMaxRating);
+    }
+    const excludeIds = Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current]));
+    if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
+    return params;
+  };
+
   const handleApplyDiscoverFilters = async () => {
     if (!hasActiveDiscoverFilter) return;
     if (guestMode && !selectedMember && !guestRatingTouched) {
@@ -784,25 +807,7 @@ export default function ClientPage() {
     setMinDecade(null);
     setEraExhausted(null);
     try {
-      const params = new URLSearchParams();
-      if (discoverFilters.providerId) {
-        params.set("providerId", String(discoverFilters.providerId));
-        if (discoverFilters.providerName) params.set("providerName", discoverFilters.providerName);
-      }
-      if (discoverFilters.language) {
-        params.set("language", discoverFilters.language);
-        if (discoverFilters.languageName) params.set("languageName", discoverFilters.languageName);
-      }
-      if (discoverFilters.minRating) params.set("minRating", String(discoverFilters.minRating));
-      if (discoverFilters.maxRuntime) params.set("maxRuntime", String(discoverFilters.maxRuntime));
-      if (selectedMember?.id) {
-        params.set("memberId", String(selectedMember.id));
-      } else if (guestMaxRating) {
-        params.set("guestMaxRating", guestMaxRating);
-      }
-      const excludeIds = Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current]));
-      if (excludeIds.length > 0) params.set("excludeIds", excludeIds.join(","));
-
+      const params = buildDiscoverParams();
       const res = await fetch(`/api/movies/discover?${params}`, { signal: controller.signal });
       if (controller.signal.aborted) return;
       if (res.status === 403) {
@@ -1251,7 +1256,12 @@ export default function ClientPage() {
     try {
       let fresh: Movie[] = [];
 
-      if (activeMood) {
+      if (activeCategory === "filtered") {
+        const response = await fetch(`/api/movies/discover?${buildDiscoverParams(effectiveDecade)}`);
+        if (!response.ok) throw new Error("Filters unavailable");
+        const data = await response.json();
+        fresh = data.movies || [];
+      } else if (activeMood) {
         // Mood results have no "liked" seed history to query more-like with —
         // re-ask the same mood, now scoped to the era and excluding what's
         // already been shown.
@@ -1325,7 +1335,7 @@ export default function ClientPage() {
       });
     } catch {}
     setFetchingMore(false);
-  }, [selectedMember, activeCategory, activeGenre, activeMood, fetchingMore, minDecade, apiBase, contentType, guestMaxRating, recommendations, recBuffer]);
+  }, [selectedMember, activeCategory, activeGenre, activeMood, fetchingMore, minDecade, apiBase, contentType, guestMaxRating, recommendations, recBuffer, discoverFilters]);
 
   const LIKE_STREAK_THRESHOLD = 5;
 

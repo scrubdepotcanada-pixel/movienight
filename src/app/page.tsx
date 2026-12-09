@@ -72,9 +72,9 @@ export default function Home() {
           </div>
 
           <div>
-            <h2 className="text-xl font-semibold">Where to watch in the US</h2>
+            <h2 className="text-xl font-semibold">Where to watch</h2>
             <p className="mt-2 max-w-2xl text-gray-300">
-              Browse movies on US streaming services, compare MPAA ratings, and open a movie to see its runtime and watch options.
+              Browse streaming services in your selected country, compare MPAA ratings, and open a movie to see its runtime and watch options.
             </p>
             <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
               <li><Link href="/watch" className="text-purple-300 underline">Browse all streaming services</Link></li>
