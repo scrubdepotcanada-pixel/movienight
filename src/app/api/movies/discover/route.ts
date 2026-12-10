@@ -57,6 +57,7 @@ export async function GET(req: NextRequest) {
     maxRating = restrictions.maxRating;
   }
 
+  const minVoteCount = language ? 0 : 100;
   const filters = {
     genre: genreName ? getGenreId(genreName) : undefined,
     decade,
@@ -68,17 +69,22 @@ export async function GET(req: NextRequest) {
     language: language?.code,
     originCountry: originCountry === "IR" ? "IR" as const : undefined,
     watchRegion,
-    minVoteCount: 100,
+    minVoteCount,
     monetizationTypes: providerId ? "flatrate" : undefined,
     sortBy: "vote_count.desc",
     maxRating: maxRating || undefined,
   };
   const pages = originCountry || language ? [1, 2] : [1];
-  const batches = await Promise.all(pages.map((page) => discoverMovies(filters, locale, page)));
+  const searches = pages.map((page) => discoverMovies(filters, locale, page));
+  if (language && !providerId) {
+    const subscriptionFilters = { ...filters, monetizationTypes: "flatrate" };
+    searches.unshift(...pages.map((page) => discoverMovies(subscriptionFilters, locale, page).catch(() => [])));
+  }
+  const batches = await Promise.all(searches);
   const movies = [...new Map(batches.flat().map((movie) => [movie.id, movie])).values()];
 
   const qualifying = movies.filter((movie) =>
-    movie.poster_path && isReleased(movie.release_date) && (movie.vote_count ?? 0) >= 100 && !excludeIds.has(movie.id)
+    movie.poster_path && isReleased(movie.release_date) && (movie.vote_count ?? 0) >= minVoteCount && !excludeIds.has(movie.id)
     && (!language || normalizeMovieLanguage(movie.original_language) === language.code),
   );
   const candidates = language || maxRuntime ? qualifying : await enrichWithCertifications(qualifying, locale);
@@ -116,7 +122,10 @@ export async function GET(req: NextRequest) {
   if (language) {
     const countSpoken = (movie: (typeof verified)[number]) =>
       new Set(movie.spoken_languages?.map((entry) => normalizeMovieLanguage(entry.iso_639_1)).filter(Boolean)).size;
-    verified.sort((a, b) => Number(countSpoken(a) > 1) - Number(countSpoken(b) > 1));
+    verified.sort((a, b) => {
+      const subscriptionOrder = Number(Boolean(b.providers.flatrate?.length)) - Number(Boolean(a.providers.flatrate?.length));
+      return subscriptionOrder || Number(countSpoken(a) > 1) - Number(countSpoken(b) > 1);
+    });
   }
   return NextResponse.json({ movies: verified.slice(0, 12) });
 }

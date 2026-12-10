@@ -339,20 +339,18 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
     include_adult: "false",
     language: tmdbLanguage(locale),
     sort_by: filters.sortBy || "vote_average.desc",
-    "vote_count.gte": String(filters.minVoteCount || 100),
+    "vote_count.gte": String(filters.minVoteCount ?? 100),
     page: String(page),
   });
   if (filters.minRating) params.set("vote_average.gte", String(filters.minRating));
   if (filters.maxRuntime) params.set("with_runtime.lte", String(filters.maxRuntime));
   if (filters.genre) params.set("with_genres", String(filters.genre));
   if (filters.excludeGenre) params.set("without_genres", String(filters.excludeGenre));
-  if (filters.providerId) {
-    params.set("with_watch_providers", String(filters.providerId));
+  if (filters.providerId) params.set("with_watch_providers", String(filters.providerId));
+  if (filters.providerId || filters.monetizationTypes) {
     params.set("watch_region", filters.watchRegion || "US");
-    if (filters.monetizationTypes) {
-      params.set("with_watch_monetization_types", filters.monetizationTypes);
-    }
   }
+  if (filters.monetizationTypes) params.set("with_watch_monetization_types", filters.monetizationTypes);
   if (filters.personId) params.set("with_people", String(filters.personId));
   if (filters.language) params.set("with_original_language", filters.language);
   if (filters.originCountry) params.set("with_origin_country", filters.originCountry);
