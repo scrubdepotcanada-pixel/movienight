@@ -85,7 +85,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: "paragraph",
-        text: "The fastest way to agree is to vote at the same time. Next Movie is building a Family Swipe mode where everyone swipes on options simultaneously and the app finds the title everyone approved — it's coming soon. In the meantime, mood search is the next best thing: agree on a vibe, let the AI narrow the list.",
+        text: "The fastest way to agree is to vote at the same time. Next Movie Premium's Family Swipe does exactly that: pass one phone around, everyone swipes yes or no on the same shortlist, and the app shows the title everyone approved. On the free plan, mood search is the next best thing: agree on a vibe, let the AI narrow the list.",
       },
       {
         type: "h2",
@@ -162,7 +162,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: "paragraph",
-        text: "Next Movie is a free AI movie picker built specifically for families. Each family member gets a taste profile. The AI learns your preferences across 12 genres. You can filter by age rating, decade, and streaming platform for free, and Premium adds actor and director search plus language and rating/runtime filters. A Family Swipe mode for group voting is coming soon.",
+        text: "Next Movie is a free AI movie picker built specifically for families. Each family member gets a taste profile. The AI learns your preferences across 12 genres. You can filter by age rating, decade, and streaming platform for free, and Premium adds Family Swipe group voting, actor and director search, and language and rating/runtime filters.",
       },
       {
         type: "paragraph",

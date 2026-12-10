@@ -48,7 +48,7 @@ export default function SavedPicksPage() {
         {data.picks.length ? <ul className="mt-4 space-y-2">{data.picks.map((pick) => <li key={`${pick.kind}-${pick.id}`} className="rounded-lg border border-gray-700 p-3">
           {pick.kind === "movie" ? <Link href={`/movies/${pick.id}`} className="text-purple-200 underline">{pick.title}</Link> : pick.title}
         </li>)}</ul> : <p className="mt-4 text-gray-300">Your saved picks will appear here.</p>}
-        {!data.isPremium && <FeatureNotify placement="saved_picks_alerts" alertsOnly />}
+        {!data.isPremium && <FeatureNotify placement="saved_picks_alerts" />}
       </>}
     </main>
   );

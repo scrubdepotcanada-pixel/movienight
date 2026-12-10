@@ -96,8 +96,8 @@ export function LockedExtraPicks({ count, seeds, onOpen }: { count: number; seed
   );
 }
 
-export function FeatureNotify({ placement, alertsOnly = false }: { placement: string; alertsOnly?: boolean }) {
-  const [feature, setFeature] = useState(alertsOnly ? "watchlist-alerts" : "family-swipe");
+export function FeatureNotify({ placement }: { placement: string }) {
+  const feature = "watchlist-alerts";
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -126,18 +126,10 @@ export function FeatureNotify({ placement, alertsOnly = false }: { placement: st
   return (
     <details className="mt-6 rounded-2xl border border-gray-700 bg-gray-900 p-5 text-gray-200">
       <summary className="cursor-pointer font-semibold" onClick={() => trackResults("tap", placement, "open")}>
-        {alertsOnly ? "Premium streaming alerts" : "Family voting and streaming alerts"} · Coming Soon
+        Premium streaming alerts · Coming Soon
       </summary>
-      <p className="mt-2 text-sm text-gray-300">{alertsOnly
-        ? "Get an alert when a saved pick becomes available on one of your services."
-        : "Family Swipe Mode will let everyone vote on one movie. Streaming alerts will let you know when a saved title reaches one of your services."}</p>
+      <p className="mt-2 text-sm text-gray-300">Get an alert when a saved pick becomes available on one of your services.</p>
       <form onSubmit={subscribe} className="mt-3 space-y-3">
-        {!alertsOnly && <label className="block text-sm">Notify me about
-          <select value={feature} onChange={(event) => setFeature(event.target.value)} className="ml-2 rounded-lg border border-gray-600 bg-gray-950 p-2">
-            <option value="family-swipe">Family Swipe Mode</option>
-            <option value="watchlist-alerts">Watchlist alerts</option>
-          </select>
-        </label>}
         <label className="block text-sm">Email
           <input type="email" name="email" required maxLength={254} className="mt-1 block w-full rounded-lg border border-gray-600 bg-gray-950 px-3 py-2" />
         </label>

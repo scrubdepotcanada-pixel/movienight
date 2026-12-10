@@ -1799,6 +1799,24 @@ export default function ClientPage() {
               memberLimit={memberLimit}
               onUpgrade={() => setUpsellFeature("Add unlimited family profiles")}
             />}
+            {profileState === "ready" && status === "authenticated" && members.length >= 2 && (
+              isPremium ? (
+                <Link
+                  href="/swipe"
+                  className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-purple-500/50 bg-purple-600/20 py-4 text-base font-bold text-white transition-colors hover:bg-purple-600/30"
+                >
+                  🗳️ Can&apos;t agree? Try Family Swipe
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setUpsellFeature("Family Swipe — everyone votes and we find the movie you all agree on")}
+                  className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl border border-gray-700 bg-gray-900/60 py-4 text-base font-bold text-gray-200 transition-colors hover:bg-gray-800/60"
+                >
+                  🗳️ Can&apos;t agree? Try Family Swipe <span className="text-xs text-purple-300">Premium</span>
+                </button>
+              )
+            )}
             {upsellFeature && <PremiumModal feature={upsellFeature} onClose={() => setUpsellFeature(null)} />}
           </div>
         </div>

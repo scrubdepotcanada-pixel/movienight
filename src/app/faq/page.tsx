@@ -62,12 +62,12 @@ const FAQS = [
   {
     question: "What is Family Swipe mode?",
     answer:
-      "Family Swipe mode is coming soon. It will let every family member swipe on movie suggestions, like a group vote, so Next Movie can find the title everyone agrees on. It is not available yet and is not included in Premium today.",
+      "Family Swipe is a Premium feature for nights when nobody can agree. Pick who is watching, pass one phone around, and everyone swipes yes or no on the same shortlist. Next Movie then shows the movies everyone said yes to, plus the closest runners-up. Picks respect the strictest age rating among the people watching.",
   },
   {
     question: "Does Next Movie have a premium version?",
     answer:
-      "Yes. Next Movie Premium adds actor and director search, language and rating/runtime filters, and unlimited family members. The free version gives you AI picks, mood and title search, a streaming-platform filter, genre browsing, and age-safe filters at no cost.",
+      "Yes. Next Movie Premium adds Family Swipe group voting, actor and director search, language and rating/runtime filters, and unlimited family members. The free version gives you AI picks, mood and title search, a streaming-platform filter, genre browsing, and age-safe filters at no cost.",
   },
   {
     question: "Does Next Movie work outside the US?",

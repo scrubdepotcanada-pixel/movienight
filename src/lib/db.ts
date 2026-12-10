@@ -214,6 +214,8 @@ export async function initDB() {
     // separate from feedback_email_sent_at, which belongs to the gifted-
     // premium day-7/day-30 drip and has its own dedup meaning.
     "ALTER TABLE families ADD COLUMN general_feedback_email_sent_at TEXT",
+    // JSON array of the member ids voting in a swipe session; NULL on older rows means the whole family.
+    "ALTER TABLE swipe_sessions ADD COLUMN member_ids TEXT",
   ];
   for (const sql of migrations) {
     try {

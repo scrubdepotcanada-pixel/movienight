@@ -38,6 +38,7 @@ export default function SwipeFlow({
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>("swiping");
   const [voteLoading, setVoteLoading] = useState(false);
+  const [voteError, setVoteError] = useState(false);
 
   const currentMember = members[currentMemberIndex];
   const totalCards = candidates.length;
@@ -49,8 +50,9 @@ export default function SwipeFlow({
       if (!movie) return;
 
       setVoteLoading(true);
+      setVoteError(false);
       try {
-        await fetch("/api/swipe/vote", {
+        const res = await fetch("/api/swipe/vote", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -60,8 +62,12 @@ export default function SwipeFlow({
             vote,
           }),
         });
+        if (!res.ok) throw new Error(`Vote failed: ${res.status}`);
       } catch (err) {
         console.error("Vote error:", err);
+        setVoteError(true);
+        setVoteLoading(false);
+        return;
       }
       setVoteLoading(false);
 
@@ -211,6 +217,12 @@ export default function SwipeFlow({
           />
         </div>
       </div>
+
+      {voteError && (
+        <p role="alert" className="text-red-300 text-sm mt-3">
+          That vote didn&apos;t save — tap again to retry.
+        </p>
+      )}
 
       {/* Swipe card */}
       <div className="mt-4 w-full">
