@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
-import { FeatureNotify, LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet, type ResultsOffer } from "@/components/ResultsPremium";
+import { LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet, type ResultsOffer } from "@/components/ResultsPremium";
 import { getUpgradePlacement, PENDING_SAVED_PICK_KEY, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
@@ -2818,7 +2818,6 @@ export default function ClientPage() {
                 })} />
               )}
               {status === "authenticated" && <Link href="/saved-picks" className="mt-5 inline-block text-sm text-purple-200 underline">View saved picks</Link>}
-              <FeatureNotify placement="coming_soon" />
             </>
           )}
 

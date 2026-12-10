@@ -165,6 +165,22 @@ export async function initDB() {
       saved_at TEXT DEFAULT (datetime('now')),
       PRIMARY KEY (account_id, kind, media_id)
     )`,
+    `CREATE TABLE IF NOT EXISTS streaming_alert_settings (
+      account_id TEXT PRIMARY KEY,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      region TEXT NOT NULL,
+      updated_at TEXT DEFAULT (datetime('now'))
+    )`,
+    // Last-seen subscription providers per saved pick; alerts fire on providers that newly appear.
+    `CREATE TABLE IF NOT EXISTS saved_pick_availability (
+      account_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      media_id INTEGER NOT NULL,
+      region TEXT NOT NULL,
+      providers TEXT NOT NULL,
+      checked_at TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY (account_id, kind, media_id)
+    )`,
     `CREATE TABLE IF NOT EXISTS feature_notifications (
       email TEXT NOT NULL,
       feature TEXT NOT NULL,

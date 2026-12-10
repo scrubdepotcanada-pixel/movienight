@@ -162,7 +162,7 @@ export const BLOG_POSTS: BlogPost[] = [
       },
       {
         type: "paragraph",
-        text: "Next Movie is a free AI movie picker built specifically for families. Each family member gets a taste profile. The AI learns your preferences across 12 genres. You can filter by age rating, decade, and streaming platform for free, and Premium adds Family Swipe group voting, actor and director search, and language and rating/runtime filters.",
+        text: "Next Movie is a free AI movie picker built specifically for families. Each family member gets a taste profile. The AI learns your preferences across 12 genres. You can filter by age rating, decade, and streaming platform for free, and Premium adds Family Swipe group voting, streaming alerts for saved picks, actor and director search, and language and rating/runtime filters.",
       },
       {
         type: "paragraph",

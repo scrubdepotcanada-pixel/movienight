@@ -3,19 +3,54 @@ import { auth } from "@/auth";
 import db, { initDB } from "@/lib/db";
 import { getOrCreateFamily } from "@/lib/session";
 import { getFamilyPremiumStatus } from "@/lib/premium";
+import { getProviderBySlug, US_PROVIDERS } from "@/lib/providers";
+import { getFamilyServiceIds, onServices, parseProviders } from "@/lib/streaming-alerts";
+import { WATCH_REGIONS } from "@/lib/watch-region";
+
+const SERVICE_NAMES = new Map<number, string>(
+  [...US_PROVIDERS, getProviderBySlug("crave")!].map((p) => [p.id, p.name]),
+);
 
 export async function GET() {
   const identity = (await auth())?.user?.id;
   if (!identity) return NextResponse.json({ error: "Sign in to view saved picks." }, { status: 401 });
   const family = await getOrCreateFamily();
-  const [saved, premium] = await Promise.all([
+  const [saved, premium, settings, serviceIds] = await Promise.all([
     db.execute({
-      sql: "SELECT media_id AS id, title, kind FROM saved_picks WHERE account_id = ? ORDER BY saved_at DESC",
+      sql: `SELECT p.media_id AS id, p.title, p.kind, a.region AS seen_region, a.providers
+            FROM saved_picks p
+            LEFT JOIN saved_pick_availability a
+              ON a.account_id = p.account_id AND a.kind = p.kind AND a.media_id = p.media_id
+            WHERE p.account_id = ? ORDER BY p.saved_at DESC`,
       args: [identity],
     }),
     family ? getFamilyPremiumStatus(family) : null,
+    db.execute({ sql: "SELECT enabled, region FROM streaming_alert_settings WHERE account_id = ?", args: [identity] }),
+    family ? getFamilyServiceIds(family) : Promise.resolve([]),
   ]);
-  return NextResponse.json({ picks: saved.rows, isPremium: Boolean(premium?.isPremium) });
+
+  const alertRow = settings.rows[0];
+  const region = alertRow ? String(alertRow.region) : null;
+  const picks = saved.rows.map((row) => ({
+    id: Number(row.id),
+    title: String(row.title),
+    kind: row.kind === "show" ? "show" : "movie",
+    // Only shown when the last check was for the alert country, so it can't be stale across a country change.
+    streamingOn: region && row.seen_region === region
+      ? onServices(parseProviders(row.providers), serviceIds).map((p) => p.name)
+      : [],
+  }));
+
+  return NextResponse.json({
+    picks,
+    isPremium: Boolean(premium?.isPremium),
+    alerts: {
+      enabled: Boolean(alertRow?.enabled),
+      region,
+      regionName: region ? WATCH_REGIONS[region] ?? region : null,
+      services: serviceIds.map((id) => SERVICE_NAMES.get(id)).filter((name): name is string => Boolean(name)),
+    },
+  });
 }
 
 export async function POST(req: Request) {

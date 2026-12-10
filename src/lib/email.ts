@@ -363,3 +363,73 @@ The Next Movie Team`,
 
   if (error) throw new Error(error.message);
 }
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+// Premium streaming alert: one digest of saved picks that just landed on the family's services.
+export async function sendStreamingAlertEmail(
+  to: string,
+  name: string | null,
+  picks: { title: string; providers: string[] }[],
+) {
+  const firstName = name?.split(" ")[0] || "there";
+  const count = picks.length;
+  const headline = count === 1
+    ? `${picks[0].title} is now streaming on ${picks[0].providers.join(" and ")}`
+    : `${count} of your saved picks are now streaming`;
+
+  const rows = picks.map((p) => `
+      <tr>
+        <td style="padding:12px 0;border-bottom:1px solid #1f2937;">
+          <p style="margin:0;font-size:16px;font-weight:700;color:#f3f4f6;">${escapeHtml(p.title)}</p>
+          <p style="margin:4px 0 0;font-size:14px;color:#a78bfa;">Now on ${escapeHtml(p.providers.join(", "))}</p>
+        </td>
+      </tr>`).join("");
+
+  const html = emailWrapper(`
+    <p style="margin:0 0 20px;font-size:17px;line-height:1.6;color:#e5e7eb;">Hi ${escapeHtml(firstName)},</p>
+
+    <p style="margin:0 0 20px;font-size:16px;line-height:1.7;color:#d1d5db;">
+      Good news — ${count === 1 ? "a movie you saved just landed" : "movies you saved just landed"} on your streaming services.
+    </p>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">${rows}
+    </table>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
+      <tr>
+        <td align="center">
+          <a href="https://www.nextmovie.app/saved-picks"
+             style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:12px;text-decoration:none;">
+            See My Saved Picks →
+          </a>
+        </td>
+      </tr>
+    </table>
+
+    <p style="margin:0;font-size:13px;color:#6b7280;line-height:1.6;">
+      You're getting this because you turned on streaming alerts.
+      <a href="https://www.nextmovie.app/saved-picks" style="color:#9ca3af;">Turn them off on your Saved Picks page.</a>
+    </p>
+  `);
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: headline,
+    html,
+    text: `Hi ${firstName},
+
+Good news — your saved picks just landed on your streaming services:
+
+${picks.map((p) => `• ${p.title} — now on ${p.providers.join(", ")}`).join("\n")}
+
+See your saved picks: https://www.nextmovie.app/saved-picks
+
+You're getting this because you turned on streaming alerts. Turn them off on your Saved Picks page: https://www.nextmovie.app/saved-picks`,
+  });
+
+  if (error) throw new Error(error.message);
+}

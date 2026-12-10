@@ -3,12 +3,77 @@
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
-import { FeatureNotify } from "@/components/ResultsPremium";
-import { PENDING_SAVED_PICK_KEY, trackResults, type SavedPick } from "@/lib/results-funnel";
+import { PENDING_SAVED_PICK_KEY, trackResults } from "@/lib/results-funnel";
+
+type Pick = { id: number; title: string; kind: "movie" | "show"; streamingOn: string[] };
+type Alerts = { enabled: boolean; region: string | null; regionName: string | null; services: string[] };
+type Data = { picks: Pick[]; isPremium: boolean; alerts: Alerts };
+
+function AlertsPanel({ alerts, onChange }: { alerts: Alerts; onChange: (alerts: Alerts) => void }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function toggle() {
+    setPending(true);
+    setError(null);
+    try {
+      const response = await fetch("/api/saved-picks/alerts", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: !alerts.enabled }),
+      });
+      if (!response.ok) throw new Error();
+      // Re-read so the country and "streaming now" labels reflect the new setting.
+      const fresh = await fetch("/api/saved-picks", { cache: "no-store" }).then((r) => r.json());
+      onChange(fresh.alerts);
+    } catch {
+      setError("Couldn’t update alerts. Please try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const services = alerts.services.length ? alerts.services.join(", ") : "any subscription streaming service";
+
+  return (
+    <section className="mt-6 rounded-2xl border border-purple-700/40 bg-purple-950/20 p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Streaming alerts</h2>
+          <p className="mt-1 text-sm text-gray-300">
+            Email me when a saved pick lands on {services}.
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={alerts.enabled}
+          aria-label="Streaming alerts"
+          disabled={pending}
+          onClick={toggle}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${alerts.enabled ? "bg-purple-600" : "bg-gray-700"}`}
+        >
+          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${alerts.enabled ? "left-6" : "left-1"}`} />
+        </button>
+      </div>
+      {alerts.enabled && (
+        <p className="mt-3 text-xs text-gray-400">
+          On · Checked daily{alerts.regionName ? ` · Region: ${alerts.regionName}` : ""} · One email when something new lands.
+        </p>
+      )}
+      {alerts.services.length === 0 && (
+        <p className="mt-3 text-xs text-gray-400">
+          Tip: <Link href="/" className="underline">set your services in the picker</Link> to only hear about the ones you pay for.
+        </p>
+      )}
+      {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
+    </section>
+  );
+}
 
 export default function SavedPicksPage() {
   const { status } = useSession();
-  const [data, setData] = useState<{ picks: SavedPick[]; isPremium: boolean } | null>(null);
+  const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -45,10 +110,21 @@ export default function SavedPicksPage() {
       {status === "authenticated" && error && <button type="button" className="mt-4 underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Couldn’t load your picks. Try again</button>}
       {status === "authenticated" && !error && !data && <p role="status" className="mt-4">Loading saved picks…</p>}
       {data && <>
-        {data.picks.length ? <ul className="mt-4 space-y-2">{data.picks.map((pick) => <li key={`${pick.kind}-${pick.id}`} className="rounded-lg border border-gray-700 p-3">
+        {data.isPremium ? (
+          <AlertsPanel alerts={data.alerts} onChange={(alerts) => setData({ ...data, alerts })} />
+        ) : (
+          <section className="mt-6 rounded-2xl border border-gray-700 bg-gray-900 p-5">
+            <h2 className="font-semibold">Streaming alerts <span className="ml-1 rounded-full bg-purple-700 px-2 py-0.5 text-xs">Premium</span></h2>
+            <p className="mt-2 text-sm text-gray-300">Get an email when a saved pick lands on one of your streaming services.</p>
+            <Link href="/premium" className="mt-3 inline-block text-sm font-semibold text-purple-200 underline">See Premium plans</Link>
+          </section>
+        )}
+        {data.picks.length ? <ul className="mt-6 space-y-2">{data.picks.map((pick) => <li key={`${pick.kind}-${pick.id}`} className="rounded-lg border border-gray-700 p-3">
           {pick.kind === "movie" ? <Link href={`/movies/${pick.id}`} className="text-purple-200 underline">{pick.title}</Link> : pick.title}
-        </li>)}</ul> : <p className="mt-4 text-gray-300">Your saved picks will appear here.</p>}
-        {!data.isPremium && <FeatureNotify placement="saved_picks_alerts" />}
+          {data.isPremium && pick.streamingOn.length > 0 && (
+            <p className="mt-1 text-sm text-green-300">Streaming now on {pick.streamingOn.join(", ")}</p>
+          )}
+        </li>)}</ul> : <p className="mt-6 text-gray-300">Your saved picks will appear here.</p>}
       </>}
     </main>
   );

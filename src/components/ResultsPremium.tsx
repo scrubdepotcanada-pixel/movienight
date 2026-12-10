@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { rememberUpgradePlacement, trackResults } from "@/lib/results-funnel";
 import { MOVIE_LANGUAGES } from "@/lib/movie-languages";
 import PremiumModal from "./PremiumModal";
@@ -96,47 +96,3 @@ export function LockedExtraPicks({ count, seeds, onOpen }: { count: number; seed
   );
 }
 
-export function FeatureNotify({ placement }: { placement: string }) {
-  const feature = "watchlist-alerts";
-  const [message, setMessage] = useState("");
-  const [pending, setPending] = useState(false);
-
-  async function subscribe(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    setPending(true);
-    setMessage("");
-    trackResults("tap", placement, feature);
-    try {
-      const response = await fetch("/api/feature-notify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.get("email"), feature, consent: data.get("consent") === "on" }),
-      });
-      if (!response.ok) throw new Error();
-      trackResults("notify_signup", placement, feature);
-      setMessage("You’re on the list for a launch update.");
-    } catch {
-      setMessage("Couldn’t save your request. Please try again.");
-    } finally {
-      setPending(false);
-    }
-  }
-
-  return (
-    <details className="mt-6 rounded-2xl border border-gray-700 bg-gray-900 p-5 text-gray-200">
-      <summary className="cursor-pointer font-semibold" onClick={() => trackResults("tap", placement, "open")}>
-        Premium streaming alerts · Coming Soon
-      </summary>
-      <p className="mt-2 text-sm text-gray-300">Get an alert when a saved pick becomes available on one of your services.</p>
-      <form onSubmit={subscribe} className="mt-3 space-y-3">
-        <label className="block text-sm">Email
-          <input type="email" name="email" required maxLength={254} className="mt-1 block w-full rounded-lg border border-gray-600 bg-gray-950 px-3 py-2" />
-        </label>
-        <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" required className="mt-1" /> Email me when this feature launches.</label>
-        <button type="submit" disabled={pending} className="rounded-lg bg-gray-700 px-3 py-2 text-sm font-semibold hover:bg-gray-600">{pending ? "Saving…" : "Notify me"}</button>
-        {message && <p role="status" className="text-sm">{message}</p>}
-      </form>
-    </details>
-  );
-}

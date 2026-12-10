@@ -8,7 +8,7 @@ import SiteFooter from "@/components/SiteFooter";
 export const metadata = pageMetadata({
   path: "/premium",
   title: "Premium Pricing and Features",
-  description: "Compare Next Movie Premium plans in US dollars. Unlock Family Swipe voting, actor and director search, language and rating filters, and unlimited family profiles.",
+  description: "Compare Next Movie Premium plans in US dollars. Unlock Family Swipe voting, streaming alerts, actor and director search, language and rating filters, and unlimited family profiles.",
 });
 
 const productSchema = {
@@ -16,7 +16,7 @@ const productSchema = {
   "@type": "Product",
   name: "Next Movie Premium",
   description:
-    "Adds Family Swipe group voting, actor and director search, language and rating/runtime filters, and unlimited family members to Next Movie.",
+    "Adds Family Swipe group voting, streaming alerts, actor and director search, language and rating/runtime filters, and unlimited family members to Next Movie.",
   brand: {
     "@type": "Organization",
     name: "Next Movie",
@@ -58,6 +58,13 @@ const FEATURES = [
     tag: "Family",
   },
   {
+    icon: "🔔",
+    title: "Streaming Alerts",
+    description:
+      "Save a pick and we'll email you when it lands on one of your streaming services — checked every day.",
+    tag: "Alerts",
+  },
+  {
     icon: "🎬",
     title: "Search by Actor or Director",
     description:
@@ -90,7 +97,6 @@ const FEATURES = [
 const COMING_SOON = [
   "Personal watchlist",
   "Taste profile & stats",
-  "Streaming alerts when a saved pick lands on one of your services",
 ];
 
 const FREE_FEATURES = [
@@ -238,7 +244,8 @@ export default function PremiumPage() {
             <p>
               Premium adds Family Swipe, filters, and family room today. Family
               Swipe lets everyone vote on the same shortlist and finds the
-              movie you all agree on. Search by actor or
+              movie you all agree on. Streaming alerts email you when a saved pick
+              lands on one of your services. Search by actor or
               director, so if you love Tom Hanks or Greta Gerwig you can see
               only their films. Filter by language, or by minimum rating and
               maximum runtime, to narrow results exactly. And unlimited
@@ -246,7 +253,7 @@ export default function PremiumPage() {
               get their own profile and taste — free covers 2 profiles.
             </p>
             <p>
-              The watchlist, taste stats, and streaming alerts are planned features.
+              The watchlist and taste stats are planned features.
             </p>
           </div>
         </section>

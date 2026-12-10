@@ -65,9 +65,14 @@ const FAQS = [
       "Family Swipe is a Premium feature for nights when nobody can agree. Pick who is watching, pass one phone around, and everyone swipes yes or no on the same shortlist. Next Movie then shows the movies everyone said yes to, plus the closest runners-up. Picks respect the strictest age rating among the people watching.",
   },
   {
+    question: "Can Next Movie tell me when a movie comes to my streaming service?",
+    answer:
+      "Yes, with Premium. Save a pick, turn on streaming alerts on your Saved Picks page, and Next Movie checks every day. When a saved movie or show lands on one of your family's streaming services, you get one email listing what's new. If you haven't chosen your services, it alerts on any subscription streaming service.",
+  },
+  {
     question: "Does Next Movie have a premium version?",
     answer:
-      "Yes. Next Movie Premium adds Family Swipe group voting, actor and director search, language and rating/runtime filters, and unlimited family members. The free version gives you AI picks, mood and title search, a streaming-platform filter, genre browsing, and age-safe filters at no cost.",
+      "Yes. Next Movie Premium adds Family Swipe group voting, streaming alerts for saved picks, actor and director search, language and rating/runtime filters, and unlimited family members. The free version gives you AI picks, mood and title search, a streaming-platform filter, genre browsing, and age-safe filters at no cost.",
   },
   {
     question: "Does Next Movie work outside the US?",
