@@ -241,7 +241,6 @@ export default function ClientPage() {
     language?: string; languageName?: string; originCountry?: "IR";
     minRating?: number; maxRuntime?: number;
   }>({});
-  const [showFilterBar, setShowFilterBar] = useState(false);
   const [pickerOffer, setPickerOffer] = useState<PickerPremiumFeature | null>(null);
   const [pickerTool, setPickerTool] = useState<PickerPremiumFeature | null>(null);
   const pickerToolDialog = useRef<HTMLDialogElement>(null);
@@ -409,7 +408,6 @@ export default function ClientPage() {
     }
     setGuestMode(true);
     setDiscoverFilters((snap.discoverFilters as typeof discoverFilters) || {});
-    setShowFilterBar(Boolean(snap.showFilterBar));
     setActiveMood((snap.activeMood as string) || null);
     setGuestMaxRating((snap.guestMaxRating as string) ?? "PG");
     setGuestRatingTouched(Boolean(snap.guestRatingTouched));
@@ -479,7 +477,6 @@ export default function ClientPage() {
         activeCategory,
         minDecade,
         discoverFilters,
-        showFilterBar,
         activeMood,
         selectedMovies: [...selectedIds].flatMap((id) => seenMoviesRef.current.get(id) ?? []),
         selectedIds: Array.from(selectedIds),
@@ -498,7 +495,7 @@ export default function ClientPage() {
         savedAt: Date.now(),
       }));
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount, countryOverride, seededContext]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, activeMood, extraPickCount, countryOverride, seededContext]);
 
   // A real sign-in supersedes any saved guest session — drop it so it can
   // never resurface stale picks after logging out and returning as a guest.
@@ -1031,7 +1028,6 @@ export default function ClientPage() {
     if (provider) {
       setContentType("movie");
       setDiscoverFilters({ providerId: provider, providerName: providersForRegion(countryOverride).find((item) => item.id === provider)?.name });
-      setShowFilterBar(true);
       setStep("pick");
       loadGrid(1, false, null, "movie", member.max_rating || defaultMaxRatingForAge(member.age), provider);
       return;
@@ -1167,7 +1163,6 @@ export default function ClientPage() {
     if (provider) {
       setContentType("movie");
       setDiscoverFilters({ providerId: provider, providerName: providersForRegion(countryOverride).find((item) => item.id === provider)?.name });
-      setShowFilterBar(true);
     }
     loadGrid(1, false, pending?.genreId ?? null, provider ? "movie" : pending?.type ?? mood?.type, cap, provider);
   };
@@ -1196,7 +1191,6 @@ export default function ClientPage() {
       if (provider) {
         setContentType("movie");
         setDiscoverFilters({ providerId: provider, providerName: providersForRegion(countryOverride).find((item) => item.id === provider)?.name });
-        setShowFilterBar(true);
       }
       loadGrid(1, false, null, provider ? "movie" : undefined, guestMaxRating, provider);
     }
@@ -1358,7 +1352,6 @@ export default function ClientPage() {
       setStep(all.length ? "results" : "pick");
       if (!all.length) {
         if (data.context?.providerId) {
-          setShowFilterBar(true);
           setError(`No eligible picks were found on ${discoverFilters.providerName || "the selected service"} in ${WATCH_REGIONS[data.context.region]}. Choose Any platform to check other services.`);
         } else if (data.context) {
           setError(`No released movies with watch listings in ${WATCH_REGIONS[data.context.region]} met ${data.context.maxRating ? `the ${data.context.maxRating} rating cap` : "your search filters"} after broadening. Try different picks.`);
@@ -1637,7 +1630,6 @@ export default function ClientPage() {
       setActiveGenre(null);
       setActiveCategory("for-you");
       setDiscoverFilters({});
-      setShowFilterBar(false);
       void loadGrid(1, false, null, undefined, undefined, 0);
     }
   };
@@ -1877,6 +1869,8 @@ export default function ClientPage() {
     const count = selectedIds.size;
     const availableServices = providersForRegion(countryOverride);
     const serviceNames = availableServices.filter((service) => preferredProviders.includes(service.id)).map((service) => service.name);
+    const platformName = availableServices.find((service) => service.id === discoverFilters.providerId)?.name
+      || discoverFilters.providerName;
     const label = contentType === "show" ? "shows" : "movies";
     const displayedGridMovies = searchMode === "person" ? personMovies : searchMode === "search" ? searchResults : gridMovies;
     const gridIsLoading = searchMode === "person" ? personLoading : searchMode === "search" ? searchLoading : loadingGrid;
@@ -2024,44 +2018,15 @@ export default function ClientPage() {
             onClick={() => setShowProvidersPanel(true)}
             className="mb-4 w-full rounded-2xl border border-gray-800/50 bg-gray-900/40 px-3 py-2.5 text-center text-sm text-gray-200 hover:bg-gray-800/60"
           >
-            <span className="block font-semibold">{serviceNames.length ? `Your services: ${serviceNames.join(", ")}` : "Add your streaming services"}</span>
+            <span className="block font-semibold">Streaming services</span>
             <span className="block text-xs text-gray-300">
-              {serviceNames.length ? "Movies on these show first · Change" : "Movies you can watch tonight show first"}
+              {contentType === "movie" && discoverFilters.providerId
+                ? `Only on ${platformName || "the selected platform"} · Change`
+                : serviceNames.length
+                  ? `Your services: ${serviceNames.join(", ")} · Change`
+                  : "Add your services to see what you can watch tonight"}
             </span>
           </button>
-
-          {/* Free platform filter */}
-          {contentType === "movie" && (
-            <>
-              <button
-                onClick={() => setShowFilterBar((v) => !v)}
-                className="w-full flex items-center justify-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2.5 mb-3 transition-all"
-              >
-                ⚙️ {discoverFilters.providerId ? "Streaming platform selected · Edit" : "Filter by streaming platform"}
-              </button>
-              {showFilterBar && (
-                <div className="mb-4">
-                  <InlineFilters
-                    filters={discoverFilters}
-                    onChange={setDiscoverFilters}
-                    onClear={() => setDiscoverFilters((filters) => ({ ...filters, providerId: undefined, providerName: undefined }))}
-                    region={countryOverride}
-                    fields={["provider"]}
-                  />
-                  {hasActiveDiscoverFilter && (
-                    <div className="flex justify-center mt-2">
-                      <button
-                        onClick={() => void handleApplyDiscoverFilters()}
-                        className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold px-5 py-2 rounded-full text-sm transition-all"
-                      >
-                        Show matching movies
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </>
-          )}
 
           {/* Search */}
           <div className="relative mb-3">
@@ -2386,18 +2351,21 @@ export default function ClientPage() {
             className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm px-4 pb-4 sm:pb-0"
             onClick={(e) => { if (e.target === e.currentTarget) setShowProvidersPanel(false); }}
           >
-            <div className="bg-gray-900 border border-gray-700/50 rounded-3xl p-6 w-full max-w-md shadow-2xl">
-              <div className="flex items-center justify-between mb-1">
-                <h2 className="text-xl font-bold text-white">📺 What do you have?</h2>
-                <button onClick={() => setShowProvidersPanel(false)} className="text-gray-500 hover:text-gray-300 text-xl leading-none">&times;</button>
+            <div role="dialog" aria-modal="true" aria-labelledby="streaming-services-heading" className="max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-gray-700/50 bg-gray-900 p-5 shadow-2xl">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h2 id="streaming-services-heading" className="text-xl font-bold text-white">Streaming services</h2>
+                <button type="button" aria-label="Close" onClick={() => setShowProvidersPanel(false)} className="px-2 text-xl text-gray-300 hover:text-white">&times;</button>
               </div>
-              <p className="text-gray-500 text-sm mb-4">Movies on your selected services show first.</p>
+              <h3 className="text-sm font-semibold text-white">Your services</h3>
+              <p className="mb-3 text-xs text-gray-300">Movies on these show first.</p>
               <div className="grid grid-cols-2 gap-2 mb-5">
                 {providersForRegion(countryOverride).map((p) => {
                   const isSelected = preferredProviders.includes(p.id);
                   return (
                     <button
                       key={p.id}
+                      type="button"
+                      aria-pressed={isSelected}
                       onClick={() =>
                         setPreferredProviders((prev) =>
                           prev.includes(p.id) ? prev.filter((id) => id !== p.id) : [...prev, p.id]
@@ -2414,11 +2382,35 @@ export default function ClientPage() {
                   );
                 })}
               </div>
+              {contentType === "movie" && (
+                <div className="mb-4 border-t border-gray-700 pt-4">
+                  <label className="block text-sm font-semibold text-white">
+                    Only show movies on
+                    <select
+                      className="mt-2 block w-full rounded-lg border border-gray-700 bg-gray-800 px-3 py-2 text-sm text-white"
+                      value={discoverFilters.providerId || ""}
+                      onChange={(event) => {
+                        const selected = availableServices.find((service) => service.id === Number(event.target.value));
+                        setDiscoverFilters((filters) => ({ ...filters, providerId: selected?.id, providerName: selected?.name }));
+                      }}
+                    >
+                      <option value="">Any platform</option>
+                      {availableServices.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
+                    </select>
+                  </label>
+                  {discoverFilters.providerId && (
+                    <button type="button" onClick={() => {
+                      handleSavePreferredProviders(preferredProviders);
+                      void handleApplyDiscoverFilters();
+                    }} className="mt-3 text-sm font-semibold text-purple-200 underline">Show matching movies</button>
+                  )}
+                </div>
+              )}
               <button
                 onClick={() => handleSavePreferredProviders(preferredProviders)}
                 className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold py-2.5 rounded-full text-sm transition-all"
               >
-                {preferredProviders.length > 0 ? "Save" : "Skip for now"}
+                Done
               </button>
             </div>
           </div>
