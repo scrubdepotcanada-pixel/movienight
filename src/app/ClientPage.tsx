@@ -2078,11 +2078,12 @@ export default function ClientPage() {
           </div>
 
           {(status === "unauthenticated" || (status === "authenticated" && billingIdentity && billingIdentity === session?.user?.id)) && (
-            <div role="group" aria-label="Premium picker features" className="mb-3 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
+            <div role="group" aria-label="Premium picker features" className="relative mb-3 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
               {PICKER_PREMIUM_FEATURES.filter(({ id }) => contentType === "movie" || id === "country" || id === "profiles").map((feature) => (
                 <button
                   key={feature.id}
                   type="button"
+                  aria-label={isPremium ? feature.label : `${feature.label} · Premium`}
                   onClick={() => {
                     if (!isPremium) {
                       setPickerOffer(feature);
@@ -2096,7 +2097,6 @@ export default function ClientPage() {
                 >
                   {!isPremium && <span aria-hidden="true">🔒</span>}
                   {feature.label}
-                  {!isPremium && <span className="sr-only"> · Premium</span>}
                 </button>
               ))}
             </div>
@@ -2610,8 +2610,8 @@ export default function ClientPage() {
             <div aria-label="Premium refinement options" className="mb-2 flex flex-wrap items-center gap-1.5">
               <span className="text-sm text-gray-300">Refine</span>
               {REFINEMENTS.map(({ label, detail, id }) => (
-                <button key={id} type="button" onClick={() => openResultsOffer({ placement: "refine_bar", id, detail })} className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-purple-700/70 px-2 py-1 text-[11px] text-purple-200 hover:bg-purple-900/50 sm:px-3 sm:text-xs">
-                  <span aria-hidden="true">🔒 </span>{label}<span className="sr-only"> · Premium</span>
+                <button key={id} type="button" aria-label={`${label} · Premium`} onClick={() => openResultsOffer({ placement: "refine_bar", id, detail })} className="inline-flex min-h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-purple-700/70 px-2 py-1 text-[11px] text-purple-200 hover:bg-purple-900/50 sm:px-3 sm:text-xs">
+                  <span aria-hidden="true">🔒 </span>{label}
                 </button>
               ))}
             </div>
