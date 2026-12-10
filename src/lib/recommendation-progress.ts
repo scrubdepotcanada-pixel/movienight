@@ -1,3 +1,15 @@
+export interface SeededMovieContext {
+  limit: number;
+  returnedCount: number;
+  region: string;
+  maxRating: string | null;
+  genreId: number | null;
+  providerId: number | null;
+  broadenedGenre: boolean;
+  reusedCount: number;
+  catalogCount: number;
+}
+
 export const RECOMMENDATION_STEPS = [
   "Matching your taste",
   "Checking ratings and streaming availability",

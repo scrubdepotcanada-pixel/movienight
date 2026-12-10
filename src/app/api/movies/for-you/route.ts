@@ -6,7 +6,7 @@ import type { RecommendationStage } from "@/lib/recommendation-progress";
 import { matchesProvider } from "@/lib/provider-label";
 import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { NextRequest, NextResponse } from "next/server";
-import { resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, ANIMATION_GENRE_ID } from "@/lib/tmdb";
+import { resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, type Movie } from "@/lib/tmdb";
 import { getForYouAI } from "@/lib/openai";
 import { getMemberRestrictions } from "@/lib/member";
 import { isMovieAllowed } from "@/lib/ageRating";
@@ -20,7 +20,7 @@ export function POST(req: NextRequest) {
 }
 
 async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean) {
-  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, preferredProviderIds, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
+  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, preferredProviderIds, excludeIds: clientExcludeIds, shownIds: clientShownIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   progress(0);
   const picks: MovieSeed[] = Array.isArray(moviePicks) && moviePicks.length > 0
@@ -61,6 +61,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   // empty for every guest request the way it used to be.
   let dislikedTitles: string[] = Array.isArray(clientExcludeTitles) ? clientExcludeTitles.map(String) : [];
   let excludeIds = new Set<number>(Array.isArray(clientExcludeIds) ? clientExcludeIds.map(Number) : []);
+  const shownIds = new Set<number>(Array.isArray(clientShownIds) ? clientShownIds.map(Number) : []);
   const allLikedMovies: MovieSeed[] = [...picks];
 
   if (memberId) {
@@ -98,64 +99,79 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const today = new Date().toISOString().slice(0, 10);
   const currentPicks = picks.slice(0, 3);
 
+  const limit = premium?.isPremium ? 30 : 20;
   const relatedRequest = getSeedMatches(currentPicks, locale);
-  const backfillRequest = discoverMovies({
-    genre: genreId || undefined,
-    ...(serviceFilter && { providerId: serviceId, watchRegion: region, monetizationTypes: "flatrate" }),
-    excludeGenre: genreId && genreId !== ANIMATION_GENRE_ID ? ANIMATION_GENRE_ID : undefined,
-    minYear: minYear || undefined,
-    sortBy: "vote_count.desc",
-    minVoteCount: 500,
-    maxRating: maxRating || undefined,
-  }, locale).catch(() => []);
-
   const aiStarted = performance.now();
   const suggestions = await getForYouAI(allLikedMovies, watchedTitles, dislikedTitles, maxRating, genreName, minDecade, req.signal, currentPicks);
   const tmdbStarted = performance.now();
   if (canceled()) return new Response(null, { status: 499 });
   progress(1);
-  const [modelMovies, related, backfill] = await Promise.all([
-    resolveAISuggestions(suggestions, locale),
-    relatedRequest,
-    backfillRequest,
-  ]);
+  const [modelMovies, related] = await Promise.all([resolveAISuggestions(suggestions, locale), relatedRequest]);
   const excludedTitles = new Set(
     [...allLikedMovies.map((m) => m.title), ...watchedTitles, ...dislikedTitles].map((title) => title.trim().toLowerCase())
   );
   const seen = new Set<number>([...excludeIds, ...currentPicks.flatMap((pick) => pick.tmdbId ? [pick.tmdbId] : [])]);
-  const selectable = (movie: (typeof modelMovies)[number] | (typeof related)[number] | (typeof backfill)[number]) =>
+  const selectable = (movie: Movie) =>
     !seen.has(movie.id) && !excludedTitles.has(movie.title.trim().toLowerCase()) &&
-    (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, genreId, today);
+    (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today);
   const modelEligible = modelMovies.filter((movie) => selectable(movie) && isMovieAllowed(movie.certification, maxRating));
 
-  function uniqueCandidates<T extends { id: number }>(items: T[], limit: number): T[] {
-    const unique: T[] = [];
-    for (const item of items) {
-      if (seen.has(item.id)) continue;
-      seen.add(item.id);
-      unique.push(item);
-      if (unique.length === limit) break;
-    }
-    return unique;
+  async function checkCandidates(candidates: (Movie & { recommendationSource: RecommendationSource })[]) {
+    const unique = candidates.filter((movie) => {
+      if (!selectable(movie)) return false;
+      seen.add(movie.id);
+      return true;
+    });
+    const checked = await Promise.all(unique.map(async (movie): Promise<RankedMovie | null> => {
+      const certification = movie.certification ?? await getMovieCertification(movie.id, locale);
+      if (!isMovieAllowed(certification, maxRating)) return null;
+      const providers = await getWatchProviders(movie.id, region);
+      if (!hasWatchOptions(providers)) return null;
+      if (serviceFilter && !providers.flatrate?.some((provider) => matchesProvider(provider, serviceId))) return null;
+      const reason = movie.reason || `Rated ${certification} · audience score ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes`;
+      return { ...movie, certification, reason, providers };
+    }));
+    return checked.filter((movie): movie is RankedMovie => movie !== null);
   }
 
-  const candidates = [
-    ...uniqueCandidates(modelEligible, 10).map((movie) => ({ ...movie, recommendationSource: "ai" as const })),
-    ...uniqueCandidates(related.filter(selectable), 40),
-    ...uniqueCandidates(familySafe ? [] : backfill.filter(selectable), 20).map((movie) => ({ ...movie, recommendationSource: "catalog" as const })),
-  ];
-  const checked = await Promise.all(candidates.map(async (movie): Promise<RankedMovie | null> => {
-    const certification = movie.certification ?? await getMovieCertification(movie.id, locale);
-    if (!isMovieAllowed(certification, maxRating)) return null;
-    const providers = await getWatchProviders(movie.id, region);
-    if (!hasWatchOptions(providers)) return null;
-    if (serviceFilter && !providers.flatrate?.some((provider) => matchesProvider(provider, serviceId))) return null;
-    const reason = movie.reason || `Audience rating ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes`;
-    return { ...movie, certification, reason, providers };
-  }));
-  const ranked = rankMovieRecommendations(checked.filter((movie): movie is RankedMovie => movie !== null), preferred).slice(0, 30);
-  const movies = ranked.slice(0, premium?.isPremium ? 30 : 20);
-  const extraPickCount = premium?.isPremium ? 0 : ranked.slice(20).filter((movie) => movie.recommendationSource !== "catalog").length;
+  const matchesGenre = (movie: RankedMovie) => !genreId || Boolean(movie.genre_ids?.includes(genreId));
+  const fresh = (movie: RankedMovie) => !shownIds.has(movie.id);
+  let eligible = await checkCandidates([
+    ...modelEligible.map((movie) => ({ ...movie, recommendationSource: "ai" as const })),
+    ...related,
+  ]);
+
+  if (eligible.filter((movie) => fresh(movie) && matchesGenre(movie)).length < limit && !canceled()) {
+    const catalogGenre = genreId || (familySafe ? 10751 : undefined);
+    const filters = {
+      ...(serviceFilter && { providerId: serviceId, watchRegion: region, monetizationTypes: "flatrate" }),
+      minYear: minYear || undefined,
+      minVoteCount: 100,
+      sortBy: "vote_count.desc",
+      maxRating: maxRating || undefined,
+    };
+    const pages = await Promise.all([
+      discoverMovies({ ...filters, genre: catalogGenre }, locale, 1).catch(() => []),
+      discoverMovies({ ...filters, genre: catalogGenre }, locale, 2).catch(() => []),
+      ...(genreId && genreId !== 10751
+        ? [discoverMovies({ ...filters, genre: familySafe ? 10751 : undefined }, locale).catch(() => [])]
+        : []),
+    ]);
+    eligible = [...eligible, ...await checkCandidates(
+      pages.flat().map((movie) => ({ ...movie, recommendationSource: "catalog" as const })),
+    )];
+  }
+
+  const ordered = rankMovieRecommendations(eligible, preferred);
+  const newExact = ordered.filter((movie) => fresh(movie) && matchesGenre(movie));
+  const newOtherGenres = ordered.filter((movie) => fresh(movie) && !matchesGenre(movie));
+  const matched = newExact.length >= limit ? newExact : ordered.filter(fresh);
+  const movies = [...matched, ...ordered.filter((movie) => !fresh(movie))].slice(0, limit);
+  const broadenedGenre = movies.some((movie) => !matchesGenre(movie));
+  const reusedCount = movies.filter((movie) => !fresh(movie)).length;
+  const extraPickCount = premium?.isPremium ? 0 : [...newExact, ...newOtherGenres]
+    .filter((movie) => movie.recommendationSource !== "catalog" && !movies.some((result) => result.id === movie.id) && (broadenedGenre || matchesGenre(movie)))
+    .slice(0, 10).length;
   const counts: Record<RecommendationSource, number> = { ai: 0, related: 0, catalog: 0 };
   for (const movie of movies) counts[movie.recommendationSource]++;
 
@@ -184,6 +200,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     movies,
     extraPickCount,
     region,
+    context: { limit, returnedCount: movies.length, region, maxRating, genreId, providerId: serviceFilter ? serviceId : null, broadenedGenre, reusedCount, catalogCount: counts.catalog },
     selection: { ...counts, modelCandidates: suggestions.length, modelEligible: modelEligible.length },
   }, {
     headers: {

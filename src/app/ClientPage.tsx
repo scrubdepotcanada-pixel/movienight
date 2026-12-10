@@ -14,7 +14,7 @@ import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/
 import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
 import CountrySwitch from "@/components/CountrySwitch";
 import { providersForRegion } from "@/lib/providers";
-import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage } from "@/lib/recommendation-progress";
+import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage, type SeededMovieContext } from "@/lib/recommendation-progress";
 
 interface WatchProvider {
   provider_id: number;
@@ -87,7 +87,7 @@ function sortForDisplay(movies: Movie[], preferredProviderIds: number[]): Movie[
 const GENRE_MAP: Record<string, string> = {
   "28": "Action", "35": "Comedy", "18": "Drama", "27": "Horror",
   "878": "Sci-Fi", "10749": "Romance", "53": "Thriller", "16": "Animation",
-  "14": "Fantasy", "99": "Documentary", "9648": "Mystery", "12": "Adventure",
+  "14": "Fantasy", "99": "Documentary", "9648": "Mystery", "12": "Adventure", "10751": "Family",
 };
 
 const TV_GENRE_MAP: Record<string, string> = {
@@ -286,6 +286,8 @@ export default function ClientPage() {
   const [isPremium, setIsPremium] = useState(false);
   const [billingIdentity, setBillingIdentity] = useState<string | null>(null);
   const [extraPickCount, setExtraPickCount] = useState(0);
+  const [seededContext, setSeededContext] = useState<SeededMovieContext | null>(null);
+  const resettingGuest = useRef(false);
   const [resultsOffer, setResultsOffer] = useState<ResultsOffer | null>(null);
   const [saveOffer, setSaveOffer] = useState<SavedPick | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
@@ -324,6 +326,8 @@ export default function ClientPage() {
   }
 
   function resetGuest() {
+    resettingGuest.current = true;
+    recommendationRequest.current?.controller.abort();
     clearGuestStorage();
     window.location.replace("/?fresh=1&guest=1");
   }
@@ -408,6 +412,7 @@ export default function ClientPage() {
     setPicksStash(restoredStash);
     rememberMovies([...(restoredStash.movie || []), ...(restoredStash.show || [])].map((p) => p.movie));
     setExtraPickCount(typeof snap.extraPickCount === "number" ? snap.extraPickCount : 0);
+    setSeededContext((snap.seededContext as SeededMovieContext) ?? null);
     seedTitlesRef.current = Array.isArray(snap.seedTitles) ? (snap.seedTitles as string[]) : [];
     shownIdsRef.current = new Set(Array.isArray(snap.shownIds) ? (snap.shownIds as number[]) : []);
     guestLikedTitlesRef.current = Array.isArray(snap.guestLikedTitles) ? (snap.guestLikedTitles as string[]) : [];
@@ -442,7 +447,7 @@ export default function ClientPage() {
   };
 
   useEffect(() => {
-    if (!guestMode) return;
+    if (!guestMode || resettingGuest.current) return;
     if (step !== "pick" && step !== "results") return;
     try {
       localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({
@@ -465,6 +470,7 @@ export default function ClientPage() {
         recBuffer,
         seedTitles: seedTitlesRef.current,
         extraPickCount,
+        seededContext,
         shownIds: Array.from(shownIdsRef.current),
         guestLikedTitles: guestLikedTitlesRef.current,
         guestExcludedIds: Array.from(guestExcludedIdsRef.current),
@@ -473,7 +479,7 @@ export default function ClientPage() {
         savedAt: Date.now(),
       }));
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount, countryOverride]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount, countryOverride, seededContext]);
 
   // A real sign-in supersedes any saved guest session — drop it so it can
   // never resurface stale picks after logging out and returning as a guest.
@@ -823,6 +829,7 @@ export default function ClientPage() {
     setActiveMood(mood);
     setActiveCategory("mood");
     setExtraPickCount(0);
+    setSeededContext(null);
     seedTitlesRef.current = [];
     setLikedStreak([]);
     setMinDecade(null);
@@ -901,6 +908,7 @@ export default function ClientPage() {
     recommendationRequest.current = { controller, back: "pick" };
     setRecommendationStage(null);
     setExtraPickCount(0);
+    setSeededContext(null);
     seedTitlesRef.current = [];
     setStep("loading");
     setActiveMood(null);
@@ -1067,6 +1075,7 @@ export default function ClientPage() {
     recommendationRequest.current = { controller, back: "saved-genres" };
     setRecommendationStage(null);
     setExtraPickCount(0);
+    setSeededContext(null);
     seedTitlesRef.current = [];
     setStep("loading");
     const base = savedType === "show" ? "/api/shows" : "/api/movies";
@@ -1312,6 +1321,7 @@ export default function ClientPage() {
     setLikedStreak([]);
     seedTitlesRef.current = titles;
     setExtraPickCount(0);
+    setSeededContext(null);
 
     try {
       const res = await fetch(`${apiBase}/for-you`, {
@@ -1328,14 +1338,13 @@ export default function ClientPage() {
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
           minDecade: null,
           guestMaxRating,
-          // Shown-this-session dedup applies to everyone, signed in or
-          // not — picking a different 3 movies a minute later shouldn't
-          // resurface what the last round just showed.
-          excludeIds: Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
+          excludeIds: contentType === "movie" ? Array.from(guestExcludedIdsRef.current)
+            : Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
+          shownIds: contentType === "movie" ? Array.from(shownIdsRef.current) : undefined,
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
-      const data = await readRecommendationProgress<{ movies: Movie[]; extraPickCount?: number }>(res, (stage) => {
+      const data = await readRecommendationProgress<{ movies: Movie[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
         if (!controller.signal.aborted) setRecommendationStage(stage);
       });
       if (controller.signal.aborted) return;
@@ -1343,10 +1352,20 @@ export default function ClientPage() {
       const all = data.movies || [];
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setExtraPickCount(data.extraPickCount ?? 0);
+      setSeededContext(data.context ?? null);
       setRecommendations(all);
       setRecBuffer([]);
       setStep(all.length ? "results" : "pick");
-      if (!all.length) setError("No matches for these picks and filters. Try a different title or service.");
+      if (!all.length) {
+        if (data.context?.providerId) {
+          setShowFilterBar(true);
+          setError(`No eligible picks were found on ${discoverFilters.providerName || "the selected service"} in ${WATCH_REGIONS[data.context.region]}. Choose Any platform to check other services.`);
+        } else if (data.context) {
+          setError(`No released movies with watch listings in ${WATCH_REGIONS[data.context.region]} met ${data.context.maxRating ? `the ${data.context.maxRating} rating cap` : "your search filters"} after broadening. Try different picks.`);
+        } else {
+          setError("No matches for these picks and filters. Try a different title or service.");
+        }
+      }
     } catch {
       if (controller.signal.aborted) return;
       setError("Something went wrong. Please try again.");
@@ -1412,6 +1431,8 @@ export default function ClientPage() {
           body: JSON.stringify({
             movieTitles: combinedSeeds,
             category: activeCategory,
+            providerId: discoverFilters.providerId,
+            preferredProviderIds: preferredProviders,
             genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
             minDecade: effectiveDecade,
             guestMaxRating,
@@ -1444,7 +1465,7 @@ export default function ClientPage() {
       });
     } catch {}
     setFetchingMore(false);
-  }, [selectedMember, activeCategory, activeGenre, activeMood, fetchingMore, minDecade, apiBase, contentType, guestMaxRating, recommendations, recBuffer, buildDiscoverParams]);
+  }, [selectedMember, activeCategory, activeGenre, activeMood, fetchingMore, minDecade, apiBase, contentType, guestMaxRating, recommendations, recBuffer, buildDiscoverParams, discoverFilters.providerId, preferredProviders]);
 
   const LIKE_STREAK_THRESHOLD = 5;
 
@@ -1605,6 +1626,7 @@ export default function ClientPage() {
     handleBackToDiscovery();
     seedTitlesRef.current = [];
     setExtraPickCount(0);
+    setSeededContext(null);
     setResultsOffer(null);
     setSaveOffer(null);
     // Deliberately NOT clearing shownIdsRef — it accumulates for the whole
@@ -1612,7 +1634,13 @@ export default function ClientPage() {
     // what's already been shown and start repeating it.
     guestLikedTitlesRef.current = [];
     setStep("pick");
-    if (reload) loadGrid(1, false, activeGenre);
+    if (reload) {
+      setActiveGenre(null);
+      setActiveCategory("for-you");
+      setDiscoverFilters({});
+      setShowFilterBar(false);
+      void loadGrid(1, false, null, undefined, undefined, 0);
+    }
   };
 
   const handleBackToGenres = () => {
@@ -2473,6 +2501,24 @@ export default function ClientPage() {
     const seeds = seedTitlesRef.current.slice(0, 3);
     const hiddenByDecade = recommendations.length > 0 && displayedRecommendations.length === 0;
 
+    const resultService = seededContext?.providerId
+      ? providersForRegion(seededContext.region).find((provider) => provider.id === seededContext.providerId)?.name
+        ?? discoverFilters.providerName ?? "Selected streaming service"
+      : activeCategory === "filtered" && discoverFilters.providerId
+        ? discoverFilters.providerName || "Selected streaming service"
+        : null;
+    const resultGenre = seededContext?.genreId ? genreLabel(String(seededContext.genreId), contentType) : null;
+    const audience = seededContext?.maxRating ?? selectedMember?.max_rating ?? guestMaxRating;
+    const resultFilterLabels = [
+      WATCH_REGIONS[seededContext?.region ?? region],
+      audience && audience !== "ALL" ? `${audience} and under` : "All ratings",
+      resultService ?? "All services",
+      resultGenre ? `${resultGenre}${seededContext?.broadenedGenre ? " + other genres" : ""}` : null,
+      activeCategory === "filtered" ? discoverFilters.languageName : null,
+      activeCategory === "filtered" && discoverFilters.maxRuntime ? `Up to ${discoverFilters.maxRuntime} min` : null,
+      activeCategory === "filtered" && discoverFilters.minRating ? `${discoverFilters.minRating}+ score` : null,
+    ].filter((item): item is string => Boolean(item));
+
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header
@@ -2516,6 +2562,15 @@ export default function ClientPage() {
                 <span className="text-red-300">← Nope</span><span aria-hidden="true"> · </span><span className="text-green-300">Like →</span>
               </p>
             )}
+          </div>
+
+          <div className="mb-3 space-y-1 text-xs text-gray-300" aria-label="Active result filters">
+            <p>Filters: {resultFilterLabels.join(" · ")}</p>
+            {seededContext && seededContext.returnedCount < seededContext.limit && (
+              <p role="status">Only {seededContext.returnedCount} released movies with watch listings matched these filters after broadening.{resultService ? " Try Any platform for more." : ""}</p>
+            )}
+            {seededContext?.broadenedGenre && <p>Included other genres to find more matches.</p>}
+            {Boolean(seededContext?.reusedCount) && <p>Included {seededContext?.reusedCount} previously shown picks after finding new matches.</p>}
           </div>
 
           {showFreeOffers && contentType === "movie" && displayedRecommendations.length > 0 && (
@@ -2980,7 +3035,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
       const url = contentType === "show"
         ? `/api/shows/details?showId=${movie.id}`
         : `/api/movies/details?movieId=${movie.id}`;
-      fetch(url, { signal: AbortSignal.timeout(8000) })
+      fetch(url, { signal: AbortSignal.timeout?.(8000) })
         .then(async (response) => {
           if (!response.ok) throw new Error("Details unavailable");
           setDetails(await response.json());
@@ -2993,7 +3048,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
       const providerUrl = contentType === "show"
         ? `/api/shows/providers?showId=${movie.id}`
         : `/api/movies/providers?movieId=${movie.id}`;
-      fetch(providerUrl, { signal: AbortSignal.timeout(8000) })
+      fetch(providerUrl, { signal: AbortSignal.timeout?.(8000) })
         .then((response) => response.ok ? response.json() : undefined)
         .then(setLocalProviders)
         .catch(() => {});
