@@ -232,6 +232,7 @@ export default function ClientPage() {
   // collapse the 4-button picker to a one-line summary so it isn't eating
   // ~140px of above-the-fold space on every return visit.
   const [guestRatingExpanded, setGuestRatingExpanded] = useState(false);
+  const findMoviesAudienceDialog = useRef<HTMLDialogElement>(null);
   const [preferredProviders, setPreferredProviders] = useState<number[]>([]);
   const [showProvidersPanel, setShowProvidersPanel] = useState(false);
   const [discoverFilters, setDiscoverFilters] = useState<{
@@ -1268,12 +1269,12 @@ export default function ClientPage() {
     { value: "ALL", label: "Adults", desc: "No restrictions", icon: "🎟️" },
   ];
 
-  const handleGuestRatingSelect = (rating: string) => {
+  const handleGuestRatingSelect = (rating: string, refreshGrid = true) => {
     setGuestMaxRating(rating);
     setGuestRatingTouched(true);
     setGuestRatingExpanded(false);
     setError(null);
-    loadGrid(1, false, activeGenre, undefined, rating);
+    if (refreshGrid) void loadGrid(1, false, activeGenre, undefined, rating);
   };
 
   const toggleMovie = (id: number) => {
@@ -1285,16 +1286,21 @@ export default function ClientPage() {
     });
   };
 
-  const handleGetRecommendations = async () => {
+  const handleGetRecommendations = async (confirmedRating?: string) => {
     const picked = Array.from(selectedIds)
       .map((id) => seenMoviesRef.current.get(id))
       .filter((m): m is Movie => Boolean(m));
     const moviePicks = picked.map((m: Movie) => ({ tmdbId: m.id, title: m.title }));
     const titles = picked.map((m: Movie) => m.title);
 
-    if (titles.length < PICK_COUNT) return;
-    if (guestMode && !selectedMember && !guestRatingTouched) {
-      setError("Pick who's watching above before we show you results.");
+    if (titles.length < PICK_COUNT) {
+      setSelectedIds(new Set(picked.map((movie) => movie.id)));
+      setError(`Some picks couldn’t be restored. Select ${PICK_COUNT} titles to continue.`);
+      return;
+    }
+    if (guestMode && !selectedMember && !guestRatingTouched && !confirmedRating) {
+      const dialog = findMoviesAudienceDialog.current;
+      if (dialog && !dialog.open) dialog.showModal();
       return;
     }
 
@@ -1329,7 +1335,7 @@ export default function ClientPage() {
           category,
           genreName: activeGenre ? genreMapFor(contentType)[activeGenre] : undefined,
           minDecade: null,
-          guestMaxRating,
+          guestMaxRating: confirmedRating ?? guestMaxRating,
           excludeIds: contentType === "movie" ? Array.from(guestExcludedIdsRef.current)
             : Array.from(new Set([...shownIdsRef.current, ...guestExcludedIdsRef.current])),
           shownIds: contentType === "movie" ? Array.from(shownIdsRef.current) : undefined,
@@ -1917,10 +1923,6 @@ export default function ClientPage() {
         />
 
         <div className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4">
-          {error && (
-            <div className="text-red-400 text-center text-sm mb-4">{error}</div>
-          )}
-
           {/* Who's watching — guests only, inline at the top, mandatory before results.
               Collapses to a one-line summary once confirmed, so it doesn't keep
               eating ~140px of above-the-fold space on every return visit. */}
@@ -2263,7 +2265,8 @@ export default function ClientPage() {
           )}
         </div>
 
-        <div className="sticky bottom-0 z-50 w-full min-w-0 border-t border-gray-800/50 bg-[#0a0a1a]/95 px-4 py-3 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-[#0a0a1a] before:to-transparent">
+        <div className="sticky bottom-0 z-50 w-full min-w-0 border-t border-gray-800/50 bg-[#0a0a1a]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-[#0a0a1a] before:to-transparent">
+          {error && <p role="alert" className="mx-auto mb-2 max-w-4xl text-sm text-red-300">{error}</p>}
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3">
               <div data-testid="picker-progress-dots" aria-hidden="true" className="flex gap-1.5">
@@ -2282,7 +2285,8 @@ export default function ClientPage() {
             </div>
 
             <button
-              onClick={handleGetRecommendations}
+              type="button"
+              onClick={() => void handleGetRecommendations()}
               disabled={count < PICK_COUNT}
               className={`px-3 py-2.5 rounded-full font-semibold text-sm transition-all shrink-0 sm:px-6 sm:text-base ${
                 count >= PICK_COUNT
@@ -2294,6 +2298,27 @@ export default function ClientPage() {
             </button>
           </div>
         </div>
+
+        {guestMode && !selectedMember && (
+          <dialog ref={findMoviesAudienceDialog} aria-labelledby="find-movies-audience-title"
+            className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-gray-700 bg-gray-900 p-5 text-white backdrop:bg-black/75">
+            <h2 id="find-movies-audience-title" className="text-lg font-semibold">Who&apos;s watching?</h2>
+            <p className="mt-1 text-sm text-gray-300">Choose an age rating to find picks for your group.</p>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              {GUEST_RATING_TIERS.map((tier) => (
+                <button key={tier.value} type="button" className="min-h-12 rounded-xl border border-gray-700 bg-gray-800 p-2 text-left text-sm hover:border-purple-400" onClick={() => {
+                  findMoviesAudienceDialog.current?.close();
+                  handleGuestRatingSelect(tier.value, false);
+                  void handleGetRecommendations(tier.value);
+                }}>
+                  {tier.icon} {tier.label}
+                  <span className="block text-xs text-gray-300">{tier.desc}</span>
+                </button>
+              ))}
+            </div>
+            <button type="button" className="mt-3 min-h-9 px-2 text-sm text-gray-300 underline" onClick={() => findMoviesAudienceDialog.current?.close()}>Cancel</button>
+          </dialog>
+        )}
 
         {/* Mood panel */}
         {showMoodPanel && (
