@@ -24,6 +24,7 @@ export interface Movie {
   genre_ids?: number[];
   reason?: string;
   original_language?: string;
+  original_title?: string;
   spoken_languages?: { iso_639_1: string }[];
 }
 
@@ -372,6 +373,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
   return (data.results || []).slice(0, 20).map((m: Record<string, unknown>) => ({
     id: Number(m.id),
     title: String(m.title || ""),
+    original_title: typeof m.original_title === "string" ? m.original_title : undefined,
     original_language: typeof m.original_language === "string" ? m.original_language : undefined,
     poster_path: m.poster_path ? String(m.poster_path) : null,
     vote_average: Number(m.vote_average || 0),
@@ -392,6 +394,7 @@ export async function getSimilarMovies(movieId: number, locale?: string): Promis
   return (data.results || []).map((m: Record<string, unknown>) => ({
     id: Number(m.id),
     title: String(m.title || ""),
+    original_title: typeof m.original_title === "string" ? m.original_title : undefined,
     poster_path: m.poster_path ? String(m.poster_path) : null,
     vote_average: Number(m.vote_average || 0),
     vote_count: Number(m.vote_count || 0),
@@ -411,6 +414,7 @@ export async function getRecommendedMovies(movieId: number, locale?: string): Pr
   return (data.results || []).map((m: Record<string, unknown>) => ({
     id: Number(m.id),
     title: String(m.title || ""),
+    original_title: typeof m.original_title === "string" ? m.original_title : undefined,
     poster_path: m.poster_path ? String(m.poster_path) : null,
     vote_average: Number(m.vote_average || 0),
     vote_count: Number(m.vote_count || 0),

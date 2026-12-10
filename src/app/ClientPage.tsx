@@ -37,6 +37,7 @@ interface Movie {
   genre_ids?: number[];
   reason?: string;
   original_language?: string;
+  original_title?: string;
   spoken_languages?: { iso_639_1: string }[];
   recommendationSource?: "ai" | "related" | "catalog";
   providers?: {
@@ -2663,7 +2664,7 @@ export default function ClientPage() {
                   onSwipeRight={() => handleSwipe(movie, "right")}
                   isSwiping={swipingId === movie.id}
                 >
-                  <ResultCard movie={movie} index={i} contentType={contentType} region={region} key={region} />
+                  <ResultCard movie={movie} index={i} contentType={contentType} region={region} preferOriginalTitle={isPremium && contentType === "movie"} key={region} />
                 </SwipeableCard>
                 {showFreeOffers && (
                   <div className="mt-2 flex justify-end">
@@ -3048,6 +3049,7 @@ interface MovieDetails {
   cast: { name: string; character: string }[];
   tagline: string | null;
   original_language?: string;
+  original_title?: string;
   spoken_languages?: { iso_639_1: string }[];
 }
 
@@ -3055,13 +3057,17 @@ function providersMatchRegion(providers: Movie["providers"], region: WatchRegion
   return providers?.link?.match(/[?&]locale=([A-Z]{2})(?:&|$)/i)?.[1]?.toUpperCase() === region;
 }
 
-function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show" }) {
+function ResultCard({ movie, index, region, contentType = "movie", preferOriginalTitle = false }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show"; preferOriginalTitle?: boolean }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const pendingDetails = useRef(false);
   const [detailsError, setDetailsError] = useState(false);
   const runtime = details?.runtime ?? movie.runtime;
-  const originalLanguage = movieLanguageName(details?.original_language ?? movie.original_language);
+  const originalLanguageCode = details?.original_language ?? movie.original_language;
+  const originalLanguage = movieLanguageName(originalLanguageCode);
+  const originalTitle = details?.original_title?.trim() || movie.original_title?.trim();
+  const showOriginalTitle = preferOriginalTitle && originalLanguageCode !== "en" && Boolean(originalTitle && originalTitle !== movie.title);
+  const displayTitle = showOriginalTitle ? originalTitle : movie.title;
   const spokenLanguages = [...new Set((details?.spoken_languages ?? movie.spoken_languages ?? [])
     .map((entry) => movieLanguageName(entry.iso_639_1)).filter(Boolean))];
   const [localProviders, setLocalProviders] = useState<Movie["providers"]>();
@@ -3139,8 +3145,9 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
           <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:p-4">
             <div>
               <h3 className="line-clamp-2 text-base font-bold leading-tight text-white sm:text-xl">
-                {movie.title}
+                <bdi lang={showOriginalTitle ? originalLanguageCode : undefined}>{displayTitle}</bdi>
               </h3>
+              {showOriginalTitle && <p className="mt-1 line-clamp-1 text-xs text-gray-300">{movie.title}</p>}
               <p className="mt-1 text-xs text-gray-300 sm:text-sm">
                 {movie.release_date?.slice(0, 4)}
               {movie.runtime ? ` · ${movie.runtime} min` : ""}</p>
@@ -3199,7 +3206,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
           <div className="px-4 pt-4 pb-2 border-b border-gray-800/50">
             <div className="flex items-center justify-between mb-1.5">
               <h3 className="text-white font-bold text-lg leading-tight line-clamp-1 flex-1 mr-2">
-                {movie.title}
+                <bdi lang={showOriginalTitle ? originalLanguageCode : undefined}>{displayTitle}</bdi>
               </h3>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="text-amber-400 font-bold text-sm">★ {movie.vote_average?.toFixed(1)}</span>
@@ -3208,6 +3215,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
                 )}
               </div>
             </div>
+            {showOriginalTitle && <p className="mb-1 text-sm text-gray-300">{movie.title}</p>}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-400">
               <span>{movie.release_date?.slice(0, 4)}</span>
               {runtime && <><span>·</span><span>{formatRuntime(runtime)}</span></>}

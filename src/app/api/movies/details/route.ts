@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
     id: details.id,
     title: details.title,
     original_language: details.original_language,
+    original_title: details.original_title,
     spoken_languages: details.spoken_languages,
     certification,
     poster_path: details.poster_path || null,

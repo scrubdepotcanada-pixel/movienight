@@ -113,6 +113,7 @@ export async function GET(req: NextRequest) {
         ...movie,
         certification,
         original_language: details?.original_language ?? movie.original_language,
+        original_title: details?.original_title ?? movie.original_title,
         spoken_languages: details?.spoken_languages,
         runtime: details?.runtime,
         reason, providers, recommendationSource: "catalog",
