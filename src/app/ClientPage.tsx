@@ -2301,11 +2301,11 @@ export default function ClientPage() {
 
         {/* Fade above the fixed bottom bar — a scroll affordance so content
             that lands near the fold reads as "more below", not a hard clip */}
-        <div className="fixed bottom-[69px] left-0 right-0 h-10 bg-gradient-to-t from-[#0a0a1a] to-transparent pointer-events-none z-40" />
+        <div className="fixed inset-x-0 bottom-[69px] h-10 w-full max-w-[100dvw] bg-gradient-to-t from-[#0a0a1a] to-transparent pointer-events-none z-40" />
 
         {/* Bottom bar */}
-        <div className="fixed bottom-0 left-0 right-0 bg-[#0a0a1a]/95 backdrop-blur-md border-t border-gray-800/50 px-4 py-3 z-50">
-          <div className="max-w-4xl mx-auto flex items-center justify-between gap-3">
+        <div className="fixed inset-x-0 bottom-0 w-full max-w-[100dvw] bg-[#0a0a1a]/95 backdrop-blur-md border-t border-gray-800/50 px-4 py-3 z-50">
+          <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3">
               <div data-testid="picker-progress-dots" aria-hidden="true" className="flex gap-1.5">
                 {Array.from({ length: PICK_COUNT }, (_, i) => i).map((i) => (
@@ -2325,7 +2325,7 @@ export default function ClientPage() {
             <button
               onClick={handleGetRecommendations}
               disabled={count < PICK_COUNT}
-              className={`px-6 py-2.5 rounded-full font-semibold text-base transition-all shrink-0 ${
+              className={`px-3 py-2.5 rounded-full font-semibold text-sm transition-all shrink-0 sm:px-6 sm:text-base ${
                 count >= PICK_COUNT
                   ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500 shadow-lg shadow-purple-500/25"
                   : "bg-gray-800 text-gray-600 cursor-not-allowed"
