@@ -7,7 +7,7 @@ import { FeatureNotify, LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, Resul
 import { getUpgradePlacement, PENDING_SAVED_PICK_KEY, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
-import InlineFilters from "@/components/InlineFilters";
+import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
 import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
@@ -62,6 +62,17 @@ interface Member {
 
 const TMDB_IMG = "https://image.tmdb.org/t/p";
 const PICK_COUNT = 3;
+
+const PICKER_PREMIUM_FEATURES = [
+  { id: "person", label: "Actor/Director", description: "Search for an actor or director and browse movies they worked on." },
+  { id: "language", label: "Language", description: "Find movies in their original language, including English and Persian, or browse Iranian Cinema." },
+  { id: "runtime", label: "Runtime", description: "Set a maximum runtime to find movies that fit the time you have tonight." },
+  { id: "rating", label: "8+ rating", description: "Find movies with an audience score of 8 out of 10 or higher." },
+  { id: "country", label: "More countries", description: "Browse streaming availability in more countries and see where each title is listed." },
+  { id: "profiles", label: "Unlimited profiles", description: "Give everyone a family profile with their own age cap and recommendations." },
+] as const;
+type PickerPremiumFeature = typeof PICKER_PREMIUM_FEATURES[number];
+
 
 // TODO: replace with the real ad-unit slot ids from AdSense (Ads > By ad
 // unit > Display ads) — these are the client/publisher id only, not slots.
@@ -227,6 +238,13 @@ export default function ClientPage() {
     minRating?: number; maxRuntime?: number;
   }>({});
   const [showFilterBar, setShowFilterBar] = useState(false);
+  const [pickerOffer, setPickerOffer] = useState<PickerPremiumFeature | null>(null);
+  const [pickerTool, setPickerTool] = useState<PickerPremiumFeature | null>(null);
+  const pickerToolDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = pickerToolDialog.current;
+    if (pickerTool && dialog && !dialog.open) dialog.showModal();
+  }, [pickerTool]);
   const [gridMovies, setGridMovies] = useState<Movie[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   // Picks for the OTHER content type, stashed on toggle so switching
@@ -868,20 +886,20 @@ export default function ClientPage() {
     discoverFilters.providerId || discoverFilters.language || discoverFilters.originCountry || discoverFilters.minRating || discoverFilters.maxRuntime
   );
 
-  const buildDiscoverParams = useCallback((minYear?: string | null) => {
+  const buildDiscoverParams = useCallback((minYear?: string | null, filters = discoverFilters) => {
     const params = new URLSearchParams();
     if (minYear) params.set("minYear", minYear);
-    if (discoverFilters.providerId) {
-      params.set("providerId", String(discoverFilters.providerId));
-      if (discoverFilters.providerName) params.set("providerName", discoverFilters.providerName);
+    if (filters.providerId) {
+      params.set("providerId", String(filters.providerId));
+      if (filters.providerName) params.set("providerName", filters.providerName);
     }
-    if (discoverFilters.originCountry) params.set("originCountry", discoverFilters.originCountry);
-    if (discoverFilters.language) {
-      params.set("language", discoverFilters.language);
-      if (discoverFilters.languageName) params.set("languageName", discoverFilters.languageName);
+    if (filters.originCountry) params.set("originCountry", filters.originCountry);
+    if (filters.language) {
+      params.set("language", filters.language);
+      if (filters.languageName) params.set("languageName", filters.languageName);
     }
-    if (discoverFilters.minRating) params.set("minRating", String(discoverFilters.minRating));
-    if (discoverFilters.maxRuntime) params.set("maxRuntime", String(discoverFilters.maxRuntime));
+    if (filters.minRating) params.set("minRating", String(filters.minRating));
+    if (filters.maxRuntime) params.set("maxRuntime", String(filters.maxRuntime));
     if (selectedMember?.id) {
       params.set("memberId", String(selectedMember.id));
     } else if (guestMaxRating) {
@@ -892,8 +910,9 @@ export default function ClientPage() {
     return params;
   }, [discoverFilters, guestMaxRating, selectedMember?.id]);
 
-  const handleApplyDiscoverFilters = async () => {
-    if (!hasActiveDiscoverFilter) return;
+  const handleApplyDiscoverFilters = async (filters = discoverFilters) => {
+    if (!filters.providerId && !filters.language && !filters.originCountry && !filters.minRating && !filters.maxRuntime) return;
+    setDiscoverFilters(filters);
     if (guestMode && !selectedMember && !guestRatingTouched) {
       setError("Pick who's watching above before we show you results.");
       return;
@@ -913,7 +932,7 @@ export default function ClientPage() {
     setMinDecade(null);
     setEraExhausted(null);
     try {
-      const params = buildDiscoverParams();
+      const params = buildDiscoverParams(undefined, filters);
       const res = await fetch(`/api/movies/discover?${params}`, { signal: controller.signal });
       if (controller.signal.aborted) return;
       if (res.status === 403) {
@@ -2008,38 +2027,28 @@ export default function ClientPage() {
               : "Choose your services to see watchable-tonight picks first"}
           </button>
 
-          {/* Filters — platform, language, rating, runtime (movies only for now) */}
+          {/* Free platform filter */}
           {contentType === "movie" && (
             <>
               <button
                 onClick={() => setShowFilterBar((v) => !v)}
                 className="w-full flex items-center justify-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2.5 mb-3 transition-all"
               >
-                ⚙️ {hasActiveDiscoverFilter ? "Filters applied — tap to edit" : "Filter by platform, language, rating, or runtime"}
+                ⚙️ {discoverFilters.providerId ? "Streaming platform selected · Edit" : "Filter by streaming platform"}
               </button>
               {showFilterBar && (
                 <div className="mb-4">
                   <InlineFilters
                     filters={discoverFilters}
                     onChange={setDiscoverFilters}
-                    onClear={() => setDiscoverFilters({})}
-                    isPremium={isPremium}
+                    onClear={() => setDiscoverFilters((filters) => ({ ...filters, providerId: undefined, providerName: undefined }))}
                     region={countryOverride}
-                    onUpgrade={(feature) => setUpsellFeature(feature ?? "Filter by language, rating, or runtime — see exactly the movies you want")}
-                    fields={["provider", "language", "rating", "runtime"]}
+                    fields={["provider"]}
                   />
-                  {isPremium && !discoverFilters.language && !discoverFilters.originCountry && (
-                    <p className="mb-3 text-center text-xs text-gray-300">
-                      Browsing another country?{" "}
-                      <button type="button" className="text-purple-200 underline" onClick={() =>
-                        setDiscoverFilters((filters) => ({ ...filters, language: "en", languageName: "English" }))
-                      }>Choose English-language movies</button>
-                    </p>
-                  )}
                   {hasActiveDiscoverFilter && (
                     <div className="flex justify-center mt-2">
                       <button
-                        onClick={handleApplyDiscoverFilters}
+                        onClick={() => void handleApplyDiscoverFilters()}
                         className="bg-gradient-to-r from-purple-600 to-pink-600 text-white font-semibold px-5 py-2 rounded-full text-sm transition-all"
                       >
                         Show matching movies
@@ -2066,15 +2075,29 @@ export default function ClientPage() {
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500">🔍</span>
           </div>
 
-          {contentType === "movie" && !isPremium && (
-            <button
-              type="button"
-              onClick={() => setUpsellFeature("Search by actor or director and explore their filmography")}
-              className="mb-3 inline-flex items-center gap-2 rounded-xl border border-gray-600 px-3 py-1.5 text-sm text-gray-200 hover:border-purple-400 hover:text-white"
-            >
-              Search by actor or director
-              <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>
-            </button>
+          {(status === "unauthenticated" || (status === "authenticated" && billingIdentity && billingIdentity === session?.user?.id)) && (
+            <div role="group" aria-label="Premium picker features" className="mb-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
+              {PICKER_PREMIUM_FEATURES.filter(({ id }) => contentType === "movie" || id === "country" || id === "profiles").map((feature) => (
+                <button
+                  key={feature.id}
+                  type="button"
+                  onClick={() => {
+                    if (!isPremium) {
+                      setPickerOffer(feature);
+                    } else if (feature.id === "profiles") {
+                      setStep("select-member");
+                    } else {
+                      setPickerTool(feature);
+                    }
+                  }}
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-purple-700/70 px-3 text-xs font-medium text-purple-100 hover:bg-purple-900/50"
+                >
+                  {!isPremium && <span aria-hidden="true">🔒</span>}
+                  {feature.label}
+                  {!isPremium && <span className="sr-only"> · Premium</span>}
+                </button>
+              ))}
+            </div>
           )}
 
           {/* Genre filter chips */}
@@ -2403,6 +2426,63 @@ export default function ClientPage() {
           </div>
         )}
 
+        {pickerOffer && !isPremium && (
+          <PremiumModal featureTitle={pickerOffer.label} feature={pickerOffer.description} onClose={() => setPickerOffer(null)} />
+        )}
+        {pickerTool && isPremium && (
+          <dialog ref={pickerToolDialog} onClose={() => setPickerTool(null)} aria-labelledby="picker-tool-title"
+            className="fixed inset-x-0 bottom-0 top-auto mx-auto w-[calc(100%-2rem)] max-h-[80dvh] max-w-sm overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-5 text-white backdrop:bg-black/75 sm:inset-y-0 sm:m-auto">
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <h2 id="picker-tool-title" className="text-lg font-semibold">{pickerTool.label}</h2>
+              <button type="button" aria-label="Close" className="min-h-8 px-2 text-gray-300" onClick={() => pickerToolDialog.current?.close()}>×</button>
+            </div>
+            {pickerTool.id === "person" && (
+              <PersonSearch inlineOptions onSelect={(person) => {
+                pickerToolDialog.current?.close();
+                void handleSelectPerson(person);
+              }} onClear={() => {}} />
+            )}
+            {pickerTool.id === "country" && (
+              <CountrySwitch isPremium region={countryOverride} onChange={(country) => {
+                changePickerCountry(country);
+                pickerToolDialog.current?.close();
+              }} />
+            )}
+            {(pickerTool.id === "language" || pickerTool.id === "runtime") && (
+              <>
+                <InlineFilters
+                  filters={discoverFilters}
+                  onChange={setDiscoverFilters}
+                  onClear={() => setDiscoverFilters((filters) => pickerTool.id === "language"
+                    ? { ...filters, language: undefined, languageName: undefined, originCountry: undefined }
+                    : { ...filters, maxRuntime: undefined })}
+                  fields={[pickerTool.id]}
+                  inlineOptions
+                />
+                {pickerTool.id === "language" && !discoverFilters.language && !discoverFilters.originCountry && (
+                  <button type="button" className="mb-3 text-xs text-purple-200 underline" onClick={() =>
+                    setDiscoverFilters((filters) => ({ ...filters, language: "en", languageName: "English" }))
+                  }>Choose English-language movies</button>
+                )}
+              </>
+            )}
+            {pickerTool.id === "rating" && discoverFilters.minRating && (
+              <button type="button" className="mr-3 text-sm text-purple-200 underline" onClick={() => {
+                setDiscoverFilters((filters) => ({ ...filters, minRating: undefined }));
+                pickerToolDialog.current?.close();
+              }}>Clear rating filter</button>
+            )}
+            {(pickerTool.id === "language" || pickerTool.id === "runtime" || pickerTool.id === "rating") && (
+              <button type="button" className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-semibold hover:bg-purple-600 disabled:opacity-50"
+                disabled={pickerTool.id !== "rating" && !hasActiveDiscoverFilter}
+                onClick={() => {
+                  const filters = pickerTool.id === "rating" ? { ...discoverFilters, minRating: 8 } : discoverFilters;
+                  pickerToolDialog.current?.close();
+                  void handleApplyDiscoverFilters(filters);
+                }}>{pickerTool.id === "rating" ? "Show movies rated 8+" : "Show matching movies"}</button>
+            )}
+          </dialog>
+        )}
         {upsellFeature && <PremiumModal feature={upsellFeature} onClose={() => setUpsellFeature(null)} />}
       </div>
     );

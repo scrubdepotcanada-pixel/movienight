@@ -22,6 +22,7 @@ interface InlineFiltersProps {
   // their own genre/decade/actor-director UI elsewhere should pass only the
   // fields they actually want here, to avoid shipping a duplicate control.
   fields?: FilterField[];
+  inlineOptions?: boolean;
 }
 
 const GENRES = [
@@ -68,8 +69,8 @@ const RATINGS = [
   { label: "8+", value: 8 },
 ];
 
-function FilterDropdown({ label, value, children, active }: {
-  label: string; value: string; children: React.ReactNode; active: boolean;
+function FilterDropdown({ label, value, children, active, inlineOptions = false }: {
+  label: string; value: string; children: React.ReactNode; active: boolean; inlineOptions?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -100,7 +101,7 @@ function FilterDropdown({ label, value, children, active }: {
         </svg>
       </button>
       {open && (
-        <div className="absolute left-0 top-full mt-1 bg-gray-900 border border-gray-700/60 rounded-xl shadow-2xl z-[200] max-h-60 overflow-y-auto min-w-[140px]">
+        <div className={`mt-1 max-h-60 min-w-[140px] overflow-y-auto rounded-xl border border-gray-700/60 bg-gray-900 ${inlineOptions ? "" : "absolute left-0 top-full z-[200] shadow-2xl"}`}>
           <div onClick={() => setOpen(false)}>
             {children}
           </div>
@@ -133,10 +134,11 @@ interface PersonResult {
   profile_path: string | null;
 }
 
-function PersonSearch({ value, onSelect, onClear }: {
+export function PersonSearch({ value, onSelect, onClear, inlineOptions = false }: {
   value?: string;
   onSelect: (person: PersonResult) => void;
   onClear: () => void;
+  inlineOptions?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PersonResult[]>([]);
@@ -200,7 +202,7 @@ function PersonSearch({ value, onSelect, onClear }: {
         {loading && <span className="text-gray-600 text-xs">...</span>}
       </div>
       {open && (
-        <div className="absolute left-0 top-full mt-1 bg-gray-900 border border-gray-700/60 rounded-xl shadow-2xl z-[200] min-w-[180px]">
+        <div className={`mt-1 min-w-[180px] rounded-xl border border-gray-700/60 bg-gray-900 ${inlineOptions ? "" : "absolute left-0 top-full z-[200] shadow-2xl"}`}>
           {results.map(p => (
             <button
               key={p.id}
@@ -226,7 +228,7 @@ function trackFilter(name: string, value: string) {
   }).catch(() => {});
 }
 
-export default function InlineFilters({ filters, onChange, onClear, isPremium = true, region, onUpgrade, fields }: InlineFiltersProps) {
+export default function InlineFilters({ filters, onChange, onClear, isPremium = true, region, onUpgrade, fields, inlineOptions }: InlineFiltersProps) {
   const [detectedCountry, setDetectedCountry] = useState<string>("US");
   const show = (f: FilterField) => !fields || fields.includes(f);
 
@@ -275,7 +277,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
 
           {/* Language — premium only */}
           {show("language") && (isPremium ? (
-            <FilterDropdown label="Language / Cinema" value={filters.originCountry === "IR" ? "Iranian Cinema" : filters.languageName || "Any"} active={!!(filters.language || filters.originCountry)}>
+            <FilterDropdown inlineOptions={inlineOptions} label="Language / Cinema" value={filters.originCountry === "IR" ? "Iranian Cinema" : filters.languageName || "Any"} active={!!(filters.language || filters.originCountry)}>
               <DropdownItem label="Any language or cinema" selected={!filters.language && !filters.originCountry} onClick={() => update({ language: undefined, languageName: undefined, originCountry: undefined })} />
               <DropdownItem label="🇮🇷 Iranian Cinema" selected={filters.originCountry === "IR"} onClick={() => update({ originCountry: "IR", language: undefined, languageName: undefined })} />
               {LANGUAGES.map(l => (
@@ -326,7 +328,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
 
           {/* Runtime — premium only */}
           {show("runtime") && (isPremium ? (
-            <FilterDropdown label="Runtime" value={filters.maxRuntime ? `<${filters.maxRuntime}m` : "Any"} active={!!filters.maxRuntime}>
+            <FilterDropdown inlineOptions={inlineOptions} label="Runtime" value={filters.maxRuntime ? `<${filters.maxRuntime}m` : "Any"} active={!!filters.maxRuntime}>
               <DropdownItem label="Any length" selected={!filters.maxRuntime} onClick={() => update({ maxRuntime: undefined })} />
               <DropdownItem label="< 90 min" selected={filters.maxRuntime === 90} onClick={() => update({ maxRuntime: 90 })} />
               <DropdownItem label="< 2 hrs" selected={filters.maxRuntime === 120} onClick={() => update({ maxRuntime: 120 })} />
