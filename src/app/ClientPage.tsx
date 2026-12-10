@@ -1921,7 +1921,7 @@ export default function ClientPage() {
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
 
-        <div className="flex-1 px-4 pt-4 pb-32 max-w-4xl mx-auto w-full">
+        <div className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-32 pt-4">
           {error && (
             <div className="text-red-400 text-center text-sm mb-4">{error}</div>
           )}
@@ -2076,7 +2076,7 @@ export default function ClientPage() {
           </div>
 
           {(status === "unauthenticated" || (status === "authenticated" && billingIdentity && billingIdentity === session?.user?.id)) && (
-            <div role="group" aria-label="Premium picker features" className="mb-3 flex flex-nowrap gap-1.5 overflow-x-auto pb-1">
+            <div role="group" aria-label="Premium picker features" className="mb-3 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
               {PICKER_PREMIUM_FEATURES.filter(({ id }) => contentType === "movie" || id === "country" || id === "profiles").map((feature) => (
                 <button
                   key={feature.id}
@@ -2102,7 +2102,7 @@ export default function ClientPage() {
 
           {/* Genre filter chips */}
           {searchMode === "browse" && (
-            <div className="flex gap-2 overflow-x-auto pb-4 mb-2 scrollbar-hide">
+            <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-4 mb-2 scrollbar-hide">
               <button
                 onClick={() => handleGenreChange(null)}
                 className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
@@ -2131,7 +2131,7 @@ export default function ClientPage() {
 
           {/* Person results (only while searching, movies only) */}
           {searchMode === "search" && personResults.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto pb-3 mb-1 scrollbar-hide">
+            <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-3 mb-1 scrollbar-hide">
               {personResults.map((p) => (
                 <button
                   key={p.id}
@@ -2568,7 +2568,7 @@ export default function ClientPage() {
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
 
-        <div className="flex-1 px-4 pt-4 pb-8 max-w-xl mx-auto w-full">
+        <div className="mx-auto w-full min-w-0 max-w-xl flex-1 px-4 pb-8 pt-4">
           <button
             type="button"
             onClick={() => {
@@ -2621,7 +2621,7 @@ export default function ClientPage() {
           )}
 
           {/* Decade filter */}
-          <div className="mb-3 flex items-center gap-1.5 overflow-x-auto pb-1">
+          <div className="mb-3 flex w-full min-w-0 items-center gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
             <span className="text-gray-500 text-xs font-medium mr-1">Era</span>
             <button
               onClick={() => handleDecadeChange(null)}
@@ -3008,13 +3008,17 @@ function SwipeableCard({
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
       onTouchEnd={onTouchEnd}
+      onTouchCancel={() => {
+        isDragging.current = false;
+        setOffset(0);
+      }}
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}
       onMouseUp={onMouseUp}
       onMouseLeave={onMouseLeave}
-      className="relative select-none cursor-grab active:cursor-grabbing"
+      className="relative touch-pan-y select-none cursor-grab active:cursor-grabbing"
       style={{
-        transform: `translateX(${translateX}px) rotate(${rotation}deg)`,
+        transform: translateX ? `translateX(${translateX}px) rotate(${rotation}deg)` : "none",
         opacity,
         transition: isDragging.current ? "none" : "all 0.3s ease-out",
       }}
