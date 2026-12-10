@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { rememberUpgradePlacement, trackResults } from "@/lib/results-funnel";
+import { MOVIE_LANGUAGES } from "@/lib/movie-languages";
 import PremiumModal from "./PremiumModal";
 
 const SEEN_OFFER = "nextmovie_results_offer_seen";
@@ -9,7 +10,7 @@ const SEEN_OFFER = "nextmovie_results_offer_seen";
 export const REFINEMENTS = [
   { label: "<90 min", detail: "Find movies under 90 minutes", id: "runtime" },
   { label: "8+", detail: "Filter movies by an audience rating of 8 or higher", id: "rating" },
-  { label: "Language", detail: "Filter movies by original language or browse Iranian Cinema", id: "language" },
+  { label: "Language", detail: `Filter movies by original language — browse movies in ${MOVIE_LANGUAGES.length} languages with Premium`, id: "language" },
   { label: "Actor/director", detail: "Search for movies by actor or director", id: "person" },
 ];
 
