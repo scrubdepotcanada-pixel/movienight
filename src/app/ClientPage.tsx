@@ -3062,7 +3062,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
   };
 
   return (
-    <div className="relative h-[252px] sm:h-[320px]">
+    <div className={detailsOpen ? "relative" : "relative h-[252px] sm:h-[320px]"}>
       {!detailsOpen ? (
         <div className="absolute inset-0 flex overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900/80 shadow-lg">
           <div className="relative w-[37%] shrink-0 sm:w-[40%]">
@@ -3152,7 +3152,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
         </div>
 
       ) : (
-        <div className="absolute inset-0 flex flex-col overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900 shadow-lg">
+        <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900 shadow-lg">
           {/* Compact header */}
           <div className="px-4 pt-4 pb-2 border-b border-gray-800/50">
             <div className="flex items-center justify-between mb-1.5">
@@ -3185,7 +3185,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
           </div>
 
           {/* Full synopsis — main content */}
-          <div className="flex-1 overflow-y-auto px-4 py-3">
+          <div className="px-4 py-3">
             {movie.overview ? (
               <p className="text-gray-200 text-base leading-relaxed">
                 {movie.overview}
