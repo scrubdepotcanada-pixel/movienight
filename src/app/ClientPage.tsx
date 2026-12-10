@@ -72,8 +72,6 @@ const PICKER_PREMIUM_FEATURES = [
   { id: "language", label: "Language", description: "Find movies in their original language, such as Spanish, French, or Korean." },
   { id: "runtime", label: "Runtime", description: "Set a maximum runtime to find movies that fit the time you have tonight." },
   { id: "rating", label: "8+ rating", description: "Find movies with an audience score of 8 out of 10 or higher." },
-  { id: "country", label: "More countries", description: "Browse streaming availability in more countries and see where each title is listed." },
-  { id: "profiles", label: "Unlimited profiles", description: "Give everyone a family profile with their own age cap and recommendations." },
 ] as const;
 type PickerPremiumFeature = typeof PICKER_PREMIUM_FEATURES[number];
 
@@ -2043,9 +2041,9 @@ export default function ClientPage() {
             <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500">🔍</span>
           </div>
 
-          {(status === "unauthenticated" || (status === "authenticated" && billingIdentity && billingIdentity === session?.user?.id)) && (
-            <div role="group" aria-label="Premium picker features" className="relative mb-3 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
-              {PICKER_PREMIUM_FEATURES.filter(({ id }) => contentType === "movie" || id === "country" || id === "profiles").map((feature) => (
+          {contentType === "movie" && (status === "unauthenticated" || (status === "authenticated" && billingIdentity && billingIdentity === session?.user?.id)) && (
+            <div role="group" aria-label="Premium movie filters" className="relative mb-3 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-1">
+              {PICKER_PREMIUM_FEATURES.map((feature) => (
                 <button
                   key={feature.id}
                   type="button"
@@ -2053,8 +2051,6 @@ export default function ClientPage() {
                   onClick={() => {
                     if (!isPremium) {
                       setPickerOffer(feature);
-                    } else if (feature.id === "profiles") {
-                      setStep("select-member");
                     } else {
                       setPickerTool(feature);
                     }
@@ -2431,12 +2427,6 @@ export default function ClientPage() {
                 pickerToolDialog.current?.close();
                 void handleSelectPerson(person);
               }} onClear={() => {}} />
-            )}
-            {pickerTool.id === "country" && (
-              <CountrySwitch isPremium region={countryOverride} onChange={(country) => {
-                changePickerCountry(country);
-                pickerToolDialog.current?.close();
-              }} />
             )}
             {(pickerTool.id === "language" || pickerTool.id === "runtime") && (
               <>
