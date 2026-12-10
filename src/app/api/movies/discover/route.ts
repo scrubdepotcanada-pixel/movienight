@@ -6,10 +6,12 @@ import { isReleased, hasWatchOptions } from "@/lib/recommendation-ranking";
 import { matchesProvider } from "@/lib/provider-label";
 import { getOrCreateFamily } from "@/lib/session";
 import { getFamilyPremiumStatus } from "@/lib/premium";
-import { discoverMovies, enrichWithCertifications, getGenreId, getMovieDetails, getWatchProviders } from "@/lib/tmdb";
+import { discoverMovies, enrichWithCertifications, getGenreId, getMovieDetails, getWatchProviders, type Movie } from "@/lib/tmdb";
 import { getMemberRestrictions } from "@/lib/member";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 
+const RESULT_LIMIT = 12;
+const MAX_LANGUAGE_PAGES = 6;
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
 export async function GET(req: NextRequest) {
@@ -74,51 +76,73 @@ export async function GET(req: NextRequest) {
     sortBy: "vote_count.desc",
     maxRating: maxRating || undefined,
   };
-  const pages = originCountry || language ? [1, 2] : [1];
-  const searches = pages.map((page) => discoverMovies(filters, locale, page));
+  const searchSources = [{ filters, hasMore: true, optional: false }];
   if (language && !providerId) {
-    const subscriptionFilters = { ...filters, monetizationTypes: "flatrate" };
-    searches.unshift(...pages.map((page) => discoverMovies(subscriptionFilters, locale, page).catch(() => [])));
+    searchSources.unshift({ filters: { ...filters, monetizationTypes: "flatrate" }, hasMore: true, optional: true });
   }
-  const batches = await Promise.all(searches);
-  const movies = [...new Map(batches.flat().map((movie) => [movie.id, movie])).values()];
 
-  const qualifying = movies.filter((movie) =>
-    movie.poster_path && isReleased(movie.release_date) && (movie.vote_count ?? 0) >= minVoteCount && !excludeIds.has(movie.id)
-    && (!language || normalizeMovieLanguage(movie.original_language) === language.code),
-  );
-  const candidates = language || maxRuntime ? qualifying : await enrichWithCertifications(qualifying, locale);
-  const matches = await Promise.all(candidates.map(async (movie) => {
-    const details = language || maxRuntime ? await getMovieDetails(movie.id, locale).catch(() => null) : null;
-    if (language && (!details || !isVerifiedMovieLanguage(details, language.code))) return null;
-    const certification = details?.certification ?? movie.certification;
-    if (!isMovieAllowed(certification, maxRating)) return null;
-    const providers = await getWatchProviders(movie.id, watchRegion);
-    if (!hasWatchOptions(providers)) return null;
-    if (providerId && !providers.flatrate?.some((provider) => matchesProvider(provider, Number(providerId)))) return null;
-    if (maxRuntime && (!details?.runtime || details.runtime > Number(maxRuntime))) return null;
+  const checkedIds = new Set<number>();
+  async function verifyMovies(movies: Movie[]) {
+    const qualifying = movies.filter((movie) =>
+      !checkedIds.has(movie.id) && movie.poster_path && isReleased(movie.release_date) && (movie.vote_count ?? 0) >= minVoteCount && !excludeIds.has(movie.id)
+      && (!language || normalizeMovieLanguage(movie.original_language) === language.code),
+    );
+    qualifying.forEach((movie) => checkedIds.add(movie.id));
+    const candidates = language || maxRuntime ? qualifying : await enrichWithCertifications(qualifying, locale);
+    const matches = await Promise.all(candidates.map(async (movie) => {
+      const details = language || maxRuntime ? await getMovieDetails(movie.id, locale).catch(() => null) : null;
+      if (language && (!details || !isVerifiedMovieLanguage(details, language.code))) return null;
+      const certification = details?.certification ?? movie.certification;
+      if (!isMovieAllowed(certification, maxRating)) return null;
+      const providers = await getWatchProviders(movie.id, watchRegion);
+      if (!hasWatchOptions(providers)) return null;
+      if (providerId && !providers.flatrate?.some((provider) => matchesProvider(provider, Number(providerId)))) return null;
+      if (maxRuntime && (!details?.runtime || details.runtime > Number(maxRuntime))) return null;
 
-    const criteria = [
-      originCountry === "IR" ? "Iranian cinema" : null,
-      language ? `Original language: ${language.name}` : null,
-      minRating ? `rated ${minRating}+` : null,
-      details?.runtime ? `${details.runtime} minutes` : null,
-      genreName,
-      decade ? `from the ${decade}s` : null,
-    ].filter(Boolean);
-    const reason = criteria.length ? `Matches your filters · ${criteria.join(" · ")}`
-      : `Audience rating ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes${providerName ? ` · ${providerName}` : ""}`;
-    return {
-      ...movie,
-      certification,
-      original_language: details?.original_language ?? movie.original_language,
-      spoken_languages: details?.spoken_languages,
-      runtime: details?.runtime,
-      reason, providers, recommendationSource: "catalog",
-    };
-  }));
+      const criteria = [
+        originCountry === "IR" ? "Iranian cinema" : null,
+        language ? `Original language: ${language.name}` : null,
+        minRating ? `rated ${minRating}+` : null,
+        details?.runtime ? `${details.runtime} minutes` : null,
+        genreName,
+        decade ? `from the ${decade}s` : null,
+      ].filter(Boolean);
+      const reason = criteria.length ? `Matches your filters · ${criteria.join(" · ")}`
+        : `Audience rating ${movie.vote_average.toFixed(1)}/10 from ${movie.vote_count?.toLocaleString("en-US")} votes${providerName ? ` · ${providerName}` : ""}`;
+      return {
+        ...movie,
+        certification,
+        original_language: details?.original_language ?? movie.original_language,
+        spoken_languages: details?.spoken_languages,
+        runtime: details?.runtime,
+        reason, providers, recommendationSource: "catalog",
+      };
+    }));
 
-  const verified = matches.filter((movie) => movie !== null);
+    return matches.filter((movie) => movie !== null);
+  }
+
+  const maxPages = originCountry || language ? MAX_LANGUAGE_PAGES : 1;
+  const verified: Awaited<ReturnType<typeof verifyMovies>> = [];
+  for (let page = 1; page <= maxPages && !req.signal.aborted; page += 2) {
+    const sources = searchSources.filter((source) => source.hasMore);
+    if (!sources.length) break;
+    const pageNumbers = page + 1 <= maxPages ? [page, page + 1] : [page];
+    const batches = await Promise.all(sources.map(async (source) => {
+      const results = await Promise.all(pageNumbers.map(async (number) => {
+        const request = discoverMovies(source.filters, locale, number);
+        return source.optional ? request.catch(() => []) : request;
+      }));
+      source.hasMore = (results.at(-1)?.length ?? 0) === 20;
+      return results.flat();
+    }));
+    const movies = [...new Map(batches.flat().map((movie) => [movie.id, movie])).values()];
+    verified.push(...await verifyMovies(movies));
+    const needsSubscriptionMatches = language && !providerId && searchSources[0].hasMore
+      && verified.filter((movie) => movie.providers.flatrate?.length).length < RESULT_LIMIT;
+    if (verified.length >= RESULT_LIMIT && !needsSubscriptionMatches) break;
+  }
+
   if (language) {
     const countSpoken = (movie: (typeof verified)[number]) =>
       new Set(movie.spoken_languages?.map((entry) => normalizeMovieLanguage(entry.iso_639_1)).filter(Boolean)).size;
@@ -127,5 +151,5 @@ export async function GET(req: NextRequest) {
       return subscriptionOrder || Number(countSpoken(a) > 1) - Number(countSpoken(b) > 1);
     });
   }
-  return NextResponse.json({ movies: verified.slice(0, 12) });
+  return NextResponse.json({ movies: verified.slice(0, RESULT_LIMIT) });
 }
