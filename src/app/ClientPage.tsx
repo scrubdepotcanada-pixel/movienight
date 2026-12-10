@@ -2575,7 +2575,7 @@ export default function ClientPage() {
                   onSwipeRight={() => handleSwipe(movie, "right")}
                   isSwiping={swipingId === movie.id}
                 >
-                  <FlippableCard movie={movie} index={i} contentType={contentType} region={region} key={region} />
+                  <ResultCard movie={movie} index={i} contentType={contentType} region={region} key={region} />
                 </SwipeableCard>
                 {showFreeOffers && (
                   <div className="mt-2 flex justify-end">
@@ -2897,7 +2897,11 @@ function SwipeableCard({
   const onTouchStart = (e: React.TouchEvent) => handleStart(e.touches[0].clientX);
   const onTouchMove = (e: React.TouchEvent) => handleMove(e.touches[0].clientX);
   const onTouchEnd = () => handleEnd();
-  const onMouseDown = (e: React.MouseEvent) => { e.preventDefault(); handleStart(e.clientX); };
+  const onMouseDown = (e: React.MouseEvent) => {
+    if (e.target instanceof Element && e.target.closest("button, a")) return;
+    e.preventDefault();
+    handleStart(e.clientX);
+  };
   const onMouseMove = (e: React.MouseEvent) => handleMove(e.clientX);
   const onMouseUp = () => handleEnd();
   const onMouseLeave = () => { if (isDragging.current) handleEnd(); };
@@ -2957,38 +2961,42 @@ function providersMatchRegion(providers: Movie["providers"], region: WatchRegion
   return providers?.link?.match(/[?&]locale=([A-Z]{2})(?:&|$)/i)?.[1]?.toUpperCase() === region;
 }
 
-function FlippableCard({ movie, index, region, contentType = "movie" }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show" }) {
-  const [flipped, setFlipped] = useState(false);
+function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Movie; index: number; region: WatchRegion; contentType?: "movie" | "show" }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [details, setDetails] = useState<MovieDetails | null>(null);
-  const fetchedRef = useRef(false);
+  const pendingDetails = useRef(false);
+  const [detailsError, setDetailsError] = useState(false);
   const runtime = details?.runtime ?? movie.runtime;
   const [localProviders, setLocalProviders] = useState<Movie["providers"]>();
   const savedProvidersMatchRegion = providersMatchRegion(movie.providers, region);
   const providers = localProviders ?? (savedProvidersMatchRegion ? movie.providers : undefined);
 
-  const handleTap = (e: React.MouseEvent | React.TouchEvent) => {
-    if ("button" in e && e.button !== 0) return;
-    setFlipped((f) => !f);
-
-    if (!fetchedRef.current) {
-      fetchedRef.current = true;
+  const toggleDetails = () => {
+    setDetailsOpen(!detailsOpen);
+    if (detailsOpen || pendingDetails.current) return;
+    if (!details) {
+      pendingDetails.current = true;
+      setDetailsError(false);
       const url = contentType === "show"
         ? `/api/shows/details?showId=${movie.id}`
         : `/api/movies/details?movieId=${movie.id}`;
-      fetch(url)
-        .then((r) => r.json())
-        .then(setDetails)
-        .catch(() => {});
+      fetch(url, { signal: AbortSignal.timeout(8000) })
+        .then(async (response) => {
+          if (!response.ok) throw new Error("Details unavailable");
+          setDetails(await response.json());
+        })
+        .catch(() => setDetailsError(true))
+        .finally(() => { pendingDetails.current = false; });
+    }
 
-      if (!savedProvidersMatchRegion) {
-        const providerUrl = contentType === "show"
-          ? `/api/shows/providers?showId=${movie.id}`
-          : `/api/movies/providers?movieId=${movie.id}`;
-        fetch(providerUrl)
-          .then((response) => response.ok ? response.json() : undefined)
-          .then(setLocalProviders)
-          .catch(() => {});
-      }
+    if (!savedProvidersMatchRegion && !localProviders) {
+      const providerUrl = contentType === "show"
+        ? `/api/shows/providers?showId=${movie.id}`
+        : `/api/movies/providers?movieId=${movie.id}`;
+      fetch(providerUrl, { signal: AbortSignal.timeout(8000) })
+        .then((response) => response.ok ? response.json() : undefined)
+        .then(setLocalProviders)
+        .catch(() => {});
     }
   };
 
@@ -2999,23 +3007,9 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
   };
 
   return (
-    <div
-      className="h-[252px] cursor-pointer sm:h-[320px]"
-      style={{ perspective: "1000px" }}
-      onClick={handleTap}
-    >
-      <div
-        className="relative w-full h-full transition-transform duration-500"
-        style={{
-          transformStyle: "preserve-3d",
-          transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-        }}
-      >
-        {/* ── Front ── */}
-        <div
-          className="absolute inset-0 rounded-2xl overflow-hidden border border-gray-800/50 shadow-lg flex bg-gray-900/80"
-          style={{ backfaceVisibility: "hidden" }}
-        >
+    <div className="relative h-[252px] sm:h-[320px]">
+      {!detailsOpen ? (
+        <div className="absolute inset-0 flex overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900/80 shadow-lg">
           <div className="relative w-[37%] shrink-0 sm:w-[40%]">
             {movie.poster_path ? (
               <img
@@ -3095,21 +3089,15 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
                   </a>
                 );
               })()}
-              <button type="button" tabIndex={flipped ? -1 : 0} onClick={(event) => {
-                event.stopPropagation();
-                handleTap(event);
-              }} className="inline-flex min-h-7 items-center text-xs font-semibold text-purple-200 hover:underline">
+              <button type="button" onClick={toggleDetails} className="inline-flex min-h-7 items-center text-xs font-semibold text-purple-200 hover:underline">
                 Details <span aria-hidden="true" className="ml-1">→</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* ── Back ── */}
-        <div
-          className="absolute inset-0 rounded-2xl overflow-hidden border border-gray-800/50 shadow-lg bg-gray-900 flex flex-col"
-          style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
-        >
+      ) : (
+        <div className="absolute inset-0 flex flex-col overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900 shadow-lg">
           {/* Compact header */}
           <div className="px-4 pt-4 pb-2 border-b border-gray-800/50">
             <div className="flex items-center justify-between mb-1.5">
@@ -3142,18 +3130,15 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
           </div>
 
           {/* Full synopsis — main content */}
-          <div className="flex-1 overflow-y-auto px-4 py-4">
-            {!details ? (
-              <div className="flex items-center justify-center h-full">
-                <span className="text-gray-500">Loading details...</span>
-              </div>
-            ) : movie.overview ? (
+          <div className="flex-1 overflow-y-auto px-4 py-3">
+            {movie.overview ? (
               <p className="text-gray-200 text-base leading-relaxed">
                 {movie.overview}
               </p>
             ) : (
               <p className="text-gray-500 text-center">No description available</p>
             )}
+            {detailsError && <p className="mt-2 text-xs text-gray-400">More details couldn’t load. Close and reopen to retry.</p>}
           </div>
 
           {/* Compact footer */}
@@ -3167,7 +3152,6 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
                 return (
                   <div className="flex items-center justify-between">
                     <span className="text-gray-300 text-xs">No streaming listing for the selected country</span>
-                    <span className="text-purple-400 text-xs font-medium">← Tap to flip back</span>
                   </div>
                 );
               }
@@ -3194,9 +3178,10 @@ function FlippableCard({ movie, index, region, contentType = "movie" }: { movie:
                 </a>
               );
             })()}
+            <button type="button" onClick={toggleDetails} className="mt-1 inline-flex min-h-7 items-center text-xs font-semibold text-purple-200 hover:underline">Close details</button>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }
