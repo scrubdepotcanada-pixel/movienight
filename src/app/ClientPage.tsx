@@ -229,10 +229,9 @@ export default function ClientPage() {
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [gridMovies, setGridMovies] = useState<Movie[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [selectedRatings, setSelectedRatings] = useState<Record<number, number>>({});
   // Picks for the OTHER content type, stashed on toggle so switching
   // Movies <-> Shows restores each type's picks instead of wiping them.
-  const [picksStash, setPicksStash] = useState<Record<"movie" | "show", Array<{ movie: Movie; rating: number }>>>({ movie: [], show: [] });
+  const [picksStash, setPicksStash] = useState<Record<"movie" | "show", Array<{ movie: Movie }>>>({ movie: [], show: [] });
   const [recommendations, setRecommendations] = useState<Movie[]>([]);
   const [recBuffer, setRecBuffer] = useState<Movie[]>([]);
   const [lastSwipe, setLastSwipe] = useState<{ movie: Movie; direction: "left" | "right"; replacement: Movie | null } | null>(null);
@@ -397,7 +396,6 @@ export default function ClientPage() {
     setActiveCategory((snap.activeCategory as string) || "for-you");
     setMinDecade((snap.minDecade as string) ?? null);
     setSelectedIds(new Set(Array.isArray(snap.selectedIds) ? (snap.selectedIds as number[]).slice(0, PICK_COUNT) : []));
-    setSelectedRatings((snap.selectedRatings as Record<number, number>) || {});
     const restoredGrid = Array.isArray(snap.gridMovies) ? (snap.gridMovies as Movie[]) : [];
     const restoredRecs = Array.isArray(snap.recommendations) ? (snap.recommendations as Movie[]) : [];
     const restoredBuffer = Array.isArray(snap.recBuffer) ? (snap.recBuffer as Movie[]) : [];
@@ -408,7 +406,7 @@ export default function ClientPage() {
     // seenMoviesRef, or resolving picks later (handleGetRecommendations,
     // toggling content type) would silently drop them.
     rememberMovies([...restoredGrid, ...restoredRecs, ...restoredBuffer]);
-    const restoredStash = (snap.picksStash as Record<"movie" | "show", Array<{ movie: Movie; rating: number }>>) || { movie: [], show: [] };
+    const restoredStash = (snap.picksStash as Record<"movie" | "show", Array<{ movie: Movie }>>) || { movie: [], show: [] };
     setPicksStash(restoredStash);
     rememberMovies([...(restoredStash.movie || []), ...(restoredStash.show || [])].map((p) => p.movie));
     setExtraPickCount(typeof snap.extraPickCount === "number" ? snap.extraPickCount : 0);
@@ -463,7 +461,6 @@ export default function ClientPage() {
         activeMood,
         selectedMovies: [...selectedIds].flatMap((id) => seenMoviesRef.current.get(id) ?? []),
         selectedIds: Array.from(selectedIds),
-        selectedRatings,
         picksStash,
         gridMovies,
         recommendations,
@@ -479,7 +476,7 @@ export default function ClientPage() {
         savedAt: Date.now(),
       }));
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, selectedRatings, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount, countryOverride, seededContext]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, showFilterBar, activeMood, extraPickCount, countryOverride, seededContext]);
 
   // A real sign-in supersedes any saved guest session — drop it so it can
   // never resurface stale picks after logging out and returning as a guest.
@@ -687,7 +684,7 @@ export default function ClientPage() {
     const outgoingPicks = Array.from(selectedIds)
       .map((id) => seenMoviesRef.current.get(id))
       .filter((m): m is Movie => Boolean(m))
-      .map((m) => ({ movie: m, rating: selectedRatings[m.id] || 5 }));
+      .map((movie) => ({ movie }));
     setPicksStash((prev) => ({ ...prev, [contentType]: outgoingPicks }));
 
     const incomingPicks = picksStash[type] || [];
@@ -698,7 +695,6 @@ export default function ClientPage() {
     setGridPage(1);
     setShowMoreCount(0);
     setSelectedIds(new Set(incomingPicks.map((p) => p.movie.id)));
-    setSelectedRatings(Object.fromEntries(incomingPicks.map((p) => [p.movie.id, p.rating])));
     setSearchMode("browse");
     setSearchQuery("");
     setSearchResults([]);
@@ -959,7 +955,6 @@ export default function ClientPage() {
         }
         rememberMovies([movie]);
         setSelectedIds(new Set([id]));
-        setSelectedRatings({ [id]: 5 });
         setGridMovies((current) => [movie, ...current.filter((item) => item.id !== id)]);
       })
       .catch(() => {});
@@ -973,7 +968,6 @@ export default function ClientPage() {
     setSelectedMember(member);
     if (session?.user?.id) sessionStorage.setItem(`nextmovie_profile_${session.user.id}`, String(member.id));
     setSelectedIds(new Set());
-    setSelectedRatings({});
     setRecommendations([]);
     setRecBuffer([]);
 
@@ -1164,7 +1158,6 @@ export default function ClientPage() {
     setGuestMode(true);
     if (openPendingMovie()) return;
     setSelectedIds(new Set());
-    setSelectedRatings({});
     setRecommendations([]);
     const pending = consumePendingGenre();
     const pendingMood = consumePendingMood();
@@ -1272,32 +1265,19 @@ export default function ClientPage() {
   };
 
   const toggleMovie = (id: number) => {
-    setSelectedIds((prev: Set<number>) => {
+    setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        setSelectedRatings((r: Record<number, number>) => {
-          const nr = { ...r };
-          delete nr[id];
-          return nr;
-        });
-      } else if (next.size < PICK_COUNT) {
-        next.add(id);
-        setSelectedRatings((r: Record<number, number>) => ({ ...r, [id]: 5 }));
-      }
+      if (next.has(id)) next.delete(id);
+      else if (next.size < PICK_COUNT) next.add(id);
       return next;
     });
-  };
-
-  const setMovieRating = (id: number, rating: number) => {
-    setSelectedRatings((r: Record<number, number>) => ({ ...r, [id]: rating }));
   };
 
   const handleGetRecommendations = async () => {
     const picked = Array.from(selectedIds)
       .map((id) => seenMoviesRef.current.get(id))
       .filter((m): m is Movie => Boolean(m));
-    const moviePicks = picked.map((m: Movie) => ({ tmdbId: m.id, title: m.title, rating: selectedRatings[m.id] || 5 }));
+    const moviePicks = picked.map((m: Movie) => ({ tmdbId: m.id, title: m.title }));
     const titles = picked.map((m: Movie) => m.title);
 
     if (titles.length < PICK_COUNT) return;
@@ -1614,7 +1594,6 @@ export default function ClientPage() {
 
   const handleStartOver = (reload = true) => {
     setSelectedIds(new Set());
-    setSelectedRatings({});
     setRecommendations([]);
     setRecBuffer([]);
     setLastSwipe(null);
@@ -2006,8 +1985,8 @@ export default function ClientPage() {
           {/* Two equal entry points: Pick 3 vs Mood */}
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div className="bg-gradient-to-br from-purple-900/40 to-pink-900/20 border border-purple-700/40 rounded-2xl px-4 py-4 text-center">
-              <p className="text-white font-bold text-base mb-1">🎬 Pick {count}/{PICK_COUNT} you love</p>
-              <p className="text-gray-300 text-sm">Browse below &amp; tap to select</p>
+              <p className="text-white font-bold text-base mb-1">Pick {PICK_COUNT} {label} you love</p>
+              <p className="text-gray-300 text-sm">Tap a title to select it</p>
             </div>
             <button
               onClick={() => setShowMoodPanel(true)}
@@ -2018,10 +1997,6 @@ export default function ClientPage() {
             </button>
           </div>
 
-          <p className="text-gray-400 text-sm text-center mb-3">
-            ⭐ Tap the stars on a pick to rate it — higher ratings shape your recommendations more
-          </p>
-
           {/* Watchable tonight — one-time streaming service preference */}
           <button
             onClick={() => setShowProvidersPanel(true)}
@@ -2029,8 +2004,8 @@ export default function ClientPage() {
           >
             📺{" "}
             {preferredProviders.length > 0
-              ? `Your results will rank ${preferredProviders.length} streaming service${preferredProviders.length > 1 ? "s" : ""} first — change`
-              : "Tell us what you're subscribed to — your results will rank watchable-tonight picks first"}
+              ? "Your services put watchable-tonight picks first · Change"
+              : "Choose your services to see watchable-tonight picks first"}
           </button>
 
           {/* Filters — platform, language, rating, runtime (movies only for now) */}
@@ -2175,7 +2150,6 @@ export default function ClientPage() {
                 {displayedGridMovies.map((movie: Movie) => {
                   const isSelected = selectedIds.has(movie.id);
                   const isFull = count >= PICK_COUNT && !isSelected;
-                  const rating = selectedRatings[movie.id] || 5;
                   return (
                     <div
                       key={movie.id}
@@ -2183,9 +2157,13 @@ export default function ClientPage() {
                       tabIndex={isFull ? -1 : 0}
                       onClick={() => !isFull && toggleMovie(movie.id)}
                       onKeyDown={(e) => {
-                        if (!isFull && (e.key === "Enter" || e.key === " ")) toggleMovie(movie.id);
+                        if (!isFull && (e.key === "Enter" || e.key === " ")) {
+                          e.preventDefault();
+                          toggleMovie(movie.id);
+                        }
                       }}
                       aria-disabled={isFull}
+                      aria-pressed={isSelected}
                       className={`relative group rounded-xl overflow-hidden transition-all duration-200 cursor-pointer ${
                         isSelected
                           ? "ring-3 ring-amber-400 scale-[1.03] shadow-lg shadow-amber-400/20"
@@ -2214,28 +2192,6 @@ export default function ClientPage() {
                             <svg className="w-4 h-4 text-gray-900" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                             </svg>
-                          </div>
-                          <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-center gap-0.5 bg-black/70 py-1.5">
-                            {[1, 2, 3, 4, 5].map((star) => (
-                              <button
-                                key={star}
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setMovieRating(movie.id, star);
-                                }}
-                                className="p-0.5"
-                                aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
-                              >
-                                <svg
-                                  className={`w-4 h-4 ${star <= rating ? "text-amber-400" : "text-gray-600"}`}
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path d="M10 15.27L16.18 19l-1.64-7.03L20 7.24l-7.19-.61L10 0 7.19 6.63 0 7.24l5.46 4.73L3.82 19z" />
-                                </svg>
-                              </button>
-                            ))}
                           </div>
                         </>
                       )}
@@ -2414,7 +2370,7 @@ export default function ClientPage() {
                 <h2 className="text-xl font-bold text-white">📺 What do you have?</h2>
                 <button onClick={() => setShowProvidersPanel(false)} className="text-gray-500 hover:text-gray-300 text-xl leading-none">&times;</button>
               </div>
-              <p className="text-gray-500 text-sm mb-4">Pick your streaming services and we&apos;ll rank what&apos;s watchable tonight first. Set it once — we&apos;ll remember.</p>
+              <p className="text-gray-500 text-sm mb-4">Your services put watchable-tonight picks first.</p>
               <div className="grid grid-cols-2 gap-2 mb-5">
                 {providersForRegion(countryOverride).map((p) => {
                   const isSelected = preferredProviders.includes(p.id);
