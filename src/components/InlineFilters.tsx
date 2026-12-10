@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { MOVIE_LANGUAGES } from "@/lib/movie-languages";
 import { providersForRegion } from "@/lib/providers";
 import { watchRegion, type WatchRegion } from "@/lib/watch-region";
 
@@ -30,36 +31,7 @@ const GENRES = [
   "Thriller", "Animation", "Documentary", "Fantasy", "Mystery", "Adventure",
 ];
 
-const LANGUAGES = [
-  { code: "fa", name: "Persian (Farsi)", flag: "🇮🇷" },
-  { code: "en", name: "English", flag: "🇬🇧" },
-  { code: "fr", name: "French", flag: "🇫🇷" },
-  { code: "es", name: "Spanish", flag: "🇪🇸" },
-  { code: "ko", name: "Korean", flag: "🇰🇷" },
-  { code: "ja", name: "Japanese", flag: "🇯🇵" },
-  { code: "hi", name: "Hindi", flag: "🇮🇳" },
-  { code: "ta", name: "Tamil", flag: "🇮🇳" },
-  { code: "te", name: "Telugu", flag: "🇮🇳" },
-  { code: "ml", name: "Malayalam", flag: "🇮🇳" },
-  { code: "bn", name: "Bengali", flag: "🇮🇳" },
-  { code: "kn", name: "Kannada", flag: "🇮🇳" },
-  { code: "mr", name: "Marathi", flag: "🇮🇳" },
-  { code: "pa", name: "Punjabi", flag: "🇮🇳" },
-  { code: "de", name: "German", flag: "🇩🇪" },
-  { code: "it", name: "Italian", flag: "🇮🇹" },
-  { code: "pt", name: "Portuguese", flag: "🇧🇷" },
-  { code: "zh", name: "Chinese", flag: "🇨🇳" },
-  { code: "th", name: "Thai", flag: "🇹🇭" },
-  { code: "tr", name: "Turkish", flag: "🇹🇷" },
-  { code: "ar", name: "Arabic", flag: "🇸🇦" },
-  { code: "he", name: "Hebrew", flag: "🇮🇱" },
-  { code: "sv", name: "Swedish", flag: "🇸🇪" },
-  { code: "da", name: "Danish", flag: "🇩🇰" },
-  { code: "nl", name: "Dutch", flag: "🇳🇱" },
-  { code: "ru", name: "Russian", flag: "🇷🇺" },
-  { code: "pl", name: "Polish", flag: "🇵🇱" },
-  { code: "tl", name: "Filipino", flag: "🇵🇭" },
-];
+
 
 const DECADES = ["2020", "2010", "2000", "1990", "1980", "1970"];
 const RATINGS = [
@@ -280,7 +252,7 @@ export default function InlineFilters({ filters, onChange, onClear, isPremium = 
             <FilterDropdown inlineOptions={inlineOptions} label="Language / Cinema" value={filters.originCountry === "IR" ? "Iranian Cinema" : filters.languageName || "Any"} active={!!(filters.language || filters.originCountry)}>
               <DropdownItem label="Any language or cinema" selected={!filters.language && !filters.originCountry} onClick={() => update({ language: undefined, languageName: undefined, originCountry: undefined })} />
               <DropdownItem label="🇮🇷 Iranian Cinema" selected={filters.originCountry === "IR"} onClick={() => update({ originCountry: "IR", language: undefined, languageName: undefined })} />
-              {LANGUAGES.map(l => (
+              {MOVIE_LANGUAGES.map(l => (
                 <DropdownItem key={l.code} label={`${l.flag} ${l.name}`} selected={filters.language === l.code} onClick={() => update({ language: l.code, languageName: l.name, originCountry: undefined })} />
               ))}
             </FilterDropdown>

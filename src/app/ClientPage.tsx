@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
 import { FeatureNotify, LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet, type ResultsOffer } from "@/components/ResultsPremium";
 import { getUpgradePlacement, PENDING_SAVED_PICK_KEY, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
+import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
@@ -35,6 +36,8 @@ interface Movie {
   certification?: string;
   genre_ids?: number[];
   reason?: string;
+  original_language?: string;
+  spoken_languages?: { iso_639_1: string }[];
   recommendationSource?: "ai" | "related" | "catalog";
   providers?: {
     flatrate?: WatchProvider[];
@@ -894,10 +897,7 @@ export default function ClientPage() {
       if (filters.providerName) params.set("providerName", filters.providerName);
     }
     if (filters.originCountry) params.set("originCountry", filters.originCountry);
-    if (filters.language) {
-      params.set("language", filters.language);
-      if (filters.languageName) params.set("languageName", filters.languageName);
-    }
+    if (filters.language) params.set("language", filters.language);
     if (filters.minRating) params.set("minRating", String(filters.minRating));
     if (filters.maxRuntime) params.set("maxRuntime", String(filters.maxRuntime));
     if (selectedMember?.id) {
@@ -1469,7 +1469,7 @@ export default function ClientPage() {
   const LIKE_STREAK_THRESHOLD = 5;
 
   const regenerateFromLikes = useCallback(async (titles: string[]) => {
-    if (!selectedMember) return;
+    if (!selectedMember || activeCategory === "filtered") return;
     setRefining(true);
     try {
       const res = await fetch(`${apiBase}/for-you`, {
@@ -3047,6 +3047,8 @@ interface MovieDetails {
   director: string | null;
   cast: { name: string; character: string }[];
   tagline: string | null;
+  original_language?: string;
+  spoken_languages?: { iso_639_1: string }[];
 }
 
 function providersMatchRegion(providers: Movie["providers"], region: WatchRegion) {
@@ -3059,6 +3061,9 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
   const pendingDetails = useRef(false);
   const [detailsError, setDetailsError] = useState(false);
   const runtime = details?.runtime ?? movie.runtime;
+  const originalLanguage = movieLanguageName(details?.original_language ?? movie.original_language);
+  const spokenLanguages = [...new Set((details?.spoken_languages ?? movie.spoken_languages ?? [])
+    .map((entry) => movieLanguageName(entry.iso_639_1)).filter(Boolean))];
   const [localProviders, setLocalProviders] = useState<Movie["providers"]>();
   const savedProvidersMatchRegion = providersMatchRegion(movie.providers, region);
   const providers = localProviders ?? (savedProvidersMatchRegion ? movie.providers : undefined);
@@ -3220,6 +3225,13 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
               <p className="text-purple-400 text-xs font-medium mt-1.5">✨ {movie.reason}</p>
             )}
           </div>
+
+          {originalLanguage && (
+            <div className="space-y-1 px-4 pt-3 text-xs text-gray-300 sm:px-5">
+              <p>Original language: {originalLanguage}</p>
+              {spokenLanguages.length > 1 && <p>Spoken languages: {spokenLanguages.join(", ")}</p>}
+            </div>
+          )}
 
           {/* Full synopsis — main content */}
           <div data-testid="movie-synopsis" className="flow-root px-4 py-4 sm:px-5">

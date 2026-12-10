@@ -23,6 +23,8 @@ export interface Movie {
   certification?: string;
   genre_ids?: number[];
   reason?: string;
+  original_language?: string;
+  spoken_languages?: { iso_639_1: string }[];
 }
 
 export function posterUrl(path: string | null, size: string = "w342"): string {
@@ -75,7 +77,7 @@ export async function getMovieGenreIds(movieId: number): Promise<number[]> {
 
 export async function getMovieDetails(movieId: number, locale?: string): Promise<Movie & { certification: string; runtime?: number }> {
   const [movieRes, cert] = await Promise.all([
-    fetch(`${TMDB_BASE}/movie/${movieId}?language=${tmdbLanguage(locale)}`, { headers: headers() }),
+    fetch(`${TMDB_BASE}/movie/${movieId}?language=${tmdbLanguage(locale)}`, { headers: headers(), next: { revalidate: 86400 } }),
     getMovieCertification(movieId, locale),
   ]);
   const movie = await movieRes.json();
@@ -372,6 +374,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
   return (data.results || []).slice(0, 20).map((m: Record<string, unknown>) => ({
     id: Number(m.id),
     title: String(m.title || ""),
+    original_language: typeof m.original_language === "string" ? m.original_language : undefined,
     poster_path: m.poster_path ? String(m.poster_path) : null,
     vote_average: Number(m.vote_average || 0),
     vote_count: Number(m.vote_count || 0),

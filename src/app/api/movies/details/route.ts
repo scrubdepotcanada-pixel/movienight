@@ -33,6 +33,8 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     id: details.id,
     title: details.title,
+    original_language: details.original_language,
+    spoken_languages: details.spoken_languages,
     certification,
     poster_path: details.poster_path || null,
     overview: details.overview,
