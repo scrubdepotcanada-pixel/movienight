@@ -18,7 +18,6 @@ html {
 }
 
 @supports (overflow: clip) {
-  html,
   body {
     overflow-x: clip;
   }

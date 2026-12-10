@@ -65,7 +65,7 @@ const PICK_COUNT = 3;
 
 const PICKER_PREMIUM_FEATURES = [
   { id: "person", label: "Actor/Director", description: "Search for an actor or director and browse movies they worked on." },
-  { id: "language", label: "Language", description: "Find movies in their original language, including English and Persian, or browse Iranian Cinema." },
+  { id: "language", label: "Language", description: "Find movies in their original language, such as Spanish, French, or Korean." },
   { id: "runtime", label: "Runtime", description: "Set a maximum runtime to find movies that fit the time you have tonight." },
   { id: "rating", label: "8+ rating", description: "Find movies with an audience score of 8 out of 10 or higher." },
   { id: "country", label: "More countries", description: "Browse streaming availability in more countries and see where each title is listed." },
@@ -1874,6 +1874,8 @@ export default function ClientPage() {
   // ── Pick 3 ──
   if (step === "pick") {
     const count = selectedIds.size;
+    const availableServices = providersForRegion(countryOverride);
+    const serviceNames = availableServices.filter((service) => preferredProviders.includes(service.id)).map((service) => service.name);
     const label = contentType === "show" ? "shows" : "movies";
     const displayedGridMovies = searchMode === "person" ? personMovies : searchMode === "search" ? searchResults : gridMovies;
     const gridIsLoading = searchMode === "person" ? personLoading : searchMode === "search" ? searchLoading : loadingGrid;
@@ -1921,7 +1923,7 @@ export default function ClientPage() {
           memberName={everyone ? "Everyone" : selectedMember?.name}
         />
 
-        <div className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-32 pt-4">
+        <div className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4">
           {error && (
             <div className="text-red-400 text-center text-sm mb-4">{error}</div>
           )}
@@ -2016,15 +2018,15 @@ export default function ClientPage() {
             </button>
           </div>
 
-          {/* Watchable tonight — one-time streaming service preference */}
           <button
+            type="button"
             onClick={() => setShowProvidersPanel(true)}
-            className="w-full flex items-center justify-center gap-1.5 text-sm font-medium text-gray-300 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2.5 mb-4 transition-all"
+            className="mb-4 w-full rounded-2xl border border-gray-800/50 bg-gray-900/40 px-3 py-2.5 text-center text-sm text-gray-200 hover:bg-gray-800/60"
           >
-            📺{" "}
-            {preferredProviders.length > 0
-              ? "Your services put watchable-tonight picks first · Change"
-              : "Choose your services to see watchable-tonight picks first"}
+            <span className="block font-semibold">{serviceNames.length ? `Your services: ${serviceNames.join(", ")}` : "Add your streaming services"}</span>
+            <span className="block text-xs text-gray-300">
+              {serviceNames.length ? "Movies on these show first · Change" : "Movies you can watch tonight show first"}
+            </span>
           </button>
 
           {/* Free platform filter */}
@@ -2299,12 +2301,7 @@ export default function ClientPage() {
           )}
         </div>
 
-        {/* Fade above the fixed bottom bar — a scroll affordance so content
-            that lands near the fold reads as "more below", not a hard clip */}
-        <div className="fixed inset-x-0 bottom-[69px] h-10 w-full max-w-[100dvw] bg-gradient-to-t from-[#0a0a1a] to-transparent pointer-events-none z-40" />
-
-        {/* Bottom bar */}
-        <div className="fixed inset-x-0 bottom-0 w-full max-w-[100dvw] bg-[#0a0a1a]/95 backdrop-blur-md border-t border-gray-800/50 px-4 py-3 z-50">
+        <div className="sticky bottom-0 z-50 w-full min-w-0 border-t border-gray-800/50 bg-[#0a0a1a]/95 px-4 py-3 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-[#0a0a1a] before:to-transparent">
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3">
               <div data-testid="picker-progress-dots" aria-hidden="true" className="flex gap-1.5">
@@ -2393,7 +2390,7 @@ export default function ClientPage() {
                 <h2 className="text-xl font-bold text-white">📺 What do you have?</h2>
                 <button onClick={() => setShowProvidersPanel(false)} className="text-gray-500 hover:text-gray-300 text-xl leading-none">&times;</button>
               </div>
-              <p className="text-gray-500 text-sm mb-4">Your services put watchable-tonight picks first.</p>
+              <p className="text-gray-500 text-sm mb-4">Movies on your selected services show first.</p>
               <div className="grid grid-cols-2 gap-2 mb-5">
                 {providersForRegion(countryOverride).map((p) => {
                   const isSelected = preferredProviders.includes(p.id);
@@ -3192,7 +3189,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
         </div>
 
       ) : (
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900 shadow-lg">
+        <div className="min-w-0 rounded-2xl border border-gray-800/50 bg-gray-900 shadow-lg">
           {/* Compact header */}
           <div className="px-4 pt-4 pb-2 border-b border-gray-800/50">
             <div className="flex items-center justify-between mb-1.5">
@@ -3225,9 +3222,9 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
           </div>
 
           {/* Full synopsis — main content */}
-          <div className="px-4 py-3">
+          <div data-testid="movie-synopsis" className="flow-root px-4 py-4 sm:px-5">
             {movie.overview ? (
-              <p className="text-gray-200 text-base leading-relaxed">
+              <p className="break-words text-base leading-relaxed text-gray-200">
                 {movie.overview}
               </p>
             ) : (
@@ -3237,7 +3234,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
           </div>
 
           {/* Compact footer */}
-          <div className="shrink-0 border-t border-gray-800/50 px-3 py-2 sm:px-4">
+          <div data-testid="movie-watch-options" className="space-y-3 border-t border-gray-800/70 px-4 pb-4 pt-3 sm:px-5">
             {(() => {
               const flat = dedupeProviders(providers?.flatrate || []);
               const rentBuy = dedupeProviders([...(providers?.rent || []), ...(providers?.buy || [])]);
@@ -3273,7 +3270,7 @@ function ResultCard({ movie, index, region, contentType = "movie" }: { movie: Mo
                 </a>
               );
             })()}
-            <button type="button" onClick={toggleDetails} className="mt-1 inline-flex min-h-7 items-center text-xs font-semibold text-purple-200 hover:underline">Close details</button>
+            <button type="button" onClick={toggleDetails} className="inline-flex min-h-10 items-center rounded-lg border border-gray-700 px-3 text-sm font-semibold text-purple-200 hover:bg-gray-800">Close details</button>
           </div>
         </div>
       )}
