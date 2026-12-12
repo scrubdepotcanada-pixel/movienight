@@ -433,3 +433,33 @@ You're getting this because you turned on streaming alerts. Turn them off on you
 
   if (error) throw new Error(error.message);
 }
+
+// Internal: tells the admins a new account just signed up.
+export async function sendNewSignupAlertEmail(
+  to: string[],
+  user: { name: string | null; email: string | null; wasGuest: boolean; totalAccounts: number },
+) {
+  const who = user.name || user.email || "Someone";
+  const how = user.wasGuest ? "Upgraded from a guest session (their picks and profiles came with them)" : "Brand-new visitor";
+
+  const html = emailWrapper(`
+    <p style="margin:0 0 16px;font-size:20px;font-weight:800;color:#f3f4f6;">🎉 New sign-up</p>
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;font-size:15px;color:#d1d5db;line-height:1.8;">
+      <tr><td style="color:#9ca3af;width:110px;">Name</td><td>${escapeHtml(user.name || "—")}</td></tr>
+      <tr><td style="color:#9ca3af;">Email</td><td>${escapeHtml(user.email || "—")}</td></tr>
+      <tr><td style="color:#9ca3af;">How</td><td>${how}</td></tr>
+      <tr><td style="color:#9ca3af;">Total accounts</td><td>${user.totalAccounts}</td></tr>
+    </table>
+    <a href="https://www.nextmovie.app/admin" style="color:#a78bfa;font-size:14px;">Open the admin dashboard →</a>
+  `);
+
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject: `New Next Movie sign-up: ${who}`,
+    html,
+    text: `New sign-up\n\nName: ${user.name || "—"}\nEmail: ${user.email || "—"}\nHow: ${how}\nTotal accounts: ${user.totalAccounts}\n\nAdmin: https://www.nextmovie.app/admin`,
+  });
+
+  if (error) throw new Error(error.message);
+}

@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import db, { initDB } from "./db";
 
@@ -10,6 +11,23 @@ const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "oreekoblentz@gmail.com,scrubd
 export function isAdminEmail(email: string | null | undefined): boolean {
   if (!email) return false;
   return ADMIN_EMAILS.includes(email.toLowerCase());
+}
+
+const SIGNUP_ALERT_EMAILS = process.env.SIGNUP_ALERT_EMAILS
+  ? process.env.SIGNUP_ALERT_EMAILS.split(",").map((e) => e.trim()).filter(Boolean)
+  : ADMIN_EMAILS;
+
+// Emails the admins after the response is sent, so a mail failure never slows or breaks sign-in.
+function notifyNewSignup(user: { name: string | null; email: string | null; wasGuest: boolean }) {
+  after(async () => {
+    try {
+      const count = await db.execute("SELECT COUNT(*) AS n FROM families WHERE google_id IS NOT NULL");
+      const { sendNewSignupAlertEmail } = await import("./email");
+      await sendNewSignupAlertEmail(SIGNUP_ALERT_EMAILS, { ...user, totalAccounts: Number(count.rows[0].n) });
+    } catch (err) {
+      console.error("New sign-up alert email failed", err);
+    }
+  });
 }
 
 // Reassign every row belonging to a guest family over to a real family,
@@ -106,13 +124,14 @@ export async function getOrCreateFamily(): Promise<string | null> {
         args: [guestId],
       });
       if (guestFamily.rows.length > 0) {
-        await db.execute({
+        const upgraded = await db.execute({
           sql: `UPDATE families
                 SET google_id = ?, email = ?, name = ?, avatar = ?, ip_address = NULL
-                WHERE id = ?`,
+                WHERE id = ? AND google_id IS NULL`,
           args: [userId, email, name, image, guestId],
         });
         cookieStore.delete("guest_family_id");
+        if (upgraded.rowsAffected > 0) notifyNewSignup({ name, email, wasGuest: true });
         return guestId;
       }
     }
@@ -121,6 +140,7 @@ export async function getOrCreateFamily(): Promise<string | null> {
       sql: "INSERT INTO families (id, google_id, email, name, avatar) VALUES (?, ?, ?, ?, ?)",
       args: [userId, userId, email, name, image],
     });
+    notifyNewSignup({ name, email, wasGuest: false });
 
     return userId;
   }
