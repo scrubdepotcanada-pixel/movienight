@@ -1,3 +1,4 @@
+import { MOVIE_LANGUAGES } from "@/lib/movie-languages";
 import { pageMetadata } from "@/lib/seo";
 import Image from "next/image";
 import Link from "next/link";
@@ -82,7 +83,7 @@ const FEATURES = [
     icon: "🌍",
     title: "Language & Cinema Filters",
     description:
-      "Explore the full streaming country list. Choose English or another original language, including Persian (Farsi), or browse Iranian Cinema.",
+      `Filter movies by original language and browse ${MOVIE_LANGUAGES.length} languages with Premium.`,
     tag: "Filter",
   },
   {

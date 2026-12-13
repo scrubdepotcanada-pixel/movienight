@@ -97,7 +97,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const familySafe = maxRating === "G" || maxRating === "PG" || genreId === 10751;
   if (genreId === 10751 && !["G", "PG"].includes(maxRating ?? "")) maxRating = "PG";
   const today = new Date().toISOString().slice(0, 10);
-  const currentPicks = picks.slice(0, 3);
+  const currentPicks = picks.slice(0, 5);
 
   const limit = premium?.isPremium ? 30 : 20;
   const relatedRequest = getSeedMatches(currentPicks, locale);

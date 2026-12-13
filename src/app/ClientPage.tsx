@@ -65,7 +65,8 @@ interface Member {
 }
 
 const TMDB_IMG = "https://image.tmdb.org/t/p";
-const PICK_COUNT = 3;
+const MIN_PICK_COUNT = 3;
+const MAX_PICK_COUNT = 5;
 
 const PICKER_PREMIUM_FEATURES = [
   { id: "person", label: "Actor/Director", description: "Search for an actor or director and browse movies they worked on." },
@@ -414,7 +415,7 @@ export default function ClientPage() {
     setActiveGenre((snap.activeGenre as string) ?? null);
     setActiveCategory((snap.activeCategory as string) || "for-you");
     setMinDecade((snap.minDecade as string) ?? null);
-    setSelectedIds(new Set(Array.isArray(snap.selectedIds) ? (snap.selectedIds as number[]).slice(0, PICK_COUNT) : []));
+    setSelectedIds(new Set(Array.isArray(snap.selectedIds) ? (snap.selectedIds as number[]).slice(0, MAX_PICK_COUNT) : []));
     const restoredGrid = Array.isArray(snap.gridMovies) ? (snap.gridMovies as Movie[]) : [];
     const restoredRecs = Array.isArray(snap.recommendations) ? (snap.recommendations as Movie[]) : [];
     const restoredBuffer = Array.isArray(snap.recBuffer) ? (snap.recBuffer as Movie[]) : [];
@@ -1281,7 +1282,7 @@ export default function ClientPage() {
     setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
-      else if (next.size < PICK_COUNT) next.add(id);
+      else if (next.size < MAX_PICK_COUNT) next.add(id);
       return next;
     });
   };
@@ -1293,9 +1294,9 @@ export default function ClientPage() {
     const moviePicks = picked.map((m: Movie) => ({ tmdbId: m.id, title: m.title }));
     const titles = picked.map((m: Movie) => m.title);
 
-    if (titles.length < PICK_COUNT) {
+    if (titles.length < MIN_PICK_COUNT) {
       setSelectedIds(new Set(picked.map((movie) => movie.id)));
-      setError(`Some picks couldn’t be restored. Select ${PICK_COUNT} titles to continue.`);
+      setError(`Some picks couldn’t be restored. Select at least ${MIN_PICK_COUNT} titles to continue.`);
       return;
     }
     if (guestMode && !selectedMember && !guestRatingTouched && !confirmedRating) {
@@ -1713,7 +1714,7 @@ export default function ClientPage() {
           ) : (
             <>
               <p className="text-gray-400 text-lg mb-2 max-w-md">
-                Pick {PICK_COUNT} movies you love for free AI recommendations and see where to watch in {WATCH_REGIONS[countryOverride]}.
+                Pick {MIN_PICK_COUNT} movies you love for free AI recommendations and see where to watch in {WATCH_REGIONS[countryOverride]}.
               </p>
               <p className="text-gray-300 text-sm mb-8">
                 Free to start — no account needed. <a href="/premium" className="text-purple-400 hover:text-purple-300">Premium</a> unlocks more.
@@ -1986,7 +1987,7 @@ export default function ClientPage() {
               Find something to watch
             </h2>
             <p className="text-gray-400 text-base">
-              Pick {PICK_COUNT} {label} you love, or tell us the mood — either way takes seconds
+              Pick {MIN_PICK_COUNT} {label} you love, or tell us the mood — either way takes seconds
             </p>
           </div>
 
@@ -2019,7 +2020,7 @@ export default function ClientPage() {
           {/* Two equal entry points: Pick 3 vs Mood */}
           <div className="grid grid-cols-2 gap-3 mb-5">
             <div className="bg-gradient-to-br from-purple-900/40 to-pink-900/20 border border-purple-700/40 rounded-2xl px-4 py-4 text-center">
-              <p className="text-white font-bold text-base mb-1">Pick {PICK_COUNT} {label} you love</p>
+              <p className="text-white font-bold text-base mb-1">Pick {MIN_PICK_COUNT} {label} you love</p>
               <p className="text-gray-300 text-sm">Tap a title to select it</p>
             </div>
             <button
@@ -2156,7 +2157,7 @@ export default function ClientPage() {
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
                 {displayedGridMovies.map((movie: Movie) => {
                   const isSelected = selectedIds.has(movie.id);
-                  const isFull = count >= PICK_COUNT && !isSelected;
+                  const isFull = count >= MAX_PICK_COUNT && !isSelected;
                   return (
                     <div
                       key={movie.id}
@@ -2288,7 +2289,7 @@ export default function ClientPage() {
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3">
               <div data-testid="picker-progress-dots" aria-hidden="true" className="flex gap-1.5">
-                {Array.from({ length: PICK_COUNT }, (_, i) => i).map((i) => (
+                {Array.from({ length: MIN_PICK_COUNT }, (_, i) => i).map((i) => (
                   <div
                     key={i}
                     className={`w-2.5 h-2.5 rounded-full transition-all ${
@@ -2298,16 +2299,16 @@ export default function ClientPage() {
                 ))}
               </div>
               <span className="text-gray-300 text-sm sm:text-base">
-                {`${count} of ${PICK_COUNT} picks`}
+                {count <= MIN_PICK_COUNT ? `${count} of ${MIN_PICK_COUNT} picks` : `${count} picks`}
               </span>
             </div>
 
             <button
               type="button"
               onClick={() => void handleGetRecommendations()}
-              disabled={count < PICK_COUNT}
+              disabled={count < MIN_PICK_COUNT}
               className={`px-3 py-2.5 rounded-full font-semibold text-sm transition-all shrink-0 sm:px-6 sm:text-base ${
-                count >= PICK_COUNT
+                count >= MIN_PICK_COUNT
                   ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500 shadow-lg shadow-purple-500/25"
                   : "bg-gray-800 text-gray-600 cursor-not-allowed"
               }`}
@@ -2315,6 +2316,11 @@ export default function ClientPage() {
               Find My {contentType === "show" ? "Shows" : "Movies"}
             </button>
           </div>
+          {count >= MIN_PICK_COUNT && count < MAX_PICK_COUNT && (
+            <p className="mx-auto mt-2 max-w-4xl text-xs text-gray-300">
+              Add {count === MIN_PICK_COUNT ? "up to 2 more" : "1 more"} for better picks — optional
+            </p>
+          )}
         </div>
 
         {guestMode && !selectedMember && (
@@ -3092,6 +3098,19 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
   const originalTitle = details?.original_title?.trim() || movie.original_title?.trim();
   const showOriginalTitle = preferOriginalTitle && originalLanguageCode !== "en" && Boolean(originalTitle && originalTitle !== movie.title);
   const displayTitle = showOriginalTitle ? originalTitle : movie.title;
+  const trailerQuery = [originalTitle || movie.title, movie.release_date?.slice(0, 4),
+    contentType === "show" ? "TV series official trailer" : "official trailer"].filter(Boolean).join(" ");
+  const trailerLink = (
+    <a
+      href={`https://www.youtube.com/results?search_query=${encodeURIComponent(trailerQuery)}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Find the trailer for ${movie.title} on YouTube (opens in a new tab)`}
+      className="inline-flex min-h-8 items-center gap-1.5 text-xs font-semibold text-red-200 hover:underline"
+    >
+      <span aria-hidden="true">▶</span> YouTube trailer
+    </a>
+  );
   const spokenLanguages = [...new Set((details?.spoken_languages ?? movie.spoken_languages ?? [])
     .map((entry) => movieLanguageName(entry.iso_639_1)).filter(Boolean))];
   const [localProviders, setLocalProviders] = useState<Movie["providers"]>();
@@ -3217,9 +3236,12 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
                   </a>
                 );
               })()}
-              <button type="button" onClick={toggleDetails} className="inline-flex min-h-7 items-center text-xs font-semibold text-purple-200 hover:underline">
-                Details <span aria-hidden="true" className="ml-1">→</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-x-3">
+                <button type="button" onClick={toggleDetails} className="inline-flex min-h-8 items-center text-xs font-semibold text-purple-200 hover:underline">
+                  Details <span aria-hidden="true" className="ml-1">→</span>
+                </button>
+                {trailerLink}
+              </div>
             </div>
           </div>
         </div>
@@ -3314,7 +3336,10 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
                 </a>
               );
             })()}
-            <button type="button" onClick={toggleDetails} className="inline-flex min-h-10 items-center rounded-lg border border-gray-700 px-3 text-sm font-semibold text-purple-200 hover:bg-gray-800">Close details</button>
+            <div className="flex flex-wrap items-center gap-x-3">
+              <button type="button" onClick={toggleDetails} className="inline-flex min-h-10 items-center rounded-lg border border-gray-700 px-3 text-sm font-semibold text-purple-200 hover:bg-gray-800">Close details</button>
+              {trailerLink}
+            </div>
           </div>
         </div>
       )}
