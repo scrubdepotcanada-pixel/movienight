@@ -3153,15 +3153,15 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
   };
 
   return (
-    <div className={detailsOpen ? "relative" : "relative h-[252px] sm:h-[320px]"}>
+    <div className="relative">
       {!detailsOpen ? (
-        <div className="absolute inset-0 flex overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900/80 shadow-lg">
+        <div className="flex min-h-[252px] overflow-hidden rounded-2xl border border-gray-800/50 bg-gray-900/80 shadow-lg sm:min-h-[320px]">
           <div className="relative w-[37%] shrink-0 sm:w-[40%]">
             {movie.poster_path ? (
               <img
                 src={posterUrl(movie.poster_path, "w342")}
                 alt={movie.title}
-                className="w-full h-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
               />
             ) : (
               <div className="w-full h-full bg-gray-800 flex items-center justify-center text-gray-600 text-xs">
