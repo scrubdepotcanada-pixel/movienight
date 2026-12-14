@@ -1,3 +1,4 @@
+import { films, guides } from "@/lib/similar-movies";
 import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "@/lib/blog";
 import { GENRES } from "@/lib/genres";
@@ -7,11 +8,13 @@ import { SITE_URL } from "@/lib/seo";
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/", "/premium", "/faq", "/genres", "/watch", "/blog", "/terms", "/privacy", "/privacy/data-deletion",
+    "/movies-like",
+    ...guides.map((guide) => `/movies-like/${guide.slug}`),
     ...GENRES.map((genre) => `/genres/${genre.slug}`),
     ...US_PROVIDERS.map((provider) => `/watch/${provider.slug}`),
   ];
 
-  const moviePaths = new Set<string>();
+  const moviePaths = new Set(Object.keys(films).map((id) => `/movies/${id}`));
   for (const post of BLOG_POSTS) {
     for (const section of post.content) {
       for (const link of [section.href, ...(section.itemLinks ?? [])]) {

@@ -67,6 +67,7 @@ export default function Home() {
             <h2 className="text-xl font-semibold">What should we watch tonight?</h2>
             <ul className="mt-3 space-y-2 text-purple-300 underline">
               <li><Link href="/blog/what-to-watch-tonight">What to watch tonight by mood and time</Link></li>
+              <li><Link href="/movies-like">Find movies like your favorites</Link></li>
               <li><Link href="/blog/movies-like-inside-out">Movies like Inside Out</Link></li>
               <li><Link href="/blog/family-movie-recommendations">Family movie recommendations by age</Link></li>
               <li><Link href="/blog/movies-under-90-minutes">Movies under 90 minutes</Link></li>

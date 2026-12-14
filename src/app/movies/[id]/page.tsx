@@ -1,3 +1,4 @@
+import { guides } from "@/lib/similar-movies";
 import { getWatchRegion } from "@/lib/server-watch-region";
 import { WATCH_REGIONS } from "@/lib/watch-region";
 import Image from "next/image";
@@ -46,6 +47,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function MovieDetailsPage({ params }: Props) {
   const { id } = await params;
   const movieId = canonicalMovieId(id);
+  const guide = guides.find((entry) => entry.seed === movieId);
   const region = await getWatchRegion();
   const [movie, availability] = await Promise.all([
     loadMovie(movieId),
@@ -104,6 +106,7 @@ export default async function MovieDetailsPage({ params }: Props) {
           {movie.overview && <p className="mt-5 leading-relaxed text-gray-200">{movie.overview}</p>}
           <div className="mt-5 flex flex-wrap gap-4 text-sm text-purple-200">
             <Link href={`/?movie=${movie.id}`} className="underline">Use this movie as a pick</Link>
+            {guide && <Link href={`/movies-like/${guide.slug}`} className="underline">Movies like {movie.title}</Link>}
             <Link href="/genres" className="underline">Browse genres</Link>
             <Link href="/watch" className="underline">Browse streaming services</Link>
           </div>
