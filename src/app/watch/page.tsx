@@ -1,3 +1,4 @@
+import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import { getWatchRegion } from "@/lib/server-watch-region";
 import { WATCH_REGIONS } from "@/lib/watch-region";
 import Link from "next/link";
@@ -33,6 +34,12 @@ export default async function WatchPage() {
                 <p className="mt-1 text-sm text-gray-300">{provider.description.replace(" in the US", "")}</p>
               </Link>
             </li>
+          ))}
+        </ul>
+        <h2 className="mt-10 text-xl font-semibold">US streaming guides</h2>
+        <ul className="mt-3 space-y-2">
+          {streamingGuides.map((guide) => (
+            <li key={guide.slug}><Link className="text-purple-300 underline" href={guidePath(guide)}>{guide.title}</Link></li>
           ))}
         </ul>
       </main>

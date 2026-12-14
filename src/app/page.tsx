@@ -1,3 +1,4 @@
+import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import Link from "next/link";
 import ClientPage from "./ClientPage";
 import SiteFooter from "@/components/SiteFooter";
@@ -99,6 +100,9 @@ export default function Home() {
               <li><Link href="/watch" className="text-purple-300 underline">Browse all streaming services</Link></li>
               <li><Link href="/watch/netflix" className="text-purple-300 underline">Netflix movies</Link></li>
               <li><Link href="/watch/disney-plus" className="text-purple-300 underline">Disney+ movies</Link></li>
+              {streamingGuides.map((guide) => (
+                <li key={guide.slug}><Link className="text-purple-300 underline" href={guidePath(guide)}>{guide.title}</Link></li>
+              ))}
               <li><Link href={familyGuide} className="text-purple-300 underline">Age-appropriate movie guide</Link></li>
             </ul>
           </div>

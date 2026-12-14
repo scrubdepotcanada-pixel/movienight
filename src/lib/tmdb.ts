@@ -303,6 +303,7 @@ export interface DiscoverFilters {
   decade?: string;
   minYear?: number;
   maxRuntime?: number;
+  minRuntime?: number;
   genre?: number;
   excludeGenre?: number;
   sortBy?: string;
@@ -344,6 +345,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
     page: String(page),
   });
   if (filters.minRating) params.set("vote_average.gte", String(filters.minRating));
+  if (filters.minRuntime) params.set("with_runtime.gte", String(filters.minRuntime));
   if (filters.maxRuntime) params.set("with_runtime.lte", String(filters.maxRuntime));
   if (filters.genre) params.set("with_genres", String(filters.genre));
   if (filters.excludeGenre) params.set("without_genres", String(filters.excludeGenre));
