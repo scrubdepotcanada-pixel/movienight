@@ -66,6 +66,10 @@ export default function Home() {
           <div>
             <h2 className="text-xl font-semibold">What should we watch tonight?</h2>
             <ul className="mt-3 space-y-2 text-purple-300 underline">
+              <li><Link href="/blog/what-to-watch-tonight">What to watch tonight by mood and time</Link></li>
+              <li><Link href="/blog/movies-like-inside-out">Movies like Inside Out</Link></li>
+              <li><Link href="/blog/family-movie-recommendations">Family movie recommendations by age</Link></li>
+              <li><Link href="/blog/movies-under-90-minutes">Movies under 90 minutes</Link></li>
               <li><Link href="/blog/best-comedy-movies-for-family-movie-night">Family comedies by age rating and runtime</Link></li>
               <li><Link href="/blog/best-korean-movies-to-watch">Korean movies for fans of thrillers and horror</Link></li>
               <li><Link href="/blog/justwatch-alternatives-ai-movie-finders">JustWatch alternatives for choosing a movie</Link></li>
