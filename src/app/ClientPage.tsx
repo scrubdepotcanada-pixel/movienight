@@ -9,7 +9,6 @@ import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
-import AdBanner from "@/components/AdBanner";
 import { defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
 import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
@@ -75,13 +74,6 @@ const PICKER_PREMIUM_FEATURES = [
   { id: "rating", label: "8+ rating", description: "Find movies with an audience score of 8 out of 10 or higher." },
 ] as const;
 type PickerPremiumFeature = typeof PICKER_PREMIUM_FEATURES[number];
-
-
-// TODO: replace with the real ad-unit slot ids from AdSense (Ads > By ad
-// unit > Display ads) — these are the client/publisher id only, not slots.
-// Use a DIFFERENT slot for each placement.
-const AD_SLOT_PICK_GRID = "0000000000";
-const AD_SLOT_RESULTS = "0000000000";
 const PREFERRED_PROVIDERS_KEY = "nextmovie_preferred_providers_v1";
 
 // TMDB watch-provider IDs — stable across regions. Lets a user say "I have
@@ -2273,13 +2265,6 @@ export default function ClientPage() {
                 )}
               </div>
               )}
-
-              <AdBanner
-                slot={AD_SLOT_PICK_GRID}
-                isPremium={isPremium}
-                maxRating={selectedMember?.max_rating || guestMaxRating}
-                className="mt-6"
-              />
             </>
           )}
         </div>
@@ -2759,13 +2744,6 @@ export default function ClientPage() {
                   👀 Already watched
                 </button>
               </div>
-
-              <AdBanner
-                slot={AD_SLOT_RESULTS}
-                isPremium={isPremium}
-                maxRating={selectedMember?.max_rating || guestMaxRating}
-                className="mt-5"
-              />
             </>
           )}
 

@@ -2,10 +2,8 @@ import { SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SessionProvider } from "next-auth/react";
-import Script from "next/script";
 import "./globals.css";
 import GoogleAnalytics from "@/components/GoogleAnalytics";
-import { ADSENSE_CLIENT_ID } from "@/components/AdBanner";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,14 +57,11 @@ export default function RootLayout({
       lang="en-US"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <meta name="google-adsense-account" content="ca-pub-7449494514130870" />
+      </head>
       <body className="min-h-full flex flex-col">
         <GoogleAnalytics />
-        <Script
-          async
-          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT_ID}`}
-          crossOrigin="anonymous"
-          strategy="afterInteractive"
-        />
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>

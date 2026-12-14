@@ -9,7 +9,7 @@ export const metadata = pageMetadata({
 });
 
 export default function PrivacyPage() {
-  const updated = "April 23, 2026";
+  const updated = "December 14, 2026";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
@@ -75,7 +75,6 @@ export default function PrivacyPage() {
               <li>To remember your taste profile across visits</li>
               <li>To manage your subscription and premium features</li>
               <li>To understand which features people use (aggregate analytics via Google Analytics 4)</li>
-              <li>To show you relevant advertising (aggregated ad performance via Meta / Facebook Ads)</li>
             </ul>
           </section>
 
@@ -96,6 +95,11 @@ export default function PrivacyPage() {
                   <tr><td className="py-2 pr-4">OpenAI</td><td className="py-2 pr-4">AI recommendations</td><td className="py-2"><a href="https://openai.com/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">openai.com</a></td></tr>
                   <tr><td className="py-2 pr-4">TMDB</td><td className="py-2 pr-4">Movie data</td><td className="py-2"><a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">themoviedb.org</a></td></tr>
                   <tr><td className="py-2 pr-4">Stripe</td><td className="py-2 pr-4">Payments</td><td className="py-2"><a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">stripe.com</a></td></tr>
+                  <tr>
+                    <td className="py-2 pr-4">Google AdSense / Google Ad Manager</td>
+                    <td className="py-2 pr-4">Advertising on public pages, when enabled</td>
+                    <td className="py-2"><a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com</a></td>
+                  </tr>
                   <tr><td className="py-2 pr-4">Google Analytics 4</td><td className="py-2 pr-4">Usage analytics</td><td className="py-2"><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com</a></td></tr>
                   <tr><td className="py-2 pr-4">Turso (libSQL)</td><td className="py-2 pr-4">Database hosting</td><td className="py-2"><a href="https://turso.tech/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">turso.tech</a></td></tr>
                 </tbody>
@@ -107,8 +111,16 @@ export default function PrivacyPage() {
             <h2 className="text-xl font-semibold text-white mb-3">5. Cookies &amp; Tracking</h2>
             <p className="text-gray-400">
               We use a session cookie to keep you signed in. Google Analytics 4 places analytics cookies to measure
-              aggregate usage. We do not sell your data to advertisers and do not run retargeting ads based on your
-              individual browsing history.
+              aggregate usage.
+            </p>
+            <p className="mt-3 text-gray-400">
+              When advertising is enabled, third-party vendors, including Google, may use advertising cookies to
+              serve ads based on your prior visits to this site or other websites. You can opt out of personalized
+              Google ads at{" "}
+              <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com/settings/ads</a>.
+            </p>
+            <p className="mt-3 text-gray-400">
+              We do not sell your data to advertisers. We never sell your taste preferences or profile data, and we never share them with advertisers.
             </p>
           </section>
 
