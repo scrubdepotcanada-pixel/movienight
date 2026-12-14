@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { getWatchRegion } from "@/lib/server-watch-region";
 import { WATCH_REGIONS } from "@/lib/watch-region";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
@@ -18,15 +19,27 @@ interface Props {
   params: Promise<{ provider: string }>;
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { provider: slug } = await params;
+const loadCatalog = cache(async (slug: string) => {
   const provider = getProviderBySlug(slug);
-  if (!provider) return {};
+  if (!provider) notFound();
 
-  const market = WATCH_REGIONS[await getWatchRegion()];
-  const title = `Best Movies on ${provider.name} Right Now (${market})`;
-  const description = `AI-picked movies streaming on ${provider.name} in ${market} right now, with MPAA ratings for every title. See what's actually in your subscription before you start scrolling.`;
+  const region = await getWatchRegion();
+  const market = WATCH_REGIONS[region];
+  const regionalProviders = providersForRegion(region);
+  const availableInRegion = regionalProviders.some((entry) => entry.id === provider.id);
+  const enriched = availableInRegion ? await loadBrowseMovies({ providerId: provider.id, watchRegion: region }, 16) : [];
+  const title = enriched.length
+    ? `Best Movies on ${provider.name} Right Now in ${market}`
+    : `${provider.name} streaming guide for ${market}`;
+  const description = enriched.length
+    ? `Browse movies included with a ${provider.name} subscription in ${market}. Compare ratings and audience scores, then open a movie for runtime and watch options.`
+    : `We have no current movie listings for ${provider.name} in ${market}. Browse other streaming services or change your streaming country to check another catalog.`;
 
+  return { provider, regionalProviders, availableInRegion, enriched, title, description };
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { provider, title, description } = await loadCatalog((await params).provider);
   return pageMetadata({ path: `/watch/${provider.slug}`, title, description });
 }
 
@@ -35,14 +48,7 @@ function certColor(c?: string): string {
 }
 
 export default async function ProviderDetailPage({ params }: Props) {
-  const { provider: slug } = await params;
-  const provider = getProviderBySlug(slug);
-  if (!provider) notFound();
-
-  const region = await getWatchRegion();
-  const regionalProviders = providersForRegion(region);
-  const availableInRegion = regionalProviders.some((entry) => entry.id === provider.id);
-  const enriched = availableInRegion ? await loadBrowseMovies({ providerId: provider.id, watchRegion: region }, 16) : [];
+  const { provider, regionalProviders, availableInRegion, enriched, title, description } = await loadCatalog((await params).provider);
   const pickerHref = availableInRegion ? `/?provider=${provider.id}` : "/";
 
   const itemListSchema = {
@@ -67,10 +73,10 @@ export default async function ProviderDetailPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
-      <script
+      {enriched.length > 0 && <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(itemListSchema).replace(/</g, "\\u003c") }}
-      />
+      />}
 
       <BrowseHeader pickerHref={pickerHref} />
 
@@ -87,11 +93,11 @@ export default async function ProviderDetailPage({ params }: Props) {
           <div className="flex items-center gap-3 mb-3">
             <span className="text-4xl">{provider.emoji}</span>
             <h1 className="text-3xl sm:text-4xl font-bold text-white">
-              Best Movies on {provider.name} Right Now in {WATCH_REGIONS[region]}
+              {title}
             </h1>
           </div>
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">
-            Movies listed with a {provider.name} subscription in {WATCH_REGIONS[region]}, with MPAA ratings and TMDB audience scores.
+            {description}
           </p>
         </div>
 
@@ -104,7 +110,7 @@ export default async function ProviderDetailPage({ params }: Props) {
         </Link>
 
         {/* Movie grid */}
-        {enriched.length > 0 ? (
+        {enriched.length > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-5 mb-16">
             {enriched.map((movie) => {
               const year = movie.release_date?.slice(0, 4);
@@ -144,11 +150,6 @@ export default async function ProviderDetailPage({ params }: Props) {
               );
             })}
           </div>
-        ) : (
-          <p className="text-gray-400 text-sm mb-16">
-            No matching {provider.name} titles were found for {WATCH_REGIONS[region]}.
-            Try the picker above for AI-powered recommendations.
-          </p>
         )}
 
         {/* Other services */}
