@@ -10,13 +10,14 @@ const defaultImage = {
 };
 
 export function pageMetadata({
-  path, title, description, image, publishedTime,
+  path, title, description, image, publishedTime, modifiedTime,
 }: {
   path: string;
   title: string;
   description: string;
   image?: string;
   publishedTime?: string;
+  modifiedTime?: string;
 }): Metadata {
   const url = new URL(path, SITE_URL).href;
   const images = image ? [{ url: image, alt: title }] : [defaultImage];
@@ -26,7 +27,7 @@ export function pageMetadata({
     description,
     alternates: { canonical: url },
     openGraph: {
-      ...(publishedTime ? { type: "article", publishedTime } : { type: "website" }),
+      ...(publishedTime ? { type: "article", publishedTime, modifiedTime } : { type: "website" }),
       title,
       description,
       url,

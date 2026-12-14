@@ -4,15 +4,15 @@ import SiteFooter from "@/components/SiteFooter";
 
 export const metadata = pageMetadata({
   path: "/faq",
-  title: "Movie Picker FAQ",
-  description: "Learn how to get free movie picks, set age caps, find streaming options in your streaming country, and manage Next Movie Premium.",
+  title: "Movie Picker FAQ for Families",
+  description: "Learn how to get free movie picks, set age caps, check local streaming options, and manage Next Movie Premium.",
 });
 
 const FAQS = [
   {
     question: "What is Next Movie and how does it work?",
     answer:
-      "Next Movie is a free AI movie picker that helps you decide what to watch. You tell it your mood, pick a genre, and it suggests movies the whole family will enjoy. Each person gets their own taste profile, so the AI learns what you like over time. Visit nextmovie.app to try it right now.",
+      "Next Movie is a free AI movie picker. Choose three to five favorites or describe your mood, set a rating limit and see why each movie fits. Open a title to check where to watch it in your country.",
   },
   {
     question: "Is Next Movie really free?",
@@ -22,7 +22,7 @@ const FAQS = [
   {
     question: "How is Next Movie different from JustWatch or IMDb?",
     answer:
-      "JustWatch and IMDb are great for browsing catalogs, but they do not learn your taste. Next Movie uses AI to study what you like and dislike. It gets smarter every time you rate a movie. It also filters by age rating, which makes it ideal for families.",
+      "Use JustWatch to check streaming prices and subscriptions, IMDb to research cast and credits, and Next Movie to get a shortlist based on your favorites and your family’s age limits.",
   },
   {
     question: "Does Next Movie work for families in the United States?",
@@ -45,9 +45,9 @@ const FAQS = [
       "Next Movie shows where each movie is available across Netflix, Disney+, Hulu, Max, Amazon Prime Video, Peacock, Paramount+, and Apple TV+, and many more. Availability is shown by country, so you always know if you can watch it on a service you already pay for.",
   },
   {
-    question: "Is there a Next Movie app I can download?",
+    question: "Can I use Next Movie on Windows or my phone without a download?",
     answer:
-      "Next Movie is a web app, so there is nothing to download. Just open nextmovie.app in your phone or tablet browser and it works like a native app. You can add it to your home screen for quick access. It loads fast on any device.",
+      "Yes. Open www.nextmovie.app in a browser on Windows, Mac, iPhone or Android. Choose Start as guest to get picks without installing an app or signing in.",
   },
   {
     question: "How does Next Movie compare to Letterboxd for families?",

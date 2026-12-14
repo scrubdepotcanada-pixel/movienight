@@ -1,5 +1,5 @@
 import SiteFooter from "@/components/SiteFooter";
-import { pageMetadata } from "@/lib/seo";
+import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = getPostBySlug(slug);
   if (!post) return {};
 
-  return pageMetadata({ path: `/blog/${post.slug}`, title: post.title, description: post.description, publishedTime: post.date });
+  return pageMetadata({ path: `/blog/${post.slug}`, title: post.title, description: post.description, image: post.image, publishedTime: post.date, modifiedTime: post.updated });
 }
 
 // List items follow a "Title (Year) — description" convention. When a link
@@ -110,22 +110,33 @@ export default async function BlogPostPage({ params }: Props) {
     "@type": "BlogPosting",
     headline: post.title,
     description: post.description,
-    image: `https://www.nextmovie.app${post.image}`,
+    image: `${SITE_URL}${post.image}`,
     datePublished: post.date,
+    dateModified: post.updated ?? post.date,
+    inLanguage: "en-US",
     author: {
       "@type": "Organization",
       name: "Next Movie",
-      url: "https://www.nextmovie.app",
+      url: SITE_URL,
     },
     publisher: {
       "@type": "Organization",
       name: "Next Movie",
-      url: "https://www.nextmovie.app",
+      url: SITE_URL,
     },
     mainEntityOfPage: {
       "@type": "WebPage",
-      "@id": `https://www.nextmovie.app/blog/${post.slug}`,
+      "@id": `${SITE_URL}/blog/${post.slug}`,
     },
+  };
+
+  const breadcrumbs = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Blog", item: `${SITE_URL}/blog` },
+      { "@type": "ListItem", position: 2, name: post.title, item: `${SITE_URL}/blog/${post.slug}` },
+    ],
   };
 
   const otherPosts = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
@@ -134,7 +145,7 @@ export default async function BlogPostPage({ params }: Props) {
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([articleSchema, breadcrumbs]).replace(/</g, "\u003c") }}
       />
 
       {/* Header */}
@@ -178,7 +189,7 @@ export default async function BlogPostPage({ params }: Props) {
             {post.description}
           </p>
           <div className="flex items-center gap-3 text-xs text-gray-500">
-            <span>{formatDate(post.date)}</span>
+            <time dateTime={post.updated ?? post.date}>{post.updated && "Updated "}{formatDate(post.updated ?? post.date)}</time>
             <span>&middot;</span>
             <span>{post.readTime}</span>
           </div>

@@ -4,14 +4,14 @@
 
 ## Using Next Movie
 
-- Start as a guest without signing in. Pick 3 movies or shows you love, or describe a mood.
+- Start as a guest without signing in. Pick three to five movies or shows you love, or describe a mood.
 - Set an age cap. Signed-in families can save two individual profiles on the free plan.
 - Browse movies by genre or US streaming service. Movie detail pages show runtimes, synopses, ratings, and available US subscription, rental, or purchase options.
 - Catalogs vary by region and change over time. Confirm availability with the streaming service.
 
 ## Premium
 
-Premium adds actor and director search, language, audience-rating and runtime filters, and unlimited family profiles. Pricing is US$4.99/month, US$49.99/year, or US$99.99 one time for lifetime access. Monthly and yearly plans renew unless canceled. Family Swipe Mode, personal watchlist, and alerts are planned features.
+Premium adds actor and director search, language, audience-rating and runtime filters, and unlimited family profiles. Pricing is US$4.99/month, US$49.99/year, or US$99.99 one time for lifetime access. Monthly and yearly plans renew unless canceled. See the Premium page for current features.
 
 ## Links
 

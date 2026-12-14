@@ -4,8 +4,8 @@ import SiteFooter from "@/components/SiteFooter";
 import { GENRES } from "@/lib/genres";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 
-const title = "Free AI Movie Picker for Family Movie Night";
-const description = "Pick 3 movies you love and get free AI recommendations for family movie night. Set age caps, search by mood, and find where to stream in your streaming country.";
+const title = "Next Movie | Free AI Movie Picker for Family Movie Night";
+const description = "What should you watch tonight? Pick three favorites or describe your mood. Get free movie recommendations with age ratings and streaming options. No signup needed.";
 
 export const metadata = pageMetadata({ path: "/", title, description });
 
@@ -26,6 +26,8 @@ const homeSchema = {
       name: "Next Movie",
       url: `${SITE_URL}/`,
       description,
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      browserRequirements: "Requires JavaScript",
       applicationCategory: "EntertainmentApplication",
       operatingSystem: "Web browser",
       inLanguage: "en-US",
@@ -48,14 +50,26 @@ export default function Home() {
         <div className="mx-auto max-w-5xl space-y-10 px-6 py-10">
           <div className="max-w-2xl">
             <h2 id="movie-night-guide" className="text-2xl font-bold">How to find your next movie</h2>
+            <p className="mt-3 text-gray-300">
+              Next Movie is a free AI movie picker for families. It runs in your browser on Windows, Mac, iPhone and Android. You can get recommendations without downloading an app or creating an account.
+            </p>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-gray-300">
-              <li>Pick three movies you already love, or describe what you’re in the mood for.</li>
+              <li>Pick three movies you love, add up to two more if you like, or describe your mood.</li>
               <li>Set an age cap. For a family movie night, use the youngest viewer’s rating limit.</li>
               <li>See why each movie was picked and check where it’s available to stream.</li>
             </ol>
             <p className="mt-4 text-gray-300">
-              Start as a guest for free. Sign in to save family profiles and pick up where you left off.
+              For US streaming options, select United States as your streaming country. Open a title to check subscription, rental and purchase options.
             </p>
+          </div>
+
+          <div>
+            <h2 className="text-xl font-semibold">What should we watch tonight?</h2>
+            <ul className="mt-3 space-y-2 text-purple-300 underline">
+              <li><Link href="/blog/best-comedy-movies-for-family-movie-night">Family comedies by age rating and runtime</Link></li>
+              <li><Link href="/blog/best-korean-movies-to-watch">Korean movies for fans of thrillers and horror</Link></li>
+              <li><Link href="/blog/justwatch-alternatives-ai-movie-finders">JustWatch alternatives for choosing a movie</Link></li>
+            </ul>
           </div>
 
           <div>

@@ -11,11 +11,20 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...US_PROVIDERS.map((provider) => `/watch/${provider.slug}`),
   ];
 
+  const moviePaths = new Set<string>();
+  for (const post of BLOG_POSTS) {
+    for (const section of post.content) {
+      for (const link of [section.href, ...(section.itemLinks ?? [])]) {
+        if (link && /^\/movies\/\d+$/.test(link)) moviePaths.add(link);
+      }
+    }
+  }
+
   return [
-    ...paths.map((path) => ({ url: `${SITE_URL}${path}` })),
+    ...[...paths, ...moviePaths].map((path) => ({ url: `${SITE_URL}${path}` })),
     ...BLOG_POSTS.map((post) => ({
       url: `${SITE_URL}/blog/${post.slug}`,
-      lastModified: post.date,
+      lastModified: post.updated ?? post.date,
     })),
   ];
 }

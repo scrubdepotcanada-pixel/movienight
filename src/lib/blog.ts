@@ -3,6 +3,7 @@ export interface BlogPost {
   title: string;
   description: string;
   date: string;
+  updated?: string;
   readTime: string;
   image: string;
   imageAlt: string;
@@ -113,85 +114,29 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "justwatch-alternatives-ai-movie-finders",
-    title: "The Best JustWatch Alternatives for Finding Movies in 2026",
-    description:
-      "JustWatch is great for browsing catalogs. But if you want AI-powered picks that learn your taste, here are the best alternatives worth trying.",
+    title: "3 JustWatch Alternatives for Picking a Movie",
+    description: "Compare Next Movie, Letterboxd and IMDb with JustWatch. Choose a free tool for family picks, friend recommendations, cast research or US streaming prices.",
+    updated: "2026-12-14",
     date: "2026-04-05",
-    readTime: "6 min read",
+    readTime: "2 min read",
     image: "/popcorn-ticket.png",
     imageAlt: "Popcorn mascot holding a movie ticket",
     category: "Comparisons",
     content: [
-      {
-        type: "paragraph",
-        text: "JustWatch is one of the most useful tools for movie fans. It tells you exactly which streaming service has the movie you want to watch. But it does not tell you what to watch. That is a fundamentally different problem — and a harder one.",
-      },
-      {
-        type: "h2",
-        text: "What JustWatch Does Well",
-      },
-      {
-        type: "paragraph",
-        text: "JustWatch solves the availability problem. You search for a specific movie and it tells you: Netflix has it, Prime does not, Crave does. That is genuinely useful when you already know what you want to watch.",
-      },
-      {
-        type: "paragraph",
-        text: "Where it falls short is discovery. JustWatch can show you what is new on Netflix, but it cannot learn that you love 90s thrillers with female leads, or that your kids hate anything scary. It is a catalog browser, not a taste engine.",
-      },
-      {
-        type: "h2",
-        text: "What to Look For in a JustWatch Alternative",
-      },
-      {
-        type: "ul",
-        items: [
-          "AI-powered personalization that learns over time",
-          "Family-friendly filters including age rating controls",
-          "Streaming platform availability (you should only see movies you can watch)",
-          "Group decision tools for families or households",
-          "Genre and mood-based discovery, not just search",
-        ],
-      },
-      {
-        type: "h2",
-        text: "Top Alternatives to JustWatch",
-      },
-      {
-        type: "h3",
-        text: "Next Movie — Best for Families",
-      },
-      {
-        type: "paragraph",
-        text: "Next Movie is a free AI movie picker built specifically for families. Each family member gets a taste profile. The AI learns your preferences across 12 genres. You can filter by age rating, decade, and streaming platform for free, and Premium adds Family Swipe group voting, streaming alerts for saved picks, actor and director search, and language and rating/runtime filters.",
-      },
-      {
-        type: "paragraph",
-        text: "Unlike JustWatch, Next Movie starts with what you are in the mood for — not a catalog. It asks about your mood, learns from your likes and dislikes, and gets smarter every time you use it.",
-      },
-      {
-        type: "h3",
-        text: "Letterboxd — Best for Film Enthusiasts",
-      },
-      {
-        type: "paragraph",
-        text: "Letterboxd is a social film diary. It is great for logging movies you have seen and following critics you trust. It is not designed for families or real-time discovery, but it has a large and active community of serious movie lovers.",
-      },
-      {
-        type: "h3",
-        text: "IMDb — Best for Research",
-      },
-      {
-        type: "paragraph",
-        text: "IMDb has the most comprehensive movie database in existence. If you want to look up credits, ratings, plot summaries, or trivia, it is unbeatable. But like JustWatch, it assumes you already know what you are looking for. Its recommendation engine is basic compared to dedicated AI pickers.",
-      },
-      {
-        type: "h2",
-        text: "The Verdict",
-      },
-      {
-        type: "paragraph",
-        text: "For families who want a tool that decides what to watch, Next Movie is the strongest JustWatch alternative available for free. JustWatch remains useful as a companion tool for checking where to stream something once you have made your choice.",
-      },
+      { type: "h2", text: "Which JustWatch alternative should I use?" },
+      { type: "ul", items: [
+        "Next Movie — Get a shortlist from three favorites and a family rating limit.",
+        "Letterboxd — Find movies through friends’ diaries, reviews and themed lists.",
+        "IMDb — Look up an actor or director and explore their other films.",
+        "JustWatch — Compare streaming, rental and purchase options for a title you already have in mind.",
+      ], itemLinks: ["/", "https://letterboxd.com/", "https://www.imdb.com/", "https://www.justwatch.com/us"] },
+      { type: "h2", text: "Which free movie picker works for families?" },
+      { type: "paragraph", text: "Try Next Movie as a guest. For example, if your family liked Paddington, Ratatouille and The LEGO Movie, enter those three titles and set a PG cap. Read the reason for each suggestion and check the runtime before choosing. You can also start with a mood if nobody remembers a title." },
+      { type: "h2", text: "How do I find something included in my subscription?" },
+      { type: "paragraph", text: "Set your streaming country to United States and select a service you pay for. Check the subscription listing on the movie page. A rental or purchase costs extra, even when the same service also offers a monthly subscription. Confirm the price with the service before pressing play." },
+      { type: "h3", text: "Browse streaming services", href: "/watch" },
+      { type: "h2", text: "When should I use Letterboxd or IMDb?" },
+      { type: "paragraph", text: "If a friend shares your taste, open a film you both enjoyed on Letterboxd and follow their lists. If you loved the way a movie looked, check its cinematographer’s credits on IMDb. Both approaches can uncover a film you would have missed by browsing a single streaming service." },
     ],
   },
   {
@@ -299,172 +244,51 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "best-comedy-movies-for-family-movie-night",
-    title: "The Best Comedy Movies for Family Movie Night",
-    description:
-      "From classic slapstick to witty animated films, these are the comedy movies that land every time you watch together as a family.",
+    title: "Funny Family Movies for Kids and Adults",
+    description: "Compare four PG family comedies by runtime, humor and scenes younger kids may find scary. Open each movie to check where to watch it tonight.",
+    updated: "2026-12-14",
     date: "2026-03-20",
-    readTime: "5 min read",
+    readTime: "2 min read",
     image: "/popcorn-drink.png",
     imageAlt: "Happy popcorn mascot with a drink",
     category: "Movie Lists",
     content: [
-      {
-        type: "paragraph",
-        text: "Comedies are the safest bet for family movie night. They are low-stakes, reliably fun, and leave everyone in a good mood. But not all comedies work for all ages. Here is how to find the ones that land.",
-      },
-      {
-        type: "h2",
-        text: "What Makes a Great Family Comedy",
-      },
-      {
-        type: "paragraph",
-        text: "The best family comedies work on two levels. Kids laugh at the physical gags and silly characters. Adults laugh at the jokes hidden in the background, the cultural references, or the sharper wit underneath the cartoonish surface. Pixar mastered this. So did films like Elf, The Princess Bride, and the early Shrek movies.",
-      },
-      {
-        type: "h2",
-        text: "Comedy Types That Work for Families",
-      },
-      {
-        type: "h3",
-        text: "Animated Comedies",
-      },
-      {
-        type: "paragraph",
-        text: "Animated films are almost always family-safe and consistently funny. The visual humor works for young kids while the storytelling and dialogue reward older viewers. Look for films from Pixar, DreamWorks, and Studio Ghibli — all three produce consistently excellent family comedies.",
-      },
-      {
-        type: "h3",
-        text: "Fish-Out-of-Water Comedies",
-      },
-      {
-        type: "paragraph",
-        text: "A character who does not belong somewhere — that is a premise kids understand immediately. Elf, The Croods, Paddington, and Home all use this formula. The misunderstandings are funny to watch and easy to follow regardless of age.",
-      },
-      {
-        type: "h3",
-        text: "Adventure Comedies",
-      },
-      {
-        type: "paragraph",
-        text: "Combining humor with a quest keeps the plot moving while delivering laughs. The LEGO Movie, Megamind, and Puss in Boots are good examples. Action keeps younger kids engaged while the comedic writing keeps older viewers interested.",
-      },
-      {
-        type: "h2",
-        text: "Tips for Finding Family Comedies",
-      },
-      {
-        type: "ul",
-        items: [
-          "Filter by G and PG ratings to stay in safe territory",
-          "Look at runtime — family comedies between 90 and 110 minutes hit a sweet spot",
-          "Check if the comedy style matches your family (physical vs. verbal humor)",
-          "Use an AI picker that knows your family's taste to surface options you would not find by browsing",
-          "Avoid comedies marketed as family films but rated PG-13 — the humor often skews adult",
-        ],
-      },
-      {
-        type: "h2",
-        text: "Let AI Find Your Next Comedy",
-      },
-      {
-        type: "paragraph",
-        text: "The problem with lists like this one is that you will eventually run out of titles. An AI movie picker solves that problem — it learns what makes your family laugh specifically, and suggests comedies you would not have found on your own. Next Movie is free and takes about two minutes to get your first picks.",
-      },
+      { type: "h2", text: "Which family comedy fits tonight?" },
+      { type: "paragraph", text: "For a short movie night, pick Paddington. For a holiday laugh, try Elf. Choose The LEGO Movie for fast jokes or The Princess Bride for a fairy tale with sword fights. All four have a US rating of PG." },
+      { type: "ul", items: [
+        "Paddington (2014) — 95 minutes. A bear tries to master a London bathroom with disastrous results. A taxidermist chasing Paddington may worry younger children.",
+        "Elf (2003) — 97 minutes. Buddy brings North Pole manners to Manhattan. Expect plenty of slapstick and a scene where Buddy fights a department store Santa.",
+        "The LEGO Movie (2014) — 100 minutes. A construction worker accidentally joins a rebellion. The rapid cuts and noisy battles work best for kids who enjoy busy action.",
+        "The Princess Bride (1987) — 98 minutes. Older kids can trade favorite lines after the fencing duel. The Fire Swamp has sudden flames and giant rodents.",
+      ], itemLinks: ["/movies/116149", "/movies/10719", "/movies/137106", "/movies/2493"] },
+      { type: "h2", text: "How do I find more PG comedies?" },
+      { type: "paragraph", text: "Choose Comedy in the picker and set the youngest viewer’s rating limit to PG. Check the synopsis for specific worries, such as peril or loud chase scenes. A PG rating covers a wide range of intensity." },
+      { type: "h3", text: "Browse family movies and streaming options", href: "/genres/family" },
     ],
   },
   {
     slug: "best-korean-movies-to-watch",
-    title: "The Best Korean Movies to Watch Right Now (And Where to Stream Them)",
-    description:
-      "Korean cinema is having its moment. From Parasite to Train to Busan, here is where to start — and how an AI movie picker can surface more hidden gems.",
+    title: "4 Korean Movies to Watch and Where to Stream Them",
+    description: "Start with Parasite for dark comedy or Train to Busan for zombie horror. Compare four Korean films by mood and check local streaming and rental options.",
+    updated: "2026-12-14",
     date: "2026-03-14",
-    readTime: "6 min read",
+    readTime: "2 min read",
     image: "/popcorn--surprised.png",
     imageAlt: "Surprised popcorn mascot discovering great movies",
     category: "World Cinema",
     content: [
-      {
-        type: "paragraph",
-        text: "Parasite winning Best Picture at the Oscars in 2020 changed something. Suddenly millions of viewers realized that world cinema — and Korean cinema in particular — had been making incredible films that most English-speaking audiences had never seen. Here is where to start.",
-      },
-      {
-        type: "h2",
-        text: "Why Korean Cinema Is Worth Your Time",
-      },
-      {
-        type: "paragraph",
-        text: "Korean filmmakers have a distinct talent for genre blending. A Korean horror movie might be funny. A thriller might have a deeply emotional undercurrent. A romantic comedy might turn dark without warning. This unpredictability is thrilling once you get used to it — you genuinely cannot predict where a film is going.",
-      },
-      {
-        type: "paragraph",
-        text: "The production values are also remarkably high for the budgets involved. Korean films regularly look and feel like bigger-budget Hollywood productions while telling far more original stories.",
-      },
-      {
-        type: "h2",
-        text: "Where to Start with Korean Movies",
-      },
-      {
-        type: "h3",
-        text: "Parasite (2019)",
-      },
-      {
-        type: "paragraph",
-        text: "The obvious starting point. Bong Joon-ho's Oscar-winning class satire is a masterwork of tonal control — funny, tense, horrifying, and devastating, sometimes in the same scene. Rated R for language and some violence. Available on multiple streaming platforms.",
-      },
-      {
-        type: "h3",
-        text: "Oldboy (2003)",
-      },
-      {
-        type: "paragraph",
-        text: "A man is imprisoned for 15 years without explanation, then suddenly released. What follows is one of the most intense revenge thrillers ever made. Rated R. Not for the faint of heart, but unforgettable.",
-      },
-      {
-        type: "h3",
-        text: "Train to Busan (2016)",
-      },
-      {
-        type: "paragraph",
-        text: "The definitive zombie movie of the 2010s. A father and daughter are trapped on a train during a zombie outbreak. Genuinely terrifying and genuinely moving. Rated R. Accessible to anyone who likes horror or action films.",
-      },
-      {
-        type: "h3",
-        text: "The Handmaiden (2016)",
-      },
-      {
-        type: "paragraph",
-        text: "A period thriller set in Japanese-occupied Korea. Layered, beautiful, and full of twists. Rated R. One of the most visually stunning films made anywhere in the last two decades.",
-      },
-      {
-        type: "h2",
-        text: "How to Find More Korean Films You Will Love",
-      },
-      {
-        type: "paragraph",
-        text: "The challenge with world cinema is that mainstream streaming platforms do not surface it well. Their recommendation algorithms are biased toward English-language content.",
-      },
-      {
-        type: "paragraph",
-        text: "An AI movie picker solves this. Next Movie Premium includes a dedicated language filter for Korean, so you can narrow results to Korean-language titles directly — and the AI still learns your taste, steering you toward Korean thrillers specifically if that's what you love.",
-      },
-      {
-        type: "h2",
-        text: "What to Watch After You Are Hooked",
-      },
-      {
-        type: "ul",
-        items: [
-          "Memories of Murder (2003) — a gripping true-crime thriller from Bong Joon-ho",
-          "A Tale of Two Sisters (2003) — psychologically unsettling horror",
-          "The Wailing (2016) — a village gripped by mysterious deaths",
-          "Burning (2018) — a slow-burn mystery with incredible atmosphere",
-          "Decision to Leave (2022) — a modern noir romance from Park Chan-wook",
-        ],
-      },
-      {
-        type: "paragraph",
-        text: "Korean cinema rewards viewers who stick with it. Once you have seen five or six films, you start to recognize the directors, the recurring themes, and the unique way Korean storytelling bends genre conventions. It is one of the most exciting rabbit holes in all of cinema.",
-      },
+      { type: "h2", text: "Which Korean movie should I watch first?" },
+      { type: "paragraph", text: "Start with Parasite if you enjoy a story that changes direction halfway through. For a straightforward race against time, choose Train to Busan. These four picks are for mature viewers. Open a title to check streaming, rental and purchase listings for your country." },
+      { type: "h3", text: "Parasite (2019)", href: "/movies/496243" },
+      { type: "paragraph", text: "A family talks its way into four jobs in the same wealthy household. Watch how Bong Joon Ho uses staircases to reveal who has power. The comedy gives way to graphic violence." },
+      { type: "h3", text: "Train to Busan (2016)", href: "/movies/396535" },
+      { type: "paragraph", text: "A father and daughter are trapped on a train during a zombie outbreak. Each carriage becomes a new obstacle. Choose this for relentless action and an unusually moving family story." },
+      { type: "h3", text: "Oldboy (2003)", href: "/movies/670" },
+      { type: "paragraph", text: "A man released after 15 years in captivity tries to discover who imprisoned him. Park Chan-wook’s revenge mystery includes brutal violence and disturbing sexual themes." },
+      { type: "h3", text: "The Handmaiden (2016)", href: "/movies/290098" },
+      { type: "paragraph", text: "A pickpocket joins a scheme to defraud an heiress in Japanese-occupied Korea. Scenes take on new meanings as the perspective shifts. This adult thriller includes explicit sexual content." },
+      { type: "h2", text: "How can I find more Korean movies in the US?" },
+      { type: "paragraph", text: "Select United States for local streaming listings. Next Movie Premium lets you filter by Korean as the original language. Check the streaming service for audio and subtitle choices, which can vary by title." },
     ],
   },
   {

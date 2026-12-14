@@ -2,13 +2,15 @@
 
 Next Movie is a browser-based AI movie and TV recommendation app for family movie night. The main site is https://www.nextmovie.app/.
 
+Next Movie runs in a web browser on Windows, Mac, iPhone and Android. Streaming listings depend on the selected country.
+
 ## Free tools
 
-Start as a guest without an account. Pick 3 movies or shows you like, or enter a mood such as “a cozy comedy.” Each recommendation includes a reason. Age settings use MPAA-style caps for movies, including G, PG, PG-13, and R. Sign in to save two family profiles with individual age settings and preferences.
+Start as a guest without an account. Pick three to five movies or shows you like, or enter a mood such as “a cozy comedy.” Each recommendation includes a reason. Age settings use MPAA-style caps for movies, including G, PG, PG-13, and R. Sign in to save two family profiles with individual age settings and preferences.
 
 ## US streaming guide
 
-The US guide at https://www.nextmovie.app/watch links to Netflix, Disney+, Hulu, Max, Prime Video, Peacock, Paramount+, and Apple TV+. Each service page lists movies available on a US subscription according to the catalog data. Availability can change and should be confirmed with the provider.
+With United States selected as the streaming country, the guide at https://www.nextmovie.app/watch links to Netflix, Disney+, Hulu, Max, Prime Video, Peacock, Paramount+, and Apple TV+. Each service page lists movies available on a US subscription according to the catalog data. Availability can change and should be confirmed with the provider.
 
 Browse by genre at https://www.nextmovie.app/genres. Open a movie card for its release year, MPAA rating if available, runtime, synopsis, audience score and vote count, and US streaming, rental, or purchase options. Catalog and audience data come from TMDB. The app does not host or stream movies.
 
@@ -20,7 +22,7 @@ Browse by genre at https://www.nextmovie.app/genres. Open a movie card for its r
 
 Premium includes actor and director search, language filters, rating and runtime filters, and unlimited family profiles. Monthly and yearly plans renew automatically until canceled. Subscribers can cancel from Manage billing and keep access through the paid period. Refunds are reviewed case by case. See https://www.nextmovie.app/premium and https://www.nextmovie.app/terms.
 
-Family Swipe Mode, the personal watchlist, taste stats, and watchlist alerts are planned features.
+For current plan details, visit https://www.nextmovie.app/premium.
 
 ## More information
 
