@@ -5,6 +5,7 @@ import { recommendationResponse } from "@/lib/recommendation-response";
 import type { RecommendationStage } from "@/lib/recommendation-progress";
 import { matchesProvider } from "@/lib/provider-label";
 import { getRequestWatchRegion } from "@/lib/server-watch-region";
+import { translated } from "@/lib/locales";
 import { NextRequest, NextResponse } from "next/server";
 import { resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, type Movie } from "@/lib/tmdb";
 import { getForYouAI } from "@/lib/openai";
@@ -52,7 +53,8 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     if (!member.rows.length) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
   const premium = typeof familyId === "string" ? await getFamilyPremiumStatus(familyId) : null;
-  const locale = req.cookies.get("locale")?.value;
+  const language = req.nextUrl.searchParams.get("lang");
+  const locale = translated(language) ? language : req.cookies.get("locale")?.value;
 
   let maxRating = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;
   let watchedTitles: string[] = [];

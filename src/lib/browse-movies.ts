@@ -7,7 +7,7 @@ export function uniqueProviderNames(providers: { provider_name: string }[] = [])
   return [...new Map(names.map((name) => [name.toLowerCase(), name])).values()];
 }
 
-export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false) {
+export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false, locale = "en") {
   const region = filters.watchRegion || "US";
   const discovered = await discoverMovies({
     watchRegion: region,
@@ -15,14 +15,14 @@ export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, 
     minVoteCount: 100,
     sortBy: "popularity.desc",
     ...filters,
-  }, "en");
+  }, locale);
 
   const today = new Date().toISOString().slice(0, 10);
   const released = discovered.filter((movie) =>
     movie.poster_path && movie.release_date && movie.release_date <= today && movie.vote_average > 0
   );
 
-  const rated = (await enrichWithCertifications(released, "en"))
+  const rated = (await enrichWithCertifications(released, locale))
     .filter((movie) => familyOnly ? ["G", "PG"].includes(movie.certification) : ["G", "PG", "PG-13", "R", "NC-17"].includes(movie.certification))
     .sort(compareRecognizability);
 

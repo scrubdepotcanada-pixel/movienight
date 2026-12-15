@@ -18,7 +18,12 @@ const SIGNUP_ALERT_EMAILS = process.env.SIGNUP_ALERT_EMAILS
   : ADMIN_EMAILS;
 
 // Emails the admins after the response is sent, so a mail failure never slows or breaks sign-in.
-function notifyNewSignup(user: { name: string | null; email: string | null; wasGuest: boolean }) {
+function notifyNewSignup(jar: Awaited<ReturnType<typeof cookies>>, user: { name: string | null; email: string | null; wasGuest: boolean }) {
+  // Only a newly created account (including a guest upgrade) signals signup.
+  // Some server components have a read-only cookie jar.
+  try {
+    jar.set("nm_new_signup", "1", { maxAge: 120, path: "/", sameSite: "lax", secure: true });
+  } catch {}
   after(async () => {
     try {
       const count = await db.execute("SELECT COUNT(*) AS n FROM families WHERE google_id IS NOT NULL");
@@ -131,7 +136,7 @@ export async function getOrCreateFamily(): Promise<string | null> {
           args: [userId, email, name, image, guestId],
         });
         cookieStore.delete("guest_family_id");
-        if (upgraded.rowsAffected > 0) notifyNewSignup({ name, email, wasGuest: true });
+        if (upgraded.rowsAffected > 0) notifyNewSignup(cookieStore, { name, email, wasGuest: true });
         return guestId;
       }
     }
@@ -140,7 +145,7 @@ export async function getOrCreateFamily(): Promise<string | null> {
       sql: "INSERT INTO families (id, google_id, email, name, avatar) VALUES (?, ?, ?, ?, ?)",
       args: [userId, userId, email, name, image],
     });
-    notifyNewSignup({ name, email, wasGuest: false });
+    notifyNewSignup(cookieStore, { name, email, wasGuest: false });
 
     return userId;
   }

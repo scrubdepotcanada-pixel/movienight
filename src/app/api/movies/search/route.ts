@@ -1,3 +1,4 @@
+import { translated } from "@/lib/locales";
 import { NextRequest, NextResponse } from "next/server";
 import { searchMovies, enrichWithCertifications } from "@/lib/tmdb";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -10,7 +11,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing query" }, { status: 400 });
   }
 
-  const locale = req.cookies.get("locale")?.value;
+  const language = req.nextUrl.searchParams.get("lang");
+  const locale = translated(language) ? language : req.cookies.get("locale")?.value;
   const maxRatingParam = req.nextUrl.searchParams.get("maxRating");
   const maxRating: MaxRating | null = maxRatingParam && VALID_RATINGS.has(maxRatingParam) ? (maxRatingParam as MaxRating) : null;
 

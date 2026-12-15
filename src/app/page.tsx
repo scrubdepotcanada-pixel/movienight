@@ -1,5 +1,6 @@
 import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import Link from "next/link";
+import LanguageSwitch from "@/components/LanguageSwitch";
 import ClientPage from "./ClientPage";
 import SiteFooter from "@/components/SiteFooter";
 import { GENRES } from "@/lib/genres";
@@ -43,6 +44,7 @@ const familyGuide = "/blog/age-appropriate-movies-for-kids";
 export default function Home() {
   return (
     <>
+      <LanguageSwitch />
       <ClientPage />
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeSchema) }} />

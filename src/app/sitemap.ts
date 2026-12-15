@@ -4,10 +4,12 @@ import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "@/lib/blog";
 import { GENRES } from "@/lib/genres";
 import { US_PROVIDERS } from "@/lib/providers";
-import { SITE_URL } from "@/lib/seo";
+import { translations, pilot, localPath } from "@/lib/locales";
+import { alternatives, SITE_URL } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
+    ...translations.flatMap(lang => pilot.map(path => localPath(lang, path))),
     "/", "/premium", "/faq", "/genres", "/watch", "/blog", "/terms", "/privacy", "/privacy/data-deletion",
     "/movies-like",
     ...streamingGuides.map(guidePath),
@@ -26,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
 
   return [
-    ...[...paths, ...moviePaths].map((path) => ({ url: `${SITE_URL}${path}` })),
+    ...[...paths, ...moviePaths].map((path) => ({ url: SITE_URL + path, alternates: { languages: alternatives(path) } })),
     ...BLOG_POSTS.map((post) => ({
       url: `${SITE_URL}/blog/${post.slug}`,
       lastModified: post.updated ?? post.date,

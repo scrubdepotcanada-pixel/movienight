@@ -1,0 +1,115 @@
+import { genreNames, translations, type Translation } from "./locales";
+
+export const guides = {
+  fa: {
+    brand: "نکست مووی", home: "امشب چه فیلمی ببینم؟", title: "نکست مووی | پیشنهاد فیلم با هوش مصنوعی",
+    intro: "سه تا پنج فیلمی را که دوست دارید انتخاب کنید. نکست مووی رایگان و بدون ثبت‌نام، فیلم‌های مشابه را با رده‌بندی سنی و راه‌های تماشا در کشورتان پیشنهاد می‌دهد.",
+    genres: "انتخاب فیلم بر اساس ژانر", watch: "کجا فیلم ببینیم؟", faq: "پرسش‌های متداول درباره نکست مووی",
+    byGenre: "برای یک شب خانوادگی از بخش خانوادگی شروع کنید. اگر از حل معما لذت می‌برید، سراغ فیلم‌های معمایی بروید. برای هر فیلم می‌توانید رده‌بندی سنی آمریکا را ببینید.",
+    byService: "سرویس پخش خود را انتخاب کنید تا فیلم‌های اشتراکی آن را ببینید. فهرست فیلم‌ها به کشور انتخابی شما بستگی دارد و ممکن است تغییر کند.",
+    serviceTitle: "در % چه فیلمی ببینیم؟", genreTitle: "پیشنهاد فیلم % برای امشب",
+    list: "این فیلم‌ها در فهرست پخش اشتراکی % دیده می‌شوند. برای انتخاب بهتر، خلاصه داستان و رده‌بندی سنی را بررسی کنید.",
+    country: "کشور پخش", auto: "خودکار", more: "کشورهای دیگر", none: "برای این کشور فیلمی با پخش تأییدشده پیدا نشد. کشور پخش یا سرویس را تغییر دهید.",
+    picker: "فیلم‌های محبوبم را انتخاب کنم", advanced: "نسخه کامل و پروفایل‌ها (انگلیسی)", details: "جزئیات پخش (انگلیسی)",
+    questions: [
+      ["آیا نکست مووی فیلم پخش می‌کند؟", "خیر. نکست مووی برای انتخاب فیلم است. برای تماشا به سرویس پخش فیلم بروید. ممکن است به اشتراک جداگانه نیاز داشته باشید."],
+      ["چطور فیلم مناسب کودکان پیدا کنم؟", "در بخش خانوادگی فقط فیلم‌های G و PG نمایش داده می‌شوند. برای کودکان کوچک‌تر سقف سنی را روی G بگذارید و قبل از تماشا موضوع فیلم را بررسی کنید."],
+      ["آیا با انتخاب فارسی فقط فیلم ایرانی می‌بینم؟", "خیر. فارسی زبان سایت است. کشور پخش مشخص می‌کند کجا می‌توانید فیلم را ببینید. فیلتر زبان اصلی فیلم در نسخه پریمیوم در دسترس است."],
+      ["چطور فیلمی شبیه فیلم محبوبم پیدا کنم؟", "نام سه فیلم را جست‌وجو کنید، سال ساخت را بررسی کنید و هر سه را انتخاب کنید. برای پیشنهادهای دقیق‌تر می‌توانید دو فیلم دیگر هم اضافه کنید."],
+    ],
+  },
+  es: {
+    brand: "Next Movie", home: "¿Qué película veo esta noche?", title: "¿Qué película ver hoy? Recomendaciones con IA",
+    intro: "Elige de tres a cinco películas que te encantan. Next Movie te recomienda otras parecidas con clasificación por edad y opciones para verlas en tu país. Gratis y sin registro.",
+    genres: "Películas por género", watch: "¿Dónde ver películas en streaming?", faq: "Preguntas frecuentes sobre Next Movie",
+    byGenre: "Empieza por las películas para toda la familia si hay niños en casa. Si te gusta resolver pistas, prueba las de misterio. Cada ficha indica la clasificación de Estados Unidos.",
+    byService: "Selecciona una plataforma para ver qué películas incluye tu suscripción. El catálogo depende del país que elijas y puede cambiar.",
+    serviceTitle: "¿Qué películas ver en %?", genreTitle: "Qué ver hoy en la categoría de %",
+    list: "Estas películas figuran en catálogos de suscripción de %. Compara la sinopsis y la clasificación por edad antes de elegir.",
+    country: "País de reproducción", auto: "Automático", more: "Más países", none: "No encontramos títulos con disponibilidad confirmada. Prueba otra plataforma o revisa tu país.",
+    picker: "Elegir mis películas favoritas", advanced: "Versión completa y perfiles (inglés)", details: "Dónde verla (inglés)",
+    questions: [
+      ["¿Puedo ver películas en Next Movie?", "Next Movie te ayuda a elegir y te indica dónde ver cada película. La reproducción se hace en otra plataforma y puede requerir una suscripción."],
+      ["¿Cómo encuentro una película para niños?", "La sección familiar incluye solo películas con clasificación G o PG de Estados Unidos. Para los más pequeños, elige G como límite y revisa la sinopsis."],
+      ["¿Cambiar el idioma cambia el catálogo?", "El país determina la disponibilidad. Puedes usar el sitio en español y ver películas de cualquier idioma. El filtro de idioma original es una función Premium."],
+      ["¿Cómo encuentro películas parecidas a mis favoritas?", "Busca tres títulos, comprueba el año y selecciónalos. Puedes añadir dos más para afinar las recomendaciones."],
+    ],
+  },
+  fr: {
+    brand: "Next Movie", home: "Quel film regarder ce soir ?", title: "Quel film voir ce soir ? Suggestions de films par IA",
+    intro: "Choisissez trois à cinq films que vous aimez. Next Movie vous propose gratuitement des films similaires avec leur classification par âge et les options de visionnage dans votre pays, sans inscription.",
+    genres: "Films par genre", watch: "Où regarder des films en streaming ?", faq: "Questions fréquentes sur Next Movie",
+    byGenre: "Avec des enfants, commencez par les films à voir en famille. Pour mener votre propre enquête, explorez les films à mystère. Chaque fiche indique la classification américaine.",
+    byService: "Choisissez une plateforme pour découvrir les films inclus dans son abonnement. Le catalogue varie selon le pays sélectionné et peut évoluer.",
+    serviceTitle: "Quels films regarder sur % ?", genreTitle: "Que regarder ce soir dans la catégorie « % » ?",
+    list: "Ces films figurent dans les catalogues sur abonnement pour le pays suivant : %. Comparez les résumés et les classifications avant de choisir.",
+    country: "Pays de visionnage", auto: "Auto", more: "Autres pays", none: "Aucun film disponible confirmé. Essayez une autre plateforme ou vérifiez votre pays.",
+    picker: "Choisir mes films préférés", advanced: "Version complète et profils (anglais)", details: "Où voir ce film (anglais)",
+    questions: [
+      ["Peut-on regarder un film sur Next Movie ?", "Next Movie vous aide à choisir un film et à trouver où le voir. La lecture se fait sur une autre plateforme qui peut demander un abonnement."],
+      ["Comment trouver un film adapté aux enfants ?", "La rubrique famille propose uniquement des films classés G ou PG aux États-Unis. Pour les plus jeunes, choisissez la limite G et vérifiez le sujet du film."],
+      ["La langue du site change-t-elle les films disponibles ?", "Le catalogue dépend du pays choisi. Avec le site en français, vous pouvez découvrir des films de toutes langues. Le filtre de langue originale est réservé aux membres Premium."],
+      ["Comment trouver des films similaires à mes favoris ?", "Recherchez trois titres, vérifiez leur année et sélectionnez-les. Vous pouvez en ajouter deux pour affiner les suggestions."],
+    ],
+  },
+};
+
+export function genreLabel(slug: string, lang: Translation) {
+  return genreNames[slug as keyof typeof genreNames][translations.indexOf(lang)];
+}
+
+// Editorial suggestions are independent of the changing regional catalog.
+const advice: Record<string,string[]> = {
+  action:["اگر تعقیب‌وگریز دوست دارید، «مد مکس: جاده خشم» را به انتخاب‌هایتان اضافه کنید. برای اکشن همراه با طنز، «ساعت شلوغی» را امتحان کنید.",
+    "Para persecuciones, elige Mad Max: Furia en el camino entre tus favoritas. Para combinar acción y humor, prueba con Una pareja explosiva.",
+    "Pour des poursuites, ajoutez Mad Max: Fury Road à vos favoris. Pour mêler action et humour, essayez Rush Hour."],
+  comedy:["برای کمدی خانوادگی «پدینگتون ۲» و برای طنز موقعیت «روز گراندهاگ» را بین فیلم‌های محبوبتان بگذارید.",
+    "Para una comedia familiar, empieza con Paddington 2. Si prefieres el humor de situaciones absurdas, elige El día de la marmota.",
+    "Pour rire en famille, partez de Paddington 2. Pour une comédie de situation absurde, choisissez Un jour sans fin."],
+  drama:["برای درام خانوادگی واقع‌گرایانه از «جدایی نادر از سیمین» و برای داستانی درباره دوستی از «رستگاری در شاوشنک» شروع کنید.",
+    "Para un drama familiar realista, usa Una separación como referencia. Para una historia de amistad, prueba con Sueño de fuga.",
+    "Pour un drame familial réaliste, partez d’Une séparation. Pour une histoire d’amitié, choisissez Les Évadés."],
+  horror:["اگر تعلیق را به صحنه‌های خشن ترجیح می‌دهید، از «دیگران» شروع کنید. رده‌بندی سنی به‌تنهایی شدت ترس را نشان نمی‌دهد.",
+    "Si prefieres la tensión al terror gráfico, prueba con Los otros. La clasificación por edad no indica por sí sola cuánto miedo da una película.",
+    "Si vous préférez la tension à la violence graphique, partez des Autres. La classification ne mesure pas à elle seule la peur ressentie."],
+  "sci-fi":["برای داستانی درباره ارتباط با موجودات فضایی «ورود» و برای سفر در زمان و فضا «میان‌ستاره‌ای» را انتخاب کنید.",
+    "Elige La llegada si te interesa la comunicación extraterrestre o Interestelar para explorar el espacio y el tiempo.",
+    "Choisissez Premier Contact pour explorer la communication extraterrestre ou Interstellar pour voyager dans le temps et l’espace."],
+  romance:["برای یک عاشقانه گفت‌وگومحور «پیش از طلوع» و برای عاشقانه‌ای موزیکال «لا لا لند» را امتحان کنید.",
+    "Elige Antes del amanecer si buscas un romance construido con diálogos o La La Land si prefieres un musical.",
+    "Partez de Before Sunrise pour une romance portée par les dialogues ou de La La Land pour une comédie musicale."],
+  thriller:["برای تعلیق روانی «دختر گمشده» و برای دلهره در فضایی محدود «پنجره عقبی» را انتخاب کنید.",
+    "Para suspenso psicológico prueba con Perdida. Para una intriga en un solo espacio, elige La ventana indiscreta.",
+    "Pour un thriller psychologique, partez de Gone Girl. Pour une tension en huis clos, choisissez Fenêtre sur cour."],
+  animation:["انیمیشن همیشه مناسب کودکان نیست. برای تماشای خانوادگی از «کوکو» شروع کنید و رده‌بندی سنی را بررسی کنید.",
+    "La animación también puede ser para adultos. Para ver algo en familia, empieza con Coco y revisa la clasificación.",
+    "Certains films d’animation visent les adultes. Pour une soirée en famille, partez de Coco et vérifiez la classification."],
+  documentary:["برای مستند طبیعت «رژه پنگوئن‌ها» و برای داستانی درباره خطر و ورزش «صعود آزاد» را جست‌وجو کنید.",
+    "Busca La marcha de los pingüinos para explorar la naturaleza o Free Solo si te atrae el deporte extremo.",
+    "Recherchez La Marche de l’empereur pour explorer la nature ou Free Solo pour découvrir le sport extrême."],
+  fantasy:["برای فانتزی حماسی از «یاران حلقه» و برای ماجرایی جادویی در دنیای کودکی از «شهر اشباح» شروع کنید.",
+    "Para una aventura épica, empieza con La comunidad del anillo. Para un mundo mágico visto por una niña, elige El viaje de Chihiro.",
+    "Pour une épopée, partez de La Communauté de l’anneau. Pour un monde magique à hauteur d’enfant, choisissez Le Voyage de Chihiro."],
+  family:["این فهرست فقط فیلم‌های G و PG آمریکا را نشان می‌دهد. رده PG یعنی بهتر است والدین پیش از تماشا محتوای فیلم را بررسی کنند.",
+    "Esta lista solo incluye películas G y PG de Estados Unidos. PG indica que conviene revisar el contenido antes de ver la película con niños.",
+    "Cette liste se limite aux classifications américaines G et PG. La mention PG invite les parents à vérifier le contenu avant la séance."],
+  mystery:["برای معمایی با چند مظنون «چاقوکشی» را انتخاب کنید. برای داستان کارآگاهی کلاسیک از «قتل در قطار سریع‌السیر شرق» شروع کنید.",
+    "Para un misterio con varios sospechosos, prueba con Entre navajas y secretos. Para un caso clásico, elige Asesinato en el Expreso de Oriente.",
+    "Pour une enquête à suspects multiples, partez d’À couteaux tirés. Pour une intrigue classique, choisissez Le Crime de l’Orient-Express."],
+  netflix:["دسترسی به فیلم‌های نتفلیکس با کشور تغییر می‌کند. برای بررسی دوبله یا زیرنویس، بخش صدا و زیرنویس فیلم را در نتفلیکس باز کنید.",
+    "El catálogo de Netflix varía por país. Para confirmar el doblaje y los subtítulos, abre el menú de audio del título en Netflix.",
+    "Le catalogue Netflix varie selon le pays. Vérifiez le doublage et les sous-titres dans le menu audio du film sur Netflix."],
+  "prime-video":["در پرایم ویدیو بعضی فیلم‌ها هزینه جداگانه دارند. این فهرست فقط گزینه‌های اشتراکی را نشان می‌دهد و اجاره و خرید را کنار می‌گذارد.",
+    "Prime Video también ofrece alquileres y compras. Aquí solo se muestran películas que figuran en la suscripción.",
+    "Prime Video propose aussi des locations et des achats. Cette sélection se limite aux films indiqués comme inclus dans l’abonnement."],
+  "apple-tv-plus":["فروشگاه اپل تی‌وی و اشتراک اپل تی‌وی پلاس متفاوت‌اند. فیلم‌هایی که فقط برای خرید یا اجاره هستند در این فهرست نمی‌آیند.",
+    "La tienda de Apple TV y la suscripción de Apple TV+ son distintas. Se excluyen los títulos disponibles solo para compra o alquiler.",
+    "La boutique Apple TV et l’abonnement Apple TV+ sont distincts. Les films disponibles uniquement à l’achat ou à la location sont exclus."],
+  "disney-plus":["همه فیلم‌های دیزنی پلاس کودکانه نیستند. برای تماشای خانوادگی رده سنی و محدودیت‌های پروفایل فرزندتان را بررسی کنید.",
+    "Disney+ también ofrece películas para adultos. Revisa la clasificación y los límites del perfil infantil antes de elegir.",
+    "Disney+ propose aussi des films pour adultes. Vérifiez la classification et les limites du profil enfant avant de choisir."],
+};
+
+export function viewingTip(slug: string, lang: Translation) {
+  return advice[slug]?.[translations.indexOf(lang)];
+}

@@ -2,6 +2,17 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://www.nextmovie.app";
 
+import { basePath, localPath, pilot, translations } from "./locales";
+
+export function alternatives(path: string) {
+  const base = basePath(path);
+  if (!pilot.includes(base)) return undefined;
+  return Object.fromEntries([
+    ["en", SITE_URL + base], ["x-default", SITE_URL + base],
+    ...translations.map(lang => [lang, SITE_URL + localPath(lang, base)]),
+  ]);
+}
+
 const defaultImage = {
   url: "/api/og",
   width: 1200,
@@ -25,14 +36,14 @@ export function pageMetadata({
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, languages: alternatives(path) },
     openGraph: {
       ...(publishedTime ? { type: "article", publishedTime, modifiedTime } : { type: "website" }),
       title,
       description,
       url,
       siteName: "Next Movie",
-      locale: "en_US",
+      locale: ({fa:"fa_IR", es:"es_MX", fr:"fr_FR"} as Record<string,string>)[path.split("/")[1]] || "en_US",
       images,
     },
     twitter: {

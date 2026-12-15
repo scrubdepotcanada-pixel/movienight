@@ -1,8 +1,10 @@
+import LanguageSwitch from "./LanguageSwitch";
 import Link from "next/link";
 
 export default function SiteFooter() {
   return (
     <footer className="border-t border-gray-800/50 py-8 px-4 mt-12">
+      <LanguageSwitch />
       <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2">
           <span className="text-sm">🎬</span>

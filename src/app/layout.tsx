@@ -1,3 +1,5 @@
+import { headers } from "next/headers";
+import { translated } from "@/lib/locales";
 import { SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -47,14 +49,15 @@ export const metadata: Metadata = {
     : undefined,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = (await headers()).get("x-nextmovie-language");
   return (
     <html
-      lang="en-US"
+      lang={translated(locale) ? locale : "en-US"} dir={locale === "fa" ? "rtl" : "ltr"}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>

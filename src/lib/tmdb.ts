@@ -35,7 +35,7 @@ export function posterUrl(path: string | null, size: string = "w342"): string {
 
 function tmdbLanguage(locale?: string): string {
   const map: Record<string, string> = {
-    en: "en-US", he: "he", fr: "fr-FR", es: "es-MX", ar: "ar", ru: "ru-RU", de: "de-DE",
+    en: "en-US", fa: "fa-IR", he: "he", fr: "fr-FR", es: "es-MX", ar: "ar", ru: "ru-RU", de: "de-DE",
   };
   return (locale && map[locale]) || "en-US";
 }

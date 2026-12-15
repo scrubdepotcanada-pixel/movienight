@@ -21,7 +21,29 @@ export default function GoogleAnalytics() {
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());
-gtag('config', '${GA_ID}');`}
+var ui = document.documentElement.lang.split('-')[0];
+var entry = ui;
+try {
+  if (!sessionStorage.nextmovie_entry_language) sessionStorage.nextmovie_entry_language = ui;
+  entry = sessionStorage.nextmovie_entry_language;
+} catch {}
+gtag('set', {ui_language: ui, entry_language: entry});
+gtag('config', '${GA_ID}');
+function recordNewAccount() {
+  if (document.cookie.split('; ').includes('nm_new_signup=1')) {
+    document.cookie = 'nm_new_signup=; path=/; max-age=0; secure; samesite=lax';
+    gtag('event', 'sign_up', {method:'Google'});
+  }
+}
+recordNewAccount();
+[1500,5000,15000].forEach(function(ms){setTimeout(recordNewAccount, ms);});
+try {
+  if (!sessionStorage.nextmovie_visit) {
+    gtag('event', 'movie_visit', {visit_type: localStorage.nextmovie_visited ? 'returning' : 'first'});
+    sessionStorage.nextmovie_visit = '1';
+    localStorage.nextmovie_visited = '1';
+  }
+} catch {}`}
       </Script>
     </>
   );
