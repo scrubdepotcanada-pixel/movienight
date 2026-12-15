@@ -10,8 +10,8 @@ export async function POST(req: NextRequest) {
   }
 
   await db.execute({
-    sql: `INSERT OR IGNORE INTO watched_movies (member_id, tmdb_id, title, poster_path, vote_average, certification, content_type)
-          VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    sql: `INSERT OR IGNORE INTO watched_movies (member_id, tmdb_id, title, poster_path, vote_average, certification, content_type, feedback_type)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'liked')`,
     args: [memberId, movie.id, movie.title, movie.poster_path, movie.vote_average, movie.certification || "NR", contentType],
   });
 

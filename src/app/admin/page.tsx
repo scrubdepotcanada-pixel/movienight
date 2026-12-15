@@ -55,6 +55,8 @@ interface Stats {
     members: number;
     liked: number;
     disliked: number;
+    thumbsUp: number;
+    thumbsDown: number;
     watchlist: number;
     recs: number;
     swipes: number;
@@ -310,6 +312,7 @@ export default function AdminPage() {
           </h1>
           <div className="flex items-center gap-3">
             <button onClick={() => loadAll()} className="text-gray-400 hover:text-white text-sm transition-colors">Refresh</button>
+            <a href="/newsletter" className="text-purple-300 text-sm">Newsletter</a>
             <a href="/" className="text-gray-400 hover:text-white text-sm">Back to app</a>
           </div>
         </div>
@@ -374,8 +377,8 @@ export default function AdminPage() {
 
             {/* Activity */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
-              <MetricCard label="Liked" value={stats.activity.totalLiked} color="text-green-400" />
-              <MetricCard label="Disliked" value={stats.activity.totalDisliked} color="text-red-400" />
+              <MetricCard label="Picks & likes" value={stats.activity.totalLiked} color="text-green-400" />
+              <MetricCard label="Nope & less like this" value={stats.activity.totalDisliked} color="text-red-400" />
               <MetricCard label="Watched" value={stats.activity.totalWatched} color="text-yellow-400" />
               <MetricCard label="Watchlist" value={stats.activity.totalWatchlist} color="text-pink-400" />
               <MetricCard label="Swipe Sessions" value={stats.activity.totalSwipeSessions} color="text-orange-400" />
@@ -441,7 +444,7 @@ export default function AdminPage() {
               return (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold">Users ({stats.userDetails.length})</h2>
+                    <h2 className="text-lg font-bold">Latest accounts ({stats.userDetails.length} of {stats.users.googleSignIns})</h2>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => {
@@ -472,13 +475,17 @@ export default function AdminPage() {
                     </div>
                   </div>
 
+                  <p className="text-sm text-gray-400">
+                    Grouped by account creation month. 👍 counts saved result likes since Dec 15, 2026. 👎 counts Nope.
+                    Picks &amp; likes includes picker selections and older likes. Guest and Everyone feedback can stay on the device.
+                  </p>
                   {months.map(monthKey => {
                     const users = byMonth[monthKey];
                     const isOpen = expandedMonths.has(monthKey);
-                    const label = monthKey === "Unknown" ? "Unknown date" : new Date(monthKey + "-01").toLocaleDateString("en-US", { year: "numeric", month: "long" });
+                    const label = monthKey === "Unknown" ? "Unknown date" : new Date(monthKey + "-01T00:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long" });
                     const premiumCount = users.filter(u => u.isPremium).length;
-                    const totalLiked = users.reduce((s, u) => s + u.liked, 0);
-                    const totalDisliked = users.reduce((s, u) => s + u.disliked, 0);
+                    const totalLiked = users.reduce((s, u) => s + u.thumbsUp, 0);
+                    const totalDisliked = users.reduce((s, u) => s + u.thumbsDown, 0);
 
                     return (
                       <div key={monthKey} className="bg-gray-900 border border-gray-700/50 rounded-2xl overflow-hidden">
@@ -517,9 +524,6 @@ export default function AdminPage() {
                               </thead>
                               <tbody>
                                 {users.map((user, i) => {
-                                  const totalActions = user.liked + user.disliked;
-                                  const engagement = totalActions === 0 ? "none" : totalActions < 5 ? "low" : totalActions < 20 ? "medium" : "high";
-                                  const engagementColor = { none: "text-gray-600", low: "text-yellow-500", medium: "text-blue-400", high: "text-green-400" }[engagement];
                                   return (
                                     <tr key={i} className="border-b border-gray-800/50 hover:bg-gray-800/30">
                                       <td className="px-6 py-3">
@@ -533,8 +537,8 @@ export default function AdminPage() {
                                       <td className="px-2 py-3">
                                         <div className="flex flex-col gap-1.5 min-w-[120px]">
                                           <div className="flex items-center gap-2">
-                                            <span className="inline-flex items-center gap-1 bg-green-900/40 text-green-300 text-xs font-semibold px-2 py-0.5 rounded-md">👍 {user.liked}</span>
-                                            <span className="inline-flex items-center gap-1 bg-red-900/40 text-red-300 text-xs font-semibold px-2 py-0.5 rounded-md">👎 {user.disliked}</span>
+                                            <span className="inline-flex items-center gap-1 bg-green-900/40 text-green-300 text-xs font-semibold px-2 py-0.5 rounded-md">👍 {user.thumbsUp}</span>
+                                            <span className="inline-flex items-center gap-1 bg-red-900/40 text-red-300 text-xs font-semibold px-2 py-0.5 rounded-md">👎 {user.thumbsDown}</span>
                                             {user.watchlist > 0 && (
                                               <span className="inline-flex items-center gap-1 bg-purple-900/40 text-purple-300 text-xs font-semibold px-2 py-0.5 rounded-md">📋 {user.watchlist}</span>
                                             )}
@@ -543,7 +547,7 @@ export default function AdminPage() {
                                             <span className="text-gray-400 text-xs">🎬 {user.recs} recs</span>
                                             {user.swipes > 0 && <span className="text-orange-400 text-xs">🔀 {user.swipes}</span>}
                                           </div>
-                                          <span className={`text-[10px] font-bold uppercase tracking-wider ${engagementColor}`}>{engagement}</span>
+                                          <span className="text-xs text-gray-300">{user.liked} picks &amp; likes · {user.disliked - user.thumbsDown} less like this</span>
                                         </div>
                                       </td>
                                       <td className="px-3 py-3 text-xs">
@@ -552,7 +556,7 @@ export default function AdminPage() {
                                             <p className="text-gray-300">{new Date(user.lastActive).toLocaleDateString()}</p>
                                             <p className="text-gray-600 text-[10px]">{timeAgo(user.lastActive)}</p>
                                           </div>
-                                        ) : <span className="text-gray-600">Never</span>}
+                                        ) : <span className="text-gray-400">No recorded activity</span>}
                                       </td>
                                       <td className="px-3 py-3 text-center">
                                         {user.isPremium ? (
@@ -700,10 +704,10 @@ export default function AdminPage() {
                                 <div className="flex flex-col gap-1 items-center">
                                   <div className="flex items-center gap-2">
                                     <span className="inline-flex items-center gap-1 bg-green-900/40 text-green-300 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                      👍 <span>{row.liked}</span>
+                                      Picks &amp; likes <span>{row.liked}</span>
                                     </span>
                                     <span className="inline-flex items-center gap-1 bg-red-900/40 text-red-300 text-xs font-semibold px-2 py-0.5 rounded-md">
-                                      👎 <span>{row.disliked}</span>
+                                      Negative feedback <span>{row.disliked}</span>
                                     </span>
                                   </div>
                                   <span className="text-gray-400 text-xs">🎬 {row.recs} recs</span>

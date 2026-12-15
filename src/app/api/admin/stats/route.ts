@@ -51,13 +51,26 @@ export async function GET(req: NextRequest) {
         (SELECT COUNT(*) FROM members WHERE family_id = f.id) as member_count,
         (SELECT COUNT(*) FROM liked_movies lm JOIN members m ON lm.member_id = m.id WHERE m.family_id = f.id) as liked_count,
         (SELECT COUNT(*) FROM disliked_movies dm JOIN members m ON dm.member_id = m.id WHERE m.family_id = f.id) as disliked_count,
-        (SELECT COUNT(*) FROM watchlist wl JOIN members m ON wl.member_id = m.id WHERE m.family_id = f.id) as watchlist_count,
+        (SELECT COUNT(*) FROM watched_movies w JOIN members m ON w.member_id = m.id WHERE m.family_id = f.id AND w.feedback_type = 'liked') as thumbs_up,
+        (SELECT COUNT(*) FROM disliked_movies d JOIN members m ON d.member_id = m.id WHERE m.family_id = f.id AND d.feedback_type = 'disliked') as thumbs_down,
+        (SELECT COUNT(*) FROM watchlist wl JOIN members m ON wl.member_id = m.id WHERE m.family_id = f.id)
+          + (SELECT COUNT(*) FROM saved_picks sp WHERE sp.account_id = f.google_id) as watchlist_count,
         (SELECT COUNT(*) FROM recommendations r JOIN members m ON r.member_id = m.id WHERE m.family_id = f.id) as recs_count,
         (SELECT COUNT(*) FROM swipe_sessions ss WHERE ss.family_id = f.id) as swipe_count,
         (SELECT MAX(ts) FROM (
           SELECT MAX(lm.created_at) as ts FROM liked_movies lm JOIN members m ON lm.member_id = m.id WHERE m.family_id = f.id
           UNION ALL
           SELECT MAX(dm.created_at) as ts FROM disliked_movies dm JOIN members m ON dm.member_id = m.id WHERE m.family_id = f.id
+          UNION ALL
+          SELECT MAX(w.watched_at) FROM watched_movies w JOIN members m ON w.member_id = m.id WHERE m.family_id = f.id
+          UNION ALL
+          SELECT MAX(sp.saved_at) FROM saved_picks sp WHERE sp.account_id = f.google_id
+          UNION ALL
+          SELECT MAX(ss.created_at) FROM swipe_sessions ss WHERE ss.family_id = f.id
+          UNION ALL
+          SELECT MAX(v.created_at) FROM swipe_votes v JOIN swipe_sessions ss ON v.session_id = ss.id WHERE ss.family_id = f.id
+          UNION ALL
+          SELECT MAX(fe.created_at) FROM filter_events fe WHERE fe.family_id = f.id
           UNION ALL
           SELECT MAX(wl.added_at) as ts FROM watchlist wl JOIN members m ON wl.member_id = m.id WHERE m.family_id = f.id
           UNION ALL
@@ -193,6 +206,8 @@ export async function GET(req: NextRequest) {
       members: Number(r.member_count),
       liked: Number(r.liked_count),
       disliked: Number(r.disliked_count),
+      thumbsUp: Number(r.thumbs_up),
+      thumbsDown: Number(r.thumbs_down),
       watchlist: Number(r.watchlist_count || 0),
       recs: Number(r.recs_count || 0),
       swipes: Number(r.swipe_count || 0),

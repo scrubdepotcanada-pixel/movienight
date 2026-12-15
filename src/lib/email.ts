@@ -1,3 +1,4 @@
+import type { Edition } from "./newsletter";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -462,4 +463,43 @@ export async function sendNewSignupAlertEmail(
   });
 
   if (error) throw new Error(error.message);
+}
+
+export function newsletterContent(edition: Edition, unsubscribe: string) {
+  const base = "https://www.nextmovie.app";
+  const footer = "You subscribed to movie picks from Next Movie, operated by The Web Guys.";
+  const html = emailWrapper(`
+    <h1 style="color:#fff;font-size:24px;line-height:1.25;margin:0 0 16px">${escapeHtml(edition.subject)}</h1>
+    <p style="line-height:1.6">${escapeHtml(edition.intro)}</p>
+    ${edition.picks.map((pick) => `
+      <h2 style="font-size:18px;margin:26px 0 4px"><a style="color:#d8b4fe" href="${base}/movies/${pick.id}">${escapeHtml(pick.title)}</a></h2>
+      <div style="color:#cbd5e1;font-size:14px">${escapeHtml(pick.facts)}</div>
+      <p style="line-height:1.5;margin:8px 0">${escapeHtml(pick.note)}</p>
+    `).join("")}
+    <p style="margin:28px 0"><a style="color:#f0abfc" href="${base}${edition.path}">${edition.action} →</a></p>
+    <p style="font-size:13px;color:#cbd5e1;line-height:1.6">${footer}
+      <a style="color:#d8b4fe" href="${unsubscribe}">Unsubscribe from movie picks</a>
+    </p>
+  `);
+  const text = [
+    edition.intro,
+    ...edition.picks.map((pick) => `${pick.title} (${pick.facts})\n${pick.note}\n${base}/movies/${pick.id}`),
+    `${edition.action}\n${base}${edition.path}`,
+    `${footer}\nUnsubscribe from movie picks: ${unsubscribe}\nsupport@nextmovie.app`,
+  ].join("\n\n");
+  return { subject: edition.subject, html, text };
+}
+
+export async function sendNewsletter(edition: Edition, email: string, token: string, hash: string) {
+  const unsubscribe = `https://www.nextmovie.app/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
+  const result = await resend.emails.send({
+    from: FROM,
+    to: email,
+    ...newsletterContent(edition, unsubscribe),
+    headers: {
+      "List-Unsubscribe": `<${unsubscribe}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+    },
+  }, { idempotencyKey: `movie-picks/${edition.date}/${hash}` });
+  return Boolean(result.data?.id);
 }

@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/newsletter",
+      "schedule": "*/10 15-20 18,30 12 *"
+    },
+    {
       "path": "/api/cron/feedback-email",
       "schedule": "0 10 * * *"
     },

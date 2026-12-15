@@ -16,6 +16,7 @@ export default function SiteFooter() {
           <Link href="/watch" className="hover:text-white transition-colors">Where to watch</Link>
           <Link href="/blog" className="hover:text-white transition-colors">Movie guides</Link>
           <Link href="/premium" className="hover:text-gray-400 transition-colors">Premium</Link>
+          <Link href="/newsletter" className="text-purple-300 hover:text-white">Get movie picks by email</Link>
           <Link href="/privacy" className="hover:text-gray-400 transition-colors">Privacy</Link>
           <Link href="/terms" className="hover:text-gray-400 transition-colors">Terms</Link>
           <a href="mailto:support@nextmovie.app" className="hover:text-gray-400 transition-colors">Contact</a>

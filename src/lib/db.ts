@@ -181,6 +181,18 @@ export async function initDB() {
       checked_at TEXT DEFAULT (datetime('now')),
       PRIMARY KEY (account_id, kind, media_id)
     )`,
+    `CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
+      email TEXT PRIMARY KEY,
+      token TEXT UNIQUE NOT NULL,
+      subscribed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      unsubscribed_at TEXT
+    )`,
+    `CREATE TABLE IF NOT EXISTS newsletter_deliveries (
+      edition TEXT NOT NULL,
+      recipient_hash TEXT NOT NULL,
+      accepted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      PRIMARY KEY (edition, recipient_hash)
+    )`,
     `CREATE TABLE IF NOT EXISTS feature_notifications (
       email TEXT NOT NULL,
       feature TEXT NOT NULL,

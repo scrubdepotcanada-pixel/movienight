@@ -9,7 +9,7 @@ export const metadata = pageMetadata({
 });
 
 export default function PrivacyPage() {
-  const updated = "December 14, 2026";
+  const updated = "December 15, 2026";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
@@ -73,6 +73,7 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside space-y-2 text-gray-400">
               <li>To generate personalised movie and TV recommendations</li>
               <li>To remember your taste profile across visits</li>
+              <li>If you subscribe to movie emails, we use your account email to send occasional recommendations. We record your subscription date, opt-out and delivery status. You can unsubscribe in any newsletter or on the <Link href="/newsletter" className="text-purple-300 underline">movie email page</Link>.</li>
               <li>To manage your subscription and premium features</li>
               <li>To understand which features people use (aggregate analytics via Google Analytics 4)</li>
             </ul>
@@ -100,6 +101,7 @@ export default function PrivacyPage() {
                     <td className="py-2 pr-4">Advertising on public pages, when enabled</td>
                     <td className="py-2"><a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com</a></td>
                   </tr>
+                  <tr><td className="py-2 pr-4">Resend</td><td className="py-2 pr-4">Email delivery</td><td className="py-2"><a href="https://resend.com/legal/privacy-policy" className="text-purple-400 hover:underline">resend.com</a></td></tr>
                   <tr><td className="py-2 pr-4">Google Analytics 4</td><td className="py-2 pr-4">Usage analytics</td><td className="py-2"><a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com</a></td></tr>
                   <tr><td className="py-2 pr-4">Turso (libSQL)</td><td className="py-2 pr-4">Database hosting</td><td className="py-2"><a href="https://turso.tech/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">turso.tech</a></td></tr>
                 </tbody>
