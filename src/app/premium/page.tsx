@@ -120,7 +120,7 @@ export default function PremiumPage() {
       <header className="border-b border-gray-800/50 bg-gray-950/80 backdrop-blur-lg sticky top-0 z-50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
           <Link href="/" className="flex min-w-0 items-center gap-2">
-            <Image src="/favicon.svg" alt="" width={32} height={32} unoptimized />
+            <Image src="/icon.png" alt="" width={32} height={32} unoptimized />
             <span className="flex flex-col">
               <span className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-lg font-bold leading-tight text-transparent sm:text-xl">
                 Next Movie

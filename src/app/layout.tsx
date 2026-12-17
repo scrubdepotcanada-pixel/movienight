@@ -26,13 +26,6 @@ export const metadata: Metadata = {
   authors: [{ name: "Next Movie", url: SITE_URL }],
   creator: "The Web Guys",
   publisher: "Next Movie",
-  icons: {
-    icon: [
-      { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon.ico", sizes: "32x32" },
-    ],
-    apple: "/favicon.svg",
-  },
   robots: {
     index: true,
     follow: true,
