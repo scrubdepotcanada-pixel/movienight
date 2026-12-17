@@ -1,5 +1,7 @@
 "use client";
 
+import { useWatchRegion } from "@/components/WatchRegionProvider";
+
 import { useState, useRef, useEffect } from "react";
 import { MOVIE_LANGUAGES } from "@/lib/movie-languages";
 import { providersForRegion } from "@/lib/providers";
@@ -30,8 +32,6 @@ const GENRES = [
   "Action", "Comedy", "Drama", "Horror", "Sci-Fi", "Romance",
   "Thriller", "Animation", "Documentary", "Fantasy", "Mystery", "Adventure",
 ];
-
-
 
 const DECADES = ["2020", "2010", "2000", "1990", "1980", "1970"];
 const RATINGS = [
@@ -201,15 +201,8 @@ function trackFilter(name: string, value: string) {
 }
 
 export default function InlineFilters({ filters, onChange, onClear, isPremium = true, region, onUpgrade, fields, inlineOptions }: InlineFiltersProps) {
-  const [detectedCountry, setDetectedCountry] = useState<string>("US");
+  const {country: detectedCountry} = useWatchRegion();
   const show = (f: FilterField) => !fields || fields.includes(f);
-
-  useEffect(() => {
-    fetch("/api/geo")
-      .then(r => r.json())
-      .then(d => { if (d.country) setDetectedCountry(d.country); })
-      .catch(() => {});
-  }, []);
 
   const update = (patch: Partial<InlineFiltersProps["filters"]>) => {
     if (patch.providerId) trackFilter("platform", patch.providerName || String(patch.providerId));

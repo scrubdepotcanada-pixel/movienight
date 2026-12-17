@@ -1,11 +1,9 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Links between locales must reload the document to reset HTML language and direction. */
 "use client";
 
+import { useWatchRegion } from "@/components/WatchRegionProvider";
 
-import { useEffect, useState } from "react";
 import { canSelectWatchRegion, parseWatchRegion, WATCH_REGION_COOKIE, WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
-
-type RegionSettings = { country: WatchRegion; localCountry: WatchRegion };
 
 export default function CountrySwitch({ onChange, region, isPremium = false, labels }: {
   onChange?: (region: WatchRegion) => void;
@@ -13,20 +11,8 @@ export default function CountrySwitch({ onChange, region, isPremium = false, lab
   region?: WatchRegion;
   isPremium?: boolean;
 }) {
-  const [settings, setSettings] = useState<RegionSettings | null>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/geo", { signal: controller.signal, cache: "no-store" })
-      .then(async (response) => response.ok ? response.json() : null)
-      .then((data: RegionSettings | null) => {
-        if (data && !controller.signal.aborted) setSettings(data);
-      }).catch(() => {});
-    return () => controller.abort();
-  }, []);
-
-  const country = region ?? settings?.country ?? "US";
-  const localCountry = settings?.localCountry ?? country;
+  const {country: selected, localCountry, selectCountry} = useWatchRegion();
+  const country = region ?? selected;
   const names = labels && new Intl.DisplayNames([labels.lang], {type:"region"});
   const options = Object.entries(WATCH_REGIONS).filter(([code]) =>
     code === country || canSelectWatchRegion(code, localCountry, isPremium),
@@ -38,14 +24,13 @@ export default function CountrySwitch({ onChange, region, isPremium = false, lab
         <span className="sr-only lg:not-sr-only">{labels?.country || "Streaming country"}</span>
         <select
           value={country === localCountry ? "auto" : country}
-          disabled={!settings}
           className="max-w-36 rounded-lg border border-gray-600 bg-gray-900 px-2 py-1.5 text-sm text-white"
           onChange={(event) => {
             const automatic = event.target.value === "auto";
             const value = automatic ? localCountry : parseWatchRegion(event.target.value);
             if (!value || !canSelectWatchRegion(value, localCountry, isPremium)) return;
             document.cookie = `${WATCH_REGION_COOKIE}=${automatic ? "" : value}; Path=/; Max-Age=${automatic ? 0 : 31536000}; SameSite=Lax; Secure`;
-            setSettings({ country: value, localCountry });
+            selectCountry(value);
             if (onChange) onChange(value);
             else window.location.reload();
           }}
@@ -54,7 +39,7 @@ export default function CountrySwitch({ onChange, region, isPremium = false, lab
           {options.filter(([code]) => code !== localCountry).map(([code, label]) => <option key={code} value={code}>{names?.of(code) || label}</option>)}
         </select>
       </label>
-      {settings && !isPremium && <a href="/premium" aria-label={labels ? labels.more + " · Premium" : "Browse more countries with Premium"} className="shrink-0 text-[10px] text-purple-200 underline sm:text-xs"><span className="sm:hidden">Premium</span><span className="hidden sm:inline">{labels?.more || "More countries"}</span></a>}
+      {!isPremium && <a href="/premium" aria-label={labels ? labels.more + " · Premium" : "Browse more countries with Premium"} className="shrink-0 text-[10px] text-purple-200 underline sm:text-xs"><span className="sm:hidden">Premium</span><span className="hidden sm:inline">{labels?.more || "More countries"}</span></a>}
     </div>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { useWatchRegion } from "@/components/WatchRegionProvider";
+
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
@@ -202,20 +204,8 @@ export default function ClientPage() {
   const isLoggedIn = status === "authenticated" || guestMode;
 
   const [step, setStep] = useState<"select-member" | "saved-genres" | "pick" | "loading" | "results">("select-member");
-  const [countryOverride, setCountryOverride] = useState<WatchRegion>("US");
-  const activeCountry = useRef<WatchRegion>("US");
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/geo", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => response.ok ? response.json() : null)
-      .then((data) => {
-        if (data?.country && !controller.signal.aborted) {
-          activeCountry.current = data.country;
-          setCountryOverride(data.country);
-        }
-      }).catch(() => {});
-    return () => controller.abort();
-  }, []);
+  const { country: countryOverride } = useWatchRegion();
+  const activeCountry = useRef<WatchRegion>(countryOverride);
   const [contentType, setContentType] = useState<"movie" | "show">("movie");
   const apiBase = contentType === "show" ? "/api/shows" : "/api/movies";
   const [guestMaxRating, setGuestMaxRating] = useState<string | null>("PG"); // safe default until the guest actively confirms
@@ -1227,7 +1217,6 @@ export default function ClientPage() {
 
   const changePickerCountry = (region: WatchRegion) => {
     activeCountry.current = region;
-    setCountryOverride(region);
     if (step === "results") {
       const ids = [...new Set([...recommendations, ...recBuffer].map((movie) => movie.id))];
       void Promise.all(ids.map(async (id) => {

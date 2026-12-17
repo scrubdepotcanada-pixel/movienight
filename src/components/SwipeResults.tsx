@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useWatchRegion } from "@/components/WatchRegionProvider";
+
+import { useState } from "react";
 import Image from "next/image";
 
 interface ResultMovie {
@@ -81,14 +83,7 @@ function ResultCard({
   const [showProviders, setShowProviders] = useState(false);
   const [providers, setProviders] = useState<WatchProvider[]>([]);
   const [loadingProviders, setLoadingProviders] = useState(false);
-  const [country, setCountry] = useState("US");
-
-  useEffect(() => {
-    fetch("/api/geo")
-      .then((r) => r.json())
-      .then((d) => { if (d.country) setCountry(d.country); })
-      .catch(() => {});
-  }, []);
+  const {country} = useWatchRegion();
 
   const posterSrc = movie.poster_path
     ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`

@@ -1,5 +1,7 @@
 "use client";
 
+import { useWatchRegion } from "@/components/WatchRegionProvider";
+
 import { useState, useEffect } from "react";
 import Image from "next/image";
 
@@ -94,7 +96,7 @@ export default function MovieCard({
   const [providers, setProviders] = useState<WatchProvider[]>([]);
   const [loadingProviders, setLoadingProviders] = useState(false);
   const [credits, setCredits] = useState<{ director?: string; directorId?: number; cast: { id: number; name: string }[] } | null>(null);
-  const [country, setCountry] = useState("US");
+  const {country} = useWatchRegion();
 
   const posterSrc = movie.poster_path
     ? `https://image.tmdb.org/t/p/w342${movie.poster_path}`
@@ -107,13 +109,6 @@ export default function MovieCard({
     setShowProviders(false);
     setProviders([]);
   }, [movie.id]);
-
-  useEffect(() => {
-    fetch("/api/geo")
-      .then((r) => r.json())
-      .then((d) => { if (d.country) setCountry(d.country); })
-      .catch(() => {});
-  }, []);
 
   const handlePosterClick = () => {
     if (!showActions) {

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useWatchRegion } from "@/components/WatchRegionProvider";
+
+import { useState } from "react";
 
 interface AdvancedFiltersProps {
   onApply: (filters: {
@@ -62,14 +64,8 @@ export default function AdvancedFilters({ onApply, loading, onClose }: AdvancedF
   const [minRating, setMinRating] = useState(0);
   const [maxRuntime, setMaxRuntime] = useState(0);
   const [providerId, setProviderId] = useState<number | null>(null);
-  const [region, setRegion] = useState("US");
-
-  useEffect(() => {
-    fetch("/api/geo")
-      .then(r => r.json())
-      .then(d => { if (d.country) setRegion(d.country); })
-      .catch(() => {});
-  }, []);
+  const {country} = useWatchRegion();
+  const [region, setRegion] = useState(country);
 
   const trackFilter = (name: string, value: string) => {
     fetch("/api/analytics/filter", {

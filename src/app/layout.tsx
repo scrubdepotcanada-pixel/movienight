@@ -1,3 +1,7 @@
+import { cookies } from "next/headers";
+import { WATCH_REGION_COOKIE } from "@/lib/watch-region";
+import { resolveWatchRegion } from "@/lib/server-watch-region";
+import { WatchRegionProvider } from "@/components/WatchRegionProvider";
 import { headers } from "next/headers";
 import { translated } from "@/lib/locales";
 import { SITE_URL } from "@/lib/seo";
@@ -47,7 +51,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const locale = (await headers()).get("x-nextmovie-language");
+  const [requestHeaders, jar] = await Promise.all([headers(), cookies()]);
+  const settings = await resolveWatchRegion(requestHeaders, jar.get(WATCH_REGION_COOKIE)?.value);
+  const locale = requestHeaders.get("x-nextmovie-language");
   return (
     <html
       lang={translated(locale) ? locale : "en-US"} dir={locale === "fa" ? "rtl" : "ltr"}
@@ -58,7 +64,9 @@ export default async function RootLayout({
       </head>
       <body className="min-h-full flex flex-col">
         <GoogleAnalytics />
-        <SessionProvider>{children}</SessionProvider>
+        <SessionProvider>
+          <WatchRegionProvider initial={settings}>{children}</WatchRegionProvider>
+        </SessionProvider>
       </body>
     </html>
   );
