@@ -70,6 +70,13 @@ export async function getMovieCertification(movieId: number, _locale?: string): 
   return "NR";
 }
 
+export async function seedDetails(movieId:number):Promise<{genres:number[]; overview:string}> {
+  const response=await fetch(cardDetailsUrl(movieId,false),{headers:headers(),next:{revalidate:86400}});
+  if (!response.ok) throw new Error("Seed details unavailable");
+  const data=await response.json();
+  return {genres:(data.genres || []).map((g:{id:number})=>g.id),overview:data.overview || ""};
+}
+
 export async function getMovieGenreIds(movieId: number): Promise<number[]> {
   const res = await fetch(`${TMDB_BASE}/movie/${movieId}?language=en-US`, { headers: headers() });
   const data = await res.json();

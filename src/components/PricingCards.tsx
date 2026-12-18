@@ -160,13 +160,8 @@ export default function PricingCards() {
   const checkoutDisabled = busy || (premiumActive && billing?.plan!=="trial") || (signedIn && !billing);
 
   function checkoutLabel(plan: "monthly" | "yearly" | "lifetime") {
-    if (loading === plan) return "Opening checkout…";
     if (premiumActive && billing.plan!=="trial") return billing.plan === plan ? "Current plan" : "Premium already active";
-    if (sessionLoading || (signedIn && !billing)) {
-      return statusError ? "Premium status unavailable" : "Checking Premium status…";
-    }
-    if (plan === "lifetime") return signedIn ? "Buy Lifetime" : "Sign in to buy";
-    return signedIn ? "Subscribe" : "Sign in to subscribe";
+    return {monthly:"Review monthly plan",yearly:"Review yearly plan",lifetime:"Review lifetime plan"}[plan];
   }
 
   return (
@@ -177,10 +172,11 @@ export default function PricingCards() {
       </div>}
       {choice && !sessionLoading && (!signedIn || billing) && (!premiumActive || billing?.plan==="trial") &&
         <div className="fixed inset-0 z-[200] grid place-items-center bg-black/80 p-5">
-          <section role="dialog" aria-modal="true" aria-label="Review Premium" className="w-full max-w-sm space-y-4 rounded-2xl bg-gray-900 p-6 text-white">
+          <section role="dialog" aria-modal="true" aria-label="Review Premium" className="max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl bg-gray-900 p-6 text-white">
             <h2 className="text-xl font-bold">Review Premium</h2>
             <p>{prices[choice]}</p>
             {signedIn && email ? <p className="break-words">Premium account <strong>{email}</strong></p> : <p>Sign in or create a free Google account first. You’ll review the email before continuing.</p>}
+            {(choice==="monthly" || choice==="yearly") && <p className="text-sm text-gray-300">Renews automatically until you cancel in Manage billing.</p>}
             {choice!=="trial" && <p className="text-sm text-gray-300">Stripe may display a converted price in your local currency. Check the final amount before paying.{billing?.plan==="trial" && " Payment starts immediately."}</p>}
             {choice==="trial" && signedIn && !billing?.eligible ? <p>This account is ineligible for a trial.</p> :
               <button disabled={busy} className="rounded-lg bg-purple-700 px-4 py-3 font-bold" onClick={()=>openBilling(choice==="trial"?"/api/premium/trial":"/api/stripe/checkout",choice,choice)}>

@@ -8,7 +8,7 @@ import { matchesProvider } from "@/lib/provider-label";
 import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { translated } from "@/lib/locales";
 import { NextRequest, NextResponse } from "next/server";
-import { getMovieGenreIds, resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, type Movie } from "@/lib/tmdb";
+import { seedDetails, resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, type Movie } from "@/lib/tmdb";
 import { getForYouAI } from "@/lib/openai";
 import { getMemberRestrictions } from "@/lib/member";
 import { isMovieAllowed } from "@/lib/ageRating";
@@ -103,7 +103,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const currentPicks = picks.slice(0, 5);
 
   const limit = premium?.isPremium ? 30 : 20;
-  const seedGenres = Promise.all(currentPicks.map(p=>p.tmdbId ? getMovieGenreIds(p.tmdbId).catch(()=>[]) : []));
+  const detailsRequest = Promise.all(currentPicks.map(p=>p.tmdbId ? seedDetails(p.tmdbId).catch(()=>null) : null));
   const relatedRequest = getSeedMatches(currentPicks, locale);
   const aiStarted = performance.now();
   const suggestions = await getForYouAI(allLikedMovies, watchedTitles, dislikedTitles, maxRating, genreName, minDecade, req.signal, currentPicks);
@@ -178,10 +178,25 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const pool = [...matched, ...ordered.filter(m=>!fresh(m))];
   const seedIndex = (m:RankedMovie) => currentPicks.findIndex(p=>
     m.reason?.startsWith("Like "+p.title+":") || m.reason==="Recommended for fans of "+p.title || m.reason==="Listed as similar to "+p.title);
+  const details=await detailsRequest;
+  const themes: [RegExp,string][] = [
+    [/\b(music|musical|musician|song|singer|singing|guitar)\b/i,"music drives the story"],
+    [/\b(friendship|friendships|friends|best friend)\b/i,"friendship is a central theme"],
+    [/\b(rescue|rescues|rescuing|save the world)\b/i,"a rescue is at stake"],
+    [/\b(spacecraft|astronaut|planet|outer space)\b/i,"the adventure reaches beyond Earth"],
+    [/\b(superhero|superheroes|superpowers)\b/i,"extraordinary powers complicate everyday life"],
+    [/\b(wizard|witch|magic|magical|spell)\b/i,"magic changes the rules"],
+    [/\b(murder|detective|investigation)\b/i,"there’s a crime to unravel"],
+    [/\b(parents|father|mother|daughter|son|family)\b/i,"family ties shape the story"],
+  ];
+  const commonTheme=(m:RankedMovie,i:number)=>themes.find(([pattern])=>pattern.test(details[i]?.overview || "") && pattern.test(m.overview || ""))?.[1];
+  const matchStrength=(m:RankedMovie,i:number)=> (m.recommendationSource==="ai" ? 3 : 0)
+    + (commonTheme(m,i) ? 2 : 0) + (details[i]?.genres.filter(g=>m.genre_ids?.includes(g)).length || 0)
+    + m.vote_average;
   const balanced: RankedMovie[]=[];
   for (const available of [true,false]) {
     const tier=pool.filter(m=>onPreferred(m)===available);
-    const queues=currentPicks.map((_,i)=>tier.filter(m=>seedIndex(m)===i));
+    const queues=currentPicks.map((_,i)=>tier.filter(m=>seedIndex(m)===i).sort((a,b)=>matchStrength(b,i)-matchStrength(a,i)));
     while (queues.some(q=>q.length)) {
       for (const queue of queues) {
         const next=queue.shift();
@@ -190,18 +205,21 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     }
     balanced.push(...tier.filter(m=>seedIndex(m)<0));
   }
-  const seedGenreIds: number[][] = await seedGenres;
+
   const describe = (m:RankedMovie) => {
     if (translated(language) || m.recommendationSource==="ai") return m;
     const genres=GENRES.filter(g=>m.genre_ids?.includes(g.id)).slice(0,2).map(g=>g.name.toLowerCase()).join(" / ");
     const info=[genres, m.release_date.slice(0,4), "★ "+m.vote_average.toFixed(1)].filter(Boolean).join(" · ");
     const index=seedIndex(m);
     const seed=currentPicks[index];
-    const shared=GENRES.filter(g=>m.genre_ids?.includes(g.id) && seedGenreIds[index]?.includes(g.id));
+    const shared=GENRES.filter(g=>m.genre_ids?.includes(g.id) && details[index]?.genres.includes(g.id));
     const sharedName=shared.slice(0,2).map(g=>g.name.toLowerCase()).join(" and ");
+    const theme=commonTheme(m,index);
     const reason = !seed ? info+" from "+m.vote_count?.toLocaleString("en-US")+" votes" :
-      shared.length>1 ? "Like "+seed.title+", this blends "+sharedName+" · "+m.release_date.slice(0,4) :
-      sharedName ? "More "+sharedName+" for fans of "+seed.title+" · "+m.release_date.slice(0,4) :
+      theme ? "As in "+seed.title+", "+theme+"." :
+      shared.some(g=>g.id===10751) ? "A family pick for fans of "+seed.title+" · "+genres :
+      shared.length>1 ? "Like "+seed.title+", this blends "+sharedName+"." :
+      sharedName ? "If you liked "+seed.title+", try this "+sharedName+" pick from "+m.release_date.slice(0,4)+"." :
       (m.reason?.startsWith("Listed") ? "Similar to " : "Recommended for fans of ")+seed.title+" · "+info;
     return {...m,reason};
   };
