@@ -2,18 +2,22 @@
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { getUpgradePlacement, trackResults } from "@/lib/results-funnel";
+import { getUpgradePlacement, rememberUpgradePlacement, trackResults } from "@/lib/results-funnel";
 import type { PremiumStatus } from "@/lib/premium";
 import { useSession, signIn } from "next-auth/react";
+
+  const prices = {monthly:"Monthly · US$4.99/month",yearly:"Yearly · US$49.99/year",lifetime:"Lifetime · US$99.99 once",trial:"7 days free · No card or automatic renewal"};
+  type Choice = keyof typeof prices;
 
 const planLabels = {
   monthly: "Monthly plan",
   yearly: "Yearly plan",
   lifetime: "Lifetime plan",
   gifted: "Gifted access",
+  trial: "7-day trial · No automatic charges",
 } as const;
 
-type BillingStatus = PremiumStatus & { renewalAt: string | null; isAdmin: boolean };
+type BillingStatus = PremiumStatus & { verified:boolean; eligible:boolean; canManage:boolean; renewalAt: string | null; isAdmin: boolean };
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(date));
@@ -99,6 +103,13 @@ export function PremiumHeaderAction() {
 
 export default function PricingCards() {
   const { signedIn, sessionLoading, billing, statusError, retry } = usePremiumBilling();
+  const {data:session}=useSession();
+  const email=session?.user?.email;
+  const [choice,choose]=useState<Choice|null>(null);
+  useEffect(()=>{
+    const plan=new URLSearchParams(location.search).get("review");
+    if (plan && Object.hasOwn(prices,plan)) choose(plan as Choice);
+  },[]);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,10 +117,10 @@ export default function PricingCards() {
     setLoading(selection);
     setError(null);
     try {
-      const placement = plan ? getUpgradePlacement() : null;
-      if (!signedIn) {
+      const placement = plan && plan!=="trial" ? getUpgradePlacement() || "premium_page" : null;
+      if (!signedIn || !email || (plan==="trial" && !billing?.verified)) {
         if (placement) trackResults("signup_start", placement, plan);
-        await signIn("google", { redirectTo: "/premium" });
+        await signIn("google", { redirectTo: "/premium?review="+selection });
         return;
       }
 
@@ -117,13 +128,15 @@ export default function PricingCards() {
         method: "POST",
         ...(plan && {
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ plan }),
+          body: JSON.stringify({ plan, email }),
         }),
       });
 
       const data = await res.json().catch(() => null);
+      if (res.ok && data?.started && plan==="trial") { window.location.replace("/premium"); return; }
       if (res.ok && typeof data?.url === "string") {
         if (placement) {
+          rememberUpgradePlacement(placement);
           trackResults("subscribe_start", placement, plan);
           try { sessionStorage.setItem("nextmovie_results_checkout_started", "1"); } catch {}
         }
@@ -140,15 +153,15 @@ export default function PricingCards() {
     }
   }
 
-  const handleCheckout = (plan: string) => openBilling("/api/stripe/checkout", plan, plan);
+  const handleCheckout = (plan: Choice) => {setError(null);choose(plan);};
   const handlePortal = () => openBilling("/api/stripe/portal", "portal");
   const busy = loading !== null || sessionLoading;
   const premiumActive = billing?.isPremium === true;
-  const checkoutDisabled = busy || premiumActive || (signedIn && !billing);
+  const checkoutDisabled = busy || (premiumActive && billing?.plan!=="trial") || (signedIn && !billing);
 
   function checkoutLabel(plan: "monthly" | "yearly" | "lifetime") {
     if (loading === plan) return "Opening checkout…";
-    if (premiumActive) return billing.plan === plan ? "Current plan" : "Premium already active";
+    if (premiumActive && billing.plan!=="trial") return billing.plan === plan ? "Current plan" : "Premium already active";
     if (sessionLoading || (signedIn && !billing)) {
       return statusError ? "Premium status unavailable" : "Checking Premium status…";
     }
@@ -158,6 +171,24 @@ export default function PricingCards() {
 
   return (
     <div>
+      {!sessionLoading && (!signedIn || billing?.eligible) && <div className="mb-5 text-center">
+        <button disabled={busy} className="rounded-full bg-purple-700 px-5 py-3 font-semibold" onClick={()=>handleCheckout("trial")}>Try Premium free for 7 days</button>
+        <p className="mt-2 text-sm text-gray-300">Once per eligible Google account. No card. Ends automatically.</p>
+      </div>}
+      {choice && !sessionLoading && (!signedIn || billing) && (!premiumActive || billing?.plan==="trial") &&
+        <div className="fixed inset-0 z-[200] grid place-items-center bg-black/80 p-5">
+          <section role="dialog" aria-modal="true" aria-label="Review Premium" className="w-full max-w-sm space-y-4 rounded-2xl bg-gray-900 p-6 text-white">
+            <h2 className="text-xl font-bold">Review Premium</h2>
+            <p>{prices[choice]}</p>
+            {signedIn && email ? <p className="break-words">Premium account <strong>{email}</strong></p> : <p>Sign in or create a free Google account first. You’ll review the email before continuing.</p>}
+            {choice!=="trial" && <p className="text-sm text-gray-300">Stripe may display a converted price in your local currency. Check the final amount before paying.{billing?.plan==="trial" && " Payment starts immediately."}</p>}
+            {choice==="trial" && signedIn && !billing?.eligible ? <p>This account is ineligible for a trial.</p> :
+              <button disabled={busy} className="rounded-lg bg-purple-700 px-4 py-3 font-bold" onClick={()=>openBilling(choice==="trial"?"/api/premium/trial":"/api/stripe/checkout",choice,choice)}>
+              {busy?"Please wait…":!signedIn || !email?"Continue with Google":choice==="trial" ? billing?.verified?"Start my free trial":"Verify with Google":"Continue to Stripe"}</button>}
+            <button className="ms-4 underline" disabled={busy} onClick={()=>{choose(null);setError(null);history.replaceState(history.state,"","/premium");}}>Cancel</button>
+            {error && <p role="alert">{error}</p>}
+          </section>
+        </div>}
       {premiumActive && (
         <div role="status" className="mx-auto mb-6 max-w-3xl rounded-2xl border border-green-700/50 bg-green-950/40 p-4 text-center">
           <p className="font-semibold text-green-200">Premium active</p>
@@ -236,7 +267,7 @@ export default function PricingCards() {
           {error}
         </p>
       )}
-      {signedIn && (
+      {signedIn && billing?.canManage && (
         <p className="text-center text-sm">
           <button onClick={handlePortal} disabled={busy} className="text-purple-300 hover:text-white">
             Manage billing

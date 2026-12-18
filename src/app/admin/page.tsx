@@ -90,6 +90,7 @@ interface DayStats {
 }
 
 interface Analytics {
+  engagement?: Record<string,number> | null;
   realtime: { activeUsers: number };
   today: DayStats;
   yesterday: DayStats;
@@ -882,6 +883,14 @@ export default function AdminPage() {
           <>
             {analytics ? (
               <div className="space-y-6">
+                <section className="rounded-xl bg-gray-900 p-4">
+                  <h2 className="font-bold">Movie night · users in the last 30 days</h2>
+                  {analytics.engagement ? <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {Object.entries({results_recommendations:"Got recommendations",results_saved:"Saved a pick",results_watch:"Opened service",results_trailer:"Opened trailer",return_within_week:"Returned in 1–7 days",results_subscribe:"Returned from checkout with paid access"}).map(([key,label])=>
+                      <div key={key}><strong>{analytics.engagement?.[key]??0}</strong> {label}</div>)}
+                  </div> : <p>Event reporting unavailable</p>}
+                  <p className="mt-3 text-xs text-gray-400">GA4 event users. Returns use the previous visit on this browser. Checkout returns are estimates. See Revenue for payments.</p>
+                </section>
                 {/* Realtime */}
                 <div className="bg-green-950/30 border border-green-800/30 rounded-2xl p-4 flex items-center gap-4">
                   <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse flex-shrink-0" />

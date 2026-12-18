@@ -620,3 +620,20 @@ export async function getShowGenreIds(showId: number): Promise<number[]> {
   const data = await res.json();
   return Array.isArray(data.genres) ? data.genres.map((g: { id: number }) => Number(g.id)) : [];
 }
+
+export async function cardSummary(id: number, show: boolean, region: string) {
+  const [res, providers] = await Promise.all([
+    fetch(cardDetailsUrl(id, show), { headers: headers(), next: { revalidate: 86400 } }),
+    show ? getTVWatchProviders(id, region) : getWatchProviders(id, region),
+  ]);
+  const m = res.ok ? await res.json() : {};
+  return {
+    id, providers, poster_path: m.poster_path, vote_average: m.vote_average,
+    release_date: m.release_date || m.first_air_date,
+    runtime: m.runtime || m.episode_run_time?.[0] || m.last_episode_to_air?.runtime || null,
+  };
+}
+
+function cardDetailsUrl(id: number, show: boolean) {
+  return TMDB_BASE + (show ? "/tv/" : "/movie/") + id + "?language=en-US";
+}

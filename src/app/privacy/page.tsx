@@ -45,6 +45,7 @@ export default function PrivacyPage() {
                   <li>Your IP address (to group your sessions and remember your name)</li>
                   <li>Member names you enter (e.g. "Dad", "Emma")</li>
                   <li>Movies you liked, disliked, or saved</li>
+                  <li>Guest recommendations can be resumed for 30 days in this browser. Guest saves stay on this device until removed or browser data is cleared. Resetting your picker keeps these saves.</li>
                   <li>Your email and chosen feature if you request a launch update</li>
                   <li>Filters and genres you interact with</li>
                 </ul>

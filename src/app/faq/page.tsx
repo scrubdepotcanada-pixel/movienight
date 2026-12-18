@@ -145,7 +145,7 @@ export default function FAQPage() {
                 {faq.question}
               </h2>
               <p className="text-gray-400 text-sm leading-relaxed">
-                {faq.answer}
+                {faq.answer} {faq.answer.includes("Premium") && <Link href="/premium" className="text-purple-200 underline">Compare plans and prices</Link>}
               </p>
             </div>
           ))}

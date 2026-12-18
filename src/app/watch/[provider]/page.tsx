@@ -1,3 +1,4 @@
+import ContextPremium from "@/components/ContextPremium";
 import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import { cache } from "react";
 import { getWatchRegion } from "@/lib/server-watch-region";
@@ -174,6 +175,7 @@ export default async function ProviderDetailPage({ params }: Props) {
             ))}
           </div>
         </section>
+        <ContextPremium placement="service" message={"Get an email when a saved movie reaches one of your services, including "+provider.name+"."} />
       </main>
 
       <SiteFooter />

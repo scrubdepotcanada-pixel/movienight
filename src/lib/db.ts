@@ -23,6 +23,11 @@ export async function initDB() {
       avatar TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS premium_trials (
+      account_id TEXT PRIMARY KEY,
+      family_id TEXT UNIQUE NOT NULL,
+      started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`,
     `CREATE TABLE IF NOT EXISTS members (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       family_id TEXT NOT NULL,

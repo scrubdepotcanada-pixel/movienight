@@ -1,5 +1,10 @@
 "use client";
 
+import { useWatchRegion } from "@/components/WatchRegionProvider";
+import { useCardSummaries } from "@/components/useCardSummaries";
+import { devicePicks, pickKey, updateDevicePick } from "@/lib/device-picks";
+import type { SavedPick } from "@/lib/results-funnel";
+import Image from "next/image";
 import Link from "next/link";
 import { signIn, useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
@@ -75,6 +80,39 @@ export default function SavedPicksPage() {
   const { status } = useSession();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState(false);
+  const [local, setLocal] = useState<SavedPick[]>([]);
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const {country} = useWatchRegion();
+  const list = status === "authenticated" ? data?.picks ?? [] : local;
+  const summary = useCardSummaries(list, country);
+  useEffect(() => {
+    try { setLocal(devicePicks()); } catch { setNotice("Couldn’t read saved picks on this device."); }
+  }, []);
+  async function remove(pick: SavedPick) {
+    setBusy(true);
+    try {
+      if (status === "authenticated") {
+        const response = await fetch("/api/saved-picks", {method:"DELETE", headers:{"Content-Type":"application/json"},body:JSON.stringify(pick)});
+        if (!response.ok) throw new Error();
+        setData(old => old && ({...old,picks:old.picks.filter(p=>pickKey(p)!==pickKey(pick))}));
+      } else setLocal(updateDevicePick(pick,true));
+      setNotice("Removed " + pick.title);
+    } catch { setNotice("Couldn’t remove that pick. Please retry."); }
+    finally { setBusy(false); }
+  }
+  async function importPicks() {
+    setBusy(true);
+    try {
+      for (const pick of local) {
+        const response = await fetch("/api/saved-picks", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(pick)});
+        if (!response.ok) throw new Error();
+        setLocal(updateDevicePick(pick,true));
+      }
+      setNotice("Saved to your account.");
+    } catch { setNotice("Some picks are still on this device. Retry to finish."); }
+    finally { setBusy(false); setAttempt(n=>n+1); }
+  }
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -103,29 +141,30 @@ export default function SavedPicksPage() {
   }, [status, attempt]);
 
   return (
-    <main className="mx-auto min-h-screen max-w-xl px-5 py-10 text-white">
+    <main className="mx-auto min-h-screen w-full max-w-xl px-5 py-10 text-white">
       <Link href="/" className="text-purple-200 underline">Back to Next Movie</Link>
-      <h1 className="mt-4 text-2xl font-bold">Saved picks</h1>
+      <h1 className="mt-4 text-2xl font-bold">Saved picks ({list.length})</h1>
+      <p role="status" className="mt-2 text-purple-200">{notice}</p>
+      {status === "authenticated" && local.length>0 && <button disabled={busy} className="my-4 rounded-xl bg-purple-700 p-3" onClick={importPicks}>Move {local.length} device picks to my account</button>}
+      {status === "unauthenticated" && <p className="mt-2 text-sm text-gray-300">Saved in this browser until you remove them or clear site data. Sign in for free, then move your picks to your account to keep them across devices.</p>}
       {status === "unauthenticated" && <button type="button" onClick={() => signIn("google", { redirectTo: "/saved-picks" })} className="mt-4 rounded-lg bg-purple-700 px-4 py-2">Sign in with Google</button>}
       {status === "authenticated" && error && <button type="button" className="mt-4 underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Couldn’t load your picks. Try again</button>}
       {status === "authenticated" && !error && !data && <p role="status" className="mt-4">Loading saved picks…</p>}
-      {data && <>
-        {data.isPremium ? (
-          <AlertsPanel alerts={data.alerts} onChange={(alerts) => setData({ ...data, alerts })} />
-        ) : (
-          <section className="mt-6 rounded-2xl border border-gray-700 bg-gray-900 p-5">
-            <h2 className="font-semibold">Streaming alerts <span className="ml-1 rounded-full bg-purple-700 px-2 py-0.5 text-xs">Premium</span></h2>
-            <p className="mt-2 text-sm text-gray-300">Get an email when a saved pick lands on one of your streaming services.</p>
-            <Link href="/premium" className="mt-3 inline-block text-sm font-semibold text-purple-200 underline">See Premium plans</Link>
-          </section>
-        )}
-        {data.picks.length ? <ul className="mt-6 space-y-2">{data.picks.map((pick) => <li key={`${pick.kind}-${pick.id}`} className="rounded-lg border border-gray-700 p-3">
-          {pick.kind === "movie" ? <Link href={`/movies/${pick.id}`} className="text-purple-200 underline">{pick.title}</Link> : pick.title}
-          {data.isPremium && pick.streamingOn.length > 0 && (
-            <p className="mt-1 text-sm text-green-300">Streaming now on {pick.streamingOn.join(", ")}</p>
-          )}
-        </li>)}</ul> : <p className="mt-6 text-gray-300">Your saved picks will appear here.</p>}
-      </>}
+      {status !== "loading" && (status === "unauthenticated" || data) && (list.length ? <ul className="mt-6 space-y-3">{list.map(pick => {
+        const m=summary(pick);
+        const providers=m?.providers;
+        const services=providers?.flatrate?.map(p=>p.provider_name).join(", ");
+        return <li key={pickKey(pick)} className="flex gap-4 rounded-xl border border-gray-700 bg-gray-900 p-3">
+          {m?.poster_path && <Image alt="" src={"https://image.tmdb.org/t/p/w185"+m.poster_path} width={88} height={132} className="self-start rounded-lg" />}
+          <div className="min-w-0">
+            <h2 className="font-semibold">{pick.kind==="movie" ? <Link href={"/movies/"+pick.id} className="text-purple-200 underline">{pick.title}</Link> : pick.title}</h2>
+            {m && <p className="my-1 text-sm text-gray-300">{[m.release_date?.slice(0,4),m.vote_average ? "★ "+m.vote_average.toFixed(1):null,m.runtime ? m.runtime+" min":"Runtime unavailable"].filter(Boolean).join(" · ")}</p>}
+            {m && <p className="text-sm">{services || (providers?.rent?.length || providers?.buy?.length ? "Rent or buy" : "No local subscription listing")}</p>}
+            <button type="button" className="mt-2 py-1 text-sm text-red-200 underline" disabled={busy} onClick={()=>remove(pick)}>Remove</button>
+          </div>
+        </li>;
+      })}</ul> : <p className="mt-6 text-gray-300">Your saved picks will appear here.</p>)}
+      {status==="authenticated" && data?.isPremium && <AlertsPanel alerts={data.alerts} onChange={(alerts)=>setData({...data,alerts})} />}
     </main>
   );
 }

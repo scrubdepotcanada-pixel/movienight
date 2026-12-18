@@ -3,7 +3,7 @@ import { isAdminEmail } from "./session";
 
 export interface PremiumStatus {
   isPremium: boolean;
-  plan: "monthly" | "yearly" | "lifetime" | "gifted" | null;
+  plan: "monthly" | "yearly" | "lifetime" | "gifted" | "trial" | null;
   expiresAt: string | null;
 }
 
@@ -33,7 +33,7 @@ export async function getFamilyPremiumStatus(familyId: string): Promise<PremiumS
   const hasPaidAccess = Boolean(planExpiresAt && new Date(planExpiresAt) > new Date());
   return {
     isPremium: isAdmin || hasPaidAccess,
-    plan: planExpiresAt && (plan === "monthly" || plan === "yearly" || plan === "lifetime" || plan === "gifted") ? plan : null,
+    plan: planExpiresAt && (plan === "monthly" || plan === "yearly" || plan === "lifetime" || plan === "gifted" || plan === "trial") ? plan : null,
     expiresAt: planExpiresAt,
   };
 }

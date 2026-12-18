@@ -1,12 +1,14 @@
 "use client";
 
+import { devicePicks, pickKey, updateDevicePick } from "@/lib/device-picks";
+import { useCardSummaries } from "@/components/useCardSummaries";
 import { useWatchRegion } from "@/components/WatchRegionProvider";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useSession, signIn, signOut } from "next-auth/react";
 import { LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet, type ResultsOffer } from "@/components/ResultsPremium";
-import { getUpgradePlacement, PENDING_SAVED_PICK_KEY, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
+import { getUpgradePlacement, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
@@ -291,7 +293,16 @@ export default function ClientPage() {
   const [seededContext, setSeededContext] = useState<SeededMovieContext | null>(null);
   const resettingGuest = useRef(false);
   const [resultsOffer, setResultsOffer] = useState<ResultsOffer | null>(null);
-  const [saveOffer, setSaveOffer] = useState<SavedPick | null>(null);
+  const [toast,setToast] = useState("");
+  const [onlyMine,setOnlyMine] = useState(true);
+  const [hasLast,setHasLast] = useState(false);
+  const [previews,setPreviews] = useState<{poster:string; hint:string}[]>([]);
+  const summary = useCardSummaries(step === "results" ? recommendations.map(m=>({id:m.id,title:m.title,kind:contentType})) : [], countryOverride);
+  useEffect(()=>{
+    if (!toast) return;
+    const timer=setTimeout(()=>setToast(""),3000);
+    return ()=>clearTimeout(timer);
+  },[toast]);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const [saveError, setSaveError] = useState("");
   const [memberLimit, setMemberLimit] = useState<number | null>(null);
@@ -314,11 +325,13 @@ export default function ClientPage() {
   // or accidental tab close doesn't wipe out picks/results. Signed-in users
   // already get this for free via /api/session.
   const GUEST_STORAGE_KEY = "nextmovie_guest_session_v1";
-  const GUEST_STORAGE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  const LAST_RESULTS = "nextmovie_guest_last_results";
+  const GUEST_STORAGE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
   function clearGuestStorage() {
     try {
       localStorage.removeItem(GUEST_STORAGE_KEY);
+      localStorage.removeItem(LAST_RESULTS);
       localStorage.removeItem(PREFERRED_PROVIDERS_KEY);
       sessionStorage.removeItem(PENDING_GENRE_KEY);
       sessionStorage.removeItem(PENDING_MOOD_KEY);
@@ -334,13 +347,13 @@ export default function ClientPage() {
     window.location.replace("/?fresh=1&guest=1");
   }
 
-  function readGuestSnapshot(): Record<string, unknown> | null {
+  function readGuestSnapshot(key=GUEST_STORAGE_KEY): Record<string, unknown> | null {
     try {
-      const raw = localStorage.getItem(GUEST_STORAGE_KEY);
+      const raw = localStorage.getItem(key);
       if (!raw) return null;
       const snap = JSON.parse(raw);
       if (!snap || Date.now() - (snap.savedAt || 0) > GUEST_STORAGE_MAX_AGE_MS) {
-        localStorage.removeItem(GUEST_STORAGE_KEY);
+        localStorage.removeItem(key);
         return null;
       }
       if (snap.step !== "pick" && snap.step !== "results") return null;
@@ -350,16 +363,17 @@ export default function ClientPage() {
     }
   }
 
-  // Computed once, synchronously, before the first paint — so a returning
+  // A returning
   // guest with valid saved state never sees the sign-in gate flash while
   // next-auth's useSession() is still resolving `status`. Only a genuine
   // first-time visitor (no valid snapshot) falls through to the gate.
-  const [hasPendingGuestRestore] = useState(() => typeof window !== "undefined" && readGuestSnapshot() !== null);
+
   // Escape hatch: once the restore attempt has actually run (success or
   // not), stop treating the visit as "pending" — otherwise an edge case
   // where the snapshot fails its second read would strand the user on an
   // unbuttoned loading screen forever.
   const [guestRestoreAttempted, setGuestRestoreAttempted] = useState(false);
+  const hasPendingGuestRestore = !guestRestoreAttempted && status!=="loading";
 
   // Safety net: if next-auth's session check hangs for any reason, don't
   // strand a returning guest on an unbuttoned screen forever.
@@ -381,7 +395,10 @@ export default function ClientPage() {
       if (context.get("guest") === "1") handleGuestStart();
       return;
     }
-    const snap = readGuestSnapshot();
+    const last = readGuestSnapshot(LAST_RESULTS);
+    setHasLast(Boolean(last));
+    const snap = context.has("resume") ? last ?? readGuestSnapshot() : readGuestSnapshot() ?? last;
+    if (context.has("resume")) window.history.replaceState(window.history.state,"","/");
     if (!snap) return;
     if (["genre", "provider", "mood", "movie"].some((key) => context.has(key))) {
       setGuestMaxRating((snap.guestMaxRating as string) ?? "PG");
@@ -419,7 +436,9 @@ export default function ClientPage() {
     guestExcludedIdsRef.current = new Set(Array.isArray(snap.guestExcludedIds) ? (snap.guestExcludedIds as number[]) : []);
     guestExcludedTitlesRef.current = Array.isArray(snap.guestExcludedTitles) ? (snap.guestExcludedTitles as string[]) : [];
     rememberMovies(Array.isArray(snap.selectedMovies) ? snap.selectedMovies as Movie[] : []);
-    setStep(snap.step as "pick" | "results");
+    setOnlyMine(snap.onlyMine !== false);
+    setPreviews(Array.isArray(snap.previews) ? snap.previews : []);
+    setStep(snap.step==="results" && restoredRecs.length ? "results" : "pick");
   }, [status]);
 
   // Preferred streaming services — a durable per-device preference, set once
@@ -434,6 +453,7 @@ export default function ClientPage() {
   }, []);
 
   const handleSavePreferredProviders = (ids: number[]) => {
+    setOnlyMine(true);
     setPreferredProviders(ids);
     setShowProvidersPanel(false);
     try { localStorage.setItem(PREFERRED_PROVIDERS_KEY, JSON.stringify(ids)); } catch {}
@@ -450,7 +470,8 @@ export default function ClientPage() {
     if (!guestMode || resettingGuest.current) return;
     if (step !== "pick" && step !== "results") return;
     try {
-      localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify({
+      const snapshot = JSON.stringify({
+        onlyMine, previews,
         guestMaxRating,
         guestRatingTouched,
         contentType,
@@ -475,17 +496,14 @@ export default function ClientPage() {
         guestExcludedTitles: guestExcludedTitlesRef.current,
         watchRegion: countryOverride,
         savedAt: Date.now(),
-      }));
+      });
+      localStorage.setItem(GUEST_STORAGE_KEY,snapshot);
+      if (step==="results" && recommendations.length) {
+        localStorage.setItem(LAST_RESULTS,snapshot);
+        setHasLast(true);
+      }
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, activeMood, extraPickCount, countryOverride, seededContext]);
-
-  // A real sign-in supersedes any saved guest session — drop it so it can
-  // never resurface stale picks after logging out and returning as a guest.
-  useEffect(() => {
-    if (status === "authenticated") {
-      try { localStorage.removeItem(GUEST_STORAGE_KEY); } catch {}
-    }
-  }, [status]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, activeMood, extraPickCount, countryOverride, seededContext, onlyMine, previews]);
 
   useEffect(() => {
     if (status !== "authenticated" && !guestMode) return;
@@ -518,7 +536,7 @@ export default function ClientPage() {
         setBillingIdentity(identity ?? null);
         if (!upgraded) return;
         const placement = getUpgradePlacement();
-        if (data.isPremium && placement && sessionStorage.getItem("nextmovie_results_checkout_started") === "1") {
+        if (data.isPremium && ["monthly","yearly","lifetime"].includes(data.plan) && placement && sessionStorage.getItem("nextmovie_results_checkout_started") === "1") {
           trackResults("subscribe", placement, data.plan || "premium");
           sessionStorage.removeItem(UPGRADE_PLACEMENT_KEY);
           sessionStorage.removeItem("nextmovie_results_checkout_started");
@@ -536,16 +554,19 @@ export default function ClientPage() {
     return () => controller.abort();
   }, [status, guestMode, session?.user?.id]);
 
-  useEffect(() => { setSavedKeys(new Set()); }, [session?.user?.id]);
+  useEffect(() => {
+    try { setSavedKeys(new Set(status==="unauthenticated" ? devicePicks().map(pickKey) : [])); }
+    catch { setSaveError("Device storage is unavailable."); }
+  }, [status,session?.user?.id,step]);
 
   useEffect(() => {
-    if (status !== "authenticated" || step !== "results" || isPremium || !billingIdentity || billingIdentity !== session?.user?.id) return;
+    if (status !== "authenticated") return;
     const controller = new AbortController();
     fetch("/api/saved-picks", { signal: controller.signal })
       .then(async (response) => response.ok ? response.json() : null)
       .then((result: { picks?: SavedPick[] } | null) => {
         if (result?.picks && !controller.signal.aborted) {
-          setSavedKeys(new Set(result.picks.map((pick) => `${pick.kind}-${pick.id}`)));
+          setSavedKeys(old=>new Set([...old,...result.picks!.map(pickKey)]));
         }
       }).catch(() => {});
     return () => controller.abort();
@@ -560,21 +581,26 @@ export default function ClientPage() {
     const pick: SavedPick = { id: movie.id, title: movie.title, kind: contentType };
     trackResults("tap", "save_heart");
     setSaveError("");
-    if (status !== "authenticated") {
-      trackResults("view", "save_heart", "account_prompt");
-      setSaveOffer(pick);
-      return;
-    }
+    const key=pickKey(pick);
+    setSavedKeys(old=>new Set(old).add(key));
     try {
+      if (status !== "authenticated") {
+        updateDevicePick(pick);
+        setToast("Saved on this device · "+movie.title);
+        trackResults("saved","save_heart","guest");
+        return;
+      }
       const response = await fetch("/api/saved-picks", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(pick),
       });
       if (!response.ok) throw new Error();
-      setSavedKeys((current) => new Set(current).add(`${pick.kind}-${pick.id}`));
+      setToast("Saved · "+movie.title);
       trackResults("saved", "save_heart");
     } catch {
+      setSavedKeys(old=>{const next=new Set(old);next.delete(key);return next;});
+      setToast("Couldn’t save this pick. Please try again.");
       setSaveError("Couldn’t save this pick. Please try again.");
     }
   }
@@ -729,7 +755,8 @@ export default function ClientPage() {
       const titles: Movie[] = await titleRes.json();
       if (query !== latestSearchQueryRef.current) return; // superseded — discard
       rememberMovies(titles);
-      setSearchResults(titles);
+      const exact = (m:Movie)=>Number(m.title.trim().toLowerCase()===query.trim().toLowerCase());
+      setSearchResults([...titles].sort((a,b)=>exact(b)-exact(a)));
       if (personRes) {
         const people = await personRes.json();
         if (query !== latestSearchQueryRef.current) return;
@@ -853,8 +880,9 @@ export default function ClientPage() {
       if (controller.signal.aborted) return;
       const all = sortByRating(data.movies || []);
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
-      setRecommendations(all.slice(0, 10));
-      setRecBuffer(all.slice(10));
+      setRecommendations(all.slice(0, 20));
+      setRecBuffer(all.slice(20));
+      if(all.length) trackResults("recommendations","mood",String(all.length));
       setStep(all.length > 0 ? "results" : "pick");
       if (all.length === 0) setError("Couldn't find anything for that mood — try describing it differently.");
     } catch {
@@ -923,6 +951,7 @@ export default function ClientPage() {
       const data = await res.json();
       if (controller.signal.aborted) return;
       const all: Movie[] = data.movies || [];
+      if(all.length) trackResults("recommendations","filter",String(all.length));
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setRecommendations(all);
       setRecBuffer([]);
@@ -1104,8 +1133,8 @@ export default function ClientPage() {
       if (controller.signal.aborted) return;
       const fresh: Movie[] = sortByRating(moreData.movies || []);
       if (fresh.length > 0) {
-        setRecommendations(fresh.slice(0, 5));
-        setRecBuffer(fresh.slice(5));
+        setRecommendations(fresh.slice(0, 20));
+        setRecBuffer(fresh.slice(20));
         setStep("results");
         return;
       }
@@ -1123,7 +1152,6 @@ export default function ClientPage() {
     const cap = caps.find((rating) => members.some((member) => (member.max_rating || defaultMaxRatingForAge(member.age)) === rating)) || "PG";
     setSelectedMember(null);
     if (session?.user?.id) sessionStorage.setItem(`nextmovie_profile_${session.user.id}`, "everyone");
-    setPreferredProviders([]);
     setEveryone(true);
     setGuestMaxRating(cap);
     setGuestRatingTouched(true);
@@ -1324,14 +1352,17 @@ export default function ClientPage() {
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
-      const data = await readRecommendationProgress<{ movies: Movie[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
+      const data = await readRecommendationProgress<{ movies: Movie[]; previews?: {poster:string;hint:string}[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
         if (!controller.signal.aborted) setRecommendationStage(stage);
       });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("Recommendations unavailable");
       const all = data.movies || [];
+      if(all.length) trackResults("recommendations","picker",String(all.length));
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
+      setOnlyMine(true);
       setExtraPickCount(data.extraPickCount ?? 0);
+      setPreviews(data.previews ?? []);
       setSeededContext(data.context ?? null);
       setRecommendations(all);
       setRecBuffer([]);
@@ -1606,7 +1637,7 @@ export default function ClientPage() {
     setExtraPickCount(0);
     setSeededContext(null);
     setResultsOffer(null);
-    setSaveOffer(null);
+    setPreviews([]);
     // Deliberately NOT clearing shownIdsRef — it accumulates for the whole
     // session so "Pick Again" (and any other fresh search) doesn't forget
     // what's already been shown and start repeating it.
@@ -1683,10 +1714,10 @@ export default function ClientPage() {
     // buttons — they'd restore out from under a click anyway. Show a
     // neutral version of the same branded screen until that finishes
     // (bounded by the safety-net timeout above, so this never hangs).
-    const stillRestoringGuest = hasPendingGuestRestore && !guestRestoreAttempted;
+    const stillRestoringGuest = hasPendingGuestRestore && Boolean(readGuestSnapshot());
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header onCountryChange={changePickerCountry} country={countryOverride} />
+        <Header savedCount={savedKeys.size} onCountryChange={changePickerCountry} country={countryOverride} />
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">
           <div className="text-6xl mb-6">🍿</div>
           <h1 className="mb-3 text-4xl font-bold text-white">Find a movie for family night</h1>
@@ -1740,7 +1771,7 @@ export default function ClientPage() {
   if (step === "select-member") {
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header
+        <Header savedCount={savedKeys.size} hasLast={hasLast && guestMode}
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
@@ -1759,6 +1790,7 @@ export default function ClientPage() {
           </p>
           <div className="w-full max-w-lg">
             {profileActionError && <p role="alert" className="mb-4 text-center text-sm text-red-300">{profileActionError}</p>}
+            <button type="button" onClick={handleEveryone} className="mb-4 w-full rounded-xl bg-purple-700 p-3 font-semibold" hidden={members.length>1 || profileState!=="ready"}>Whole Family · Start picking</button>
             {profileState === "loading" ? (
               <div role="status" className="grid grid-cols-3 gap-3 text-center text-gray-300">
                 <span className="col-span-3">Loading profiles…</span>
@@ -1810,7 +1842,7 @@ export default function ClientPage() {
   if (step === "saved-genres") {
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header
+        <Header savedCount={savedKeys.size} hasLast={hasLast && guestMode}
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
@@ -1911,7 +1943,7 @@ export default function ClientPage() {
 
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header
+        <Header savedCount={savedKeys.size} hasLast={hasLast && guestMode}
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
@@ -2095,28 +2127,6 @@ export default function ClientPage() {
             </div>
           )}
 
-          {/* Person results (only while searching, movies only) */}
-          {searchMode === "search" && personResults.length > 0 && (
-            <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-3 mb-1 scrollbar-hide">
-              {personResults.map((p) => (
-                <button
-                  key={p.id}
-                  onClick={() => handleSelectPerson(p)}
-                  className="shrink-0 flex items-center gap-2 bg-gray-800/60 hover:bg-gray-700 border border-gray-700/50 rounded-full pl-1.5 pr-3 py-1.5 transition-all"
-                >
-                  {p.profile_path ? (
-                    <img src={posterUrl(p.profile_path, "w92")} alt="" className="w-7 h-7 rounded-full object-cover" />
-                  ) : (
-                    <span className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center text-xs">🎭</span>
-                  )}
-                  <span className="text-xs text-gray-200 font-medium">{p.name}</span>
-                  <span className="text-xs text-gray-300">{p.known_for_department === "Directing" ? "Director" : "Actor"}</span>
-                  {!isPremium && <span className="text-xs text-purple-300">Premium</span>}
-                </button>
-              ))}
-            </div>
-          )}
-
           {/* Person filmography mode header */}
           {searchMode === "person" && activePerson && (
             <div className="flex items-center justify-between mb-3 px-1">
@@ -2235,6 +2245,28 @@ export default function ClientPage() {
                   No {label} found for {activePerson?.name}.
                 </div>
               )}
+
+          {/* Person results (only while searching, movies only) */}
+          {searchMode === "search" && personResults.length > 0 && (
+            <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-3 mb-1 scrollbar-hide">
+              {personResults.map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => handleSelectPerson(p)}
+                  className="shrink-0 flex items-center gap-2 bg-gray-800/60 hover:bg-gray-700 border border-gray-700/50 rounded-full pl-1.5 pr-3 py-1.5 transition-all"
+                >
+                  {p.profile_path ? (
+                    <img src={posterUrl(p.profile_path, "w92")} alt="" className="w-7 h-7 rounded-full object-cover" />
+                  ) : (
+                    <span className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center text-xs">🎭</span>
+                  )}
+                  <span className="text-xs text-gray-200 font-medium">{p.name}</span>
+                  <span className="text-xs text-gray-300">{p.known_for_department === "Directing" ? "Director" : "Actor"}</span>
+                  {!isPremium && <span className="text-xs text-purple-300">Premium</span>}
+                </button>
+              ))}
+            </div>
+          )}
 
               {/* Show More button (browse mode only) */}
               {searchMode === "browse" && displayedGridMovies.length > 0 && (
@@ -2376,7 +2408,7 @@ export default function ClientPage() {
                 <button type="button" aria-label="Close" onClick={() => setShowProvidersPanel(false)} className="px-2 text-xl text-gray-300 hover:text-white">&times;</button>
               </div>
               <h3 className="text-sm font-semibold text-white">Your services</h3>
-              <p className="mb-3 text-xs text-gray-300">Movies on these show first.</p>
+              <p className="mb-3 text-xs text-gray-300">Results start with only these services. You can widen the list anytime.</p>
               <div className="grid grid-cols-2 gap-2 mb-5">
                 {providersForRegion(countryOverride).map((p) => {
                   const isSelected = preferredProviders.includes(p.id);
@@ -2531,11 +2563,18 @@ export default function ClientPage() {
   if (step === "results") {
     const label = contentType === "show" ? "shows" : "movies";
     const region = countryOverride;
-    const displayedRecommendations = sortForDisplay(
-      recommendations.filter((m: Movie) => passesDecade(m, minDecade)).map((movie) =>
-        providersMatchRegion(movie.providers, region) ? movie : { ...movie, providers: undefined }),
-      preferredProviders
-    );
+    const services = providersForRegion(region).filter(p=>preferredProviders.includes(p.id));
+    const restrict = onlyMine && services.length>0 && !discoverFilters.providerId;
+    const candidates = recommendations.filter(m=>passesDecade(m,minDecade)).map(movie=>{
+      const card=summary({id:movie.id,title:movie.title,kind:contentType});
+      const providers=card?.providers ?? (providersMatchRegion(movie.providers, region) ? movie.providers : undefined);
+      return {...movie, runtime:card?.runtime || movie.runtime, providers};
+    });
+    const visible = restrict ? candidates.flatMap(movie=>{
+      const flatrate=movie.providers?.flatrate?.filter(p=>services.some(s=>matchesProvider(p,s.id)));
+      return flatrate?.length ? [{...movie,providers:{link:movie.providers?.link,flatrate}}] : [];
+    }) : candidates;
+    const displayedRecommendations = sortForDisplay(visible,preferredProviders);
     const showFreeOffers = status === "unauthenticated" || (status === "authenticated" && Boolean(billingIdentity) && billingIdentity === session?.user?.id && !isPremium);
     const seeds = seedTitlesRef.current.slice(0, 3);
     const hiddenByDecade = recommendations.length > 0 && displayedRecommendations.length === 0;
@@ -2549,9 +2588,9 @@ export default function ClientPage() {
     const resultGenre = seededContext?.genreId ? genreLabel(String(seededContext.genreId), contentType) : null;
     const audience = seededContext?.maxRating ?? selectedMember?.max_rating ?? guestMaxRating;
     const resultFilterLabels = [
-      WATCH_REGIONS[seededContext?.region ?? region],
+      WATCH_REGIONS[region],
       audience && audience !== "ALL" ? `${audience} and under` : "All ratings",
-      resultService ?? "All services",
+      resultService ?? (services.length ? (restrict ? "" : "All services · preferred: ") + services.map(s=>s.name).join(", ") : "All services"),
       resultGenre ? `${resultGenre}${seededContext?.broadenedGenre ? " + other genres" : ""}` : null,
       activeCategory === "filtered" ? discoverFilters.languageName : null,
       activeCategory === "filtered" && discoverFilters.maxRuntime ? `Up to ${discoverFilters.maxRuntime} min` : null,
@@ -2560,7 +2599,7 @@ export default function ClientPage() {
 
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
-        <Header
+        <Header savedCount={savedKeys.size}
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
@@ -2587,6 +2626,11 @@ export default function ClientPage() {
             <span aria-hidden="true">←</span>
             Back to picker
           </button>
+          {guestMode && <div className="mb-3 flex flex-wrap gap-3 text-sm text-purple-200">
+            <span>{GUEST_RATING_TIERS.find(t=>t.value===guestMaxRating)?.label}</span>
+            <a className="underline" href="/saved-picks">My saved picks ({savedKeys.size})</a>
+            {selectedIds.size>=3 && activeCategory!=="mood" && activeCategory!=="filtered" && <button className="underline" onClick={()=>void handleGetRecommendations()}>Fresh picks from these favorites</button>}
+          </div>}
 
           <div className="mb-3 flex items-end justify-between gap-3">
             <div className="min-w-0">
@@ -2605,6 +2649,11 @@ export default function ClientPage() {
 
           <div className="mb-3 space-y-1 text-xs text-gray-300" aria-label="Active result filters">
             <p>Filters: {resultFilterLabels.join(" · ")}</p>
+            {services.length>0 && !discoverFilters.providerId && <>
+              <label className="flex items-center gap-2 py-2 text-sm text-white"><input type="checkbox" checked={onlyMine} onChange={e=>setOnlyMine(e.target.checked)} /> Only show my services</label>
+              {restrict && visible.length<candidates.length && <p>{visible.length} of {candidates.length} on your services. <button className="text-purple-200 underline" onClick={()=>setOnlyMine(false)}>Show all {candidates.length}</button></p>}
+            </>}
+            {!seededContext && candidates.length<20 && !minDecade && <p>{candidates.length} matches in this session. Try a different mood or loosen your filters for more.</p>}
             {seededContext && seededContext.returnedCount < seededContext.limit && (
               <p role="status">Only {seededContext.returnedCount} released movies with watch listings matched these filters after broadening.{resultService ? " Try Any platform for more." : ""}</p>
             )}
@@ -2671,8 +2720,7 @@ export default function ClientPage() {
                 >
                   <ResultCard movie={movie} index={i} contentType={contentType} region={region} preferOriginalTitle={isPremium && contentType === "movie"} key={region} />
                 </SwipeableCard>
-                {showFreeOffers && (
-                  <div className="mt-2 flex justify-end">
+                {(<div className="mt-2 flex justify-end">
                     <button type="button"
                       aria-label={savedKeys.has(`${contentType}-${movie.id}`) ? `Saved ${movie.title}` : `Save ${movie.title}`}
                       disabled={savedKeys.has(`${contentType}-${movie.id}`)}
@@ -2683,7 +2731,7 @@ export default function ClientPage() {
                     {savedKeys.has(`${contentType}-${movie.id}`) && <Link href="/saved-picks" className="ml-2 self-center text-sm text-purple-200 underline">View saved picks</Link>}
                   </div>
                 )}
-                {showFreeOffers && i === 2 && <ResultsPremiumCard seeds={seeds} />}
+                {showFreeOffers && i === 9 && <ResultsPremiumCard seeds={seeds} />}
               </div>
             ))}
             {saveError && <p role="alert" className="text-sm text-red-300">{saveError}</p>}
@@ -2743,6 +2791,8 @@ export default function ClientPage() {
                   <div className="text-3xl mb-3 animate-bounce">🍿</div>
                   <p className="text-gray-400">Finding more {label} for you...</p>
                 </>
+              ) : restrict && candidates.length ? (
+                <p>No confirmed matches on these services. Turn off “Only show my services” to widen your list.</p>
               ) : hiddenByDecade ? (
                 <>
                   <p className="text-gray-400 mb-4">No {label} from that era in your current picks yet.</p>
@@ -2785,8 +2835,8 @@ export default function ClientPage() {
 
           {showFreeOffers && displayedRecommendations.length > 0 && (
             <>
-              {extraPickCount > 0 && !minDecade && seeds.length > 0 && (
-                <LockedExtraPicks count={extraPickCount} seeds={seeds} onOpen={() => openResultsOffer({
+              {previews.length>0 && extraPickCount > 0 && displayedRecommendations.length===20 && !minDecade && seeds.length > 0 && (
+                <LockedExtraPicks previews={previews} seeds={seeds} onOpen={() => openResultsOffer({
                   placement: "extra_picks", detail: "Unlock up to 30 matches when your picks and filters support a longer list",
                 })} />
               )}
@@ -2811,34 +2861,16 @@ export default function ClientPage() {
             )}
             {guestMode && !session?.user && (
               <button
-                onClick={() => signIn("google")}
+                onClick={() => signIn("google", {redirectTo:"/saved-picks"})}
                 className="text-gray-400 hover:text-white text-sm transition flex items-center gap-2"
               >
-                <span>🔒</span> Sign in to save your picks &amp; build your taste
+                <span>🔒</span> Sign in for free to keep saved picks across devices
               </button>
             )}
           </div>
         </div>
         {showFreeOffers && resultsOffer && <ResultsUpgradeSheet offer={resultsOffer} onClose={() => setResultsOffer(null)} />}
-        {showFreeOffers && saveOffer && (
-          <div className="fixed inset-0 z-[210] grid place-items-center bg-black/75 p-4">
-            <section role="dialog" aria-modal="true" aria-labelledby="save-pick-title" className="w-full max-w-sm rounded-2xl border border-gray-700 bg-gray-900 p-5 text-white">
-              <h3 id="save-pick-title" className="text-lg font-bold">Create a free account to save this</h3>
-              <p className="mt-2 text-sm text-gray-300">Keep {saveOffer.title} in your saved picks.</p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <button type="button" className="rounded-xl bg-purple-700 px-4 py-2 font-semibold" onClick={() => {
-                  try {
-                    sessionStorage.setItem(PENDING_SAVED_PICK_KEY, JSON.stringify(saveOffer));
-                    trackResults("signup_start", "save_heart");
-                    void signIn("google", { redirectTo: "/saved-picks" }).catch(() => setSaveError("Couldn’t start sign-in. Please try again."));
-                  } catch { setSaveError("Couldn’t keep this pick for sign-in. Please try again."); }
-                }}>Continue with Google</button>
-                <button type="button" className="text-sm text-gray-300 underline" onClick={() => setSaveOffer(null)}>Not now</button>
-              </div>
-              {saveError && <p role="alert" className="mt-2 text-sm text-red-300">{saveError}</p>}
-            </section>
-          </div>
-        )}
+        {toast && <a href="/saved-picks" role="status" className="fixed bottom-6 left-1/2 z-[220] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-purple-800 px-5 py-3 text-white shadow-lg">{toast} · View saved picks</a>}
       </div>
     );
   }
@@ -2849,6 +2881,7 @@ export default function ClientPage() {
 // ── Header ──
 
 function Header({
+  savedCount, hasLast,
   session,
   isPremium = false,
   onCountryChange,
@@ -2859,6 +2892,7 @@ function Header({
   onGuestReset,
   memberName,
 }: {
+  savedCount?:number; hasLast?:boolean;
   session?: { user?: { name?: string | null; image?: string | null } } | null;
   isPremium?: boolean;
   onCountryChange?: (region: WatchRegion) => void;
@@ -2884,6 +2918,8 @@ function Header({
       </div>
       <div className="col-start-2 row-start-1 justify-self-end sm:ml-auto"><CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} /></div>
       <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-end">
+        <a href="/saved-picks" className="text-xs font-semibold text-pink-200">♥ Saved ({savedCount ?? 0})</a>
+        {hasLast && <a href="/?resume=1" className="text-xs text-purple-200 underline">Last results</a>}
         {onGuestReset && (
           <button type="button" onClick={() => resetDialog.current?.showModal()} className="min-h-8 text-xs text-gray-300 underline hover:text-white sm:text-sm">Reset guest session</button>
         )}
@@ -2914,7 +2950,7 @@ function Header({
       {onGuestReset && (
         <dialog ref={resetDialog} aria-labelledby="reset-guest-title" aria-describedby="reset-guest-description" className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-gray-700 bg-gray-900 p-6 text-white backdrop:bg-black/75">
           <h2 id="reset-guest-title" className="text-xl font-semibold">Reset guest session?</h2>
-          <p id="reset-guest-description" className="mt-2 text-sm text-gray-300">This clears your picks, filters, saved services, and audience setting.</p>
+          <p id="reset-guest-description" className="mt-2 text-sm text-gray-300">This clears your recent results, picks, filters, services and audience setting. Saved movies stay on this device.</p>
           <div className="mt-5 flex flex-wrap justify-end gap-3">
             <button autoFocus type="button" onClick={() => resetDialog.current?.close()} className="rounded-lg bg-gray-800 px-4 py-2 text-sm hover:bg-gray-700">Cancel</button>
             <button type="button" onClick={onGuestReset} className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-semibold hover:bg-purple-600">Reset session</button>
@@ -3069,6 +3105,7 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
     contentType === "show" ? "TV series official trailer" : "official trailer"].filter(Boolean).join(" ");
   const trailerLink = (
     <a
+      onClick={()=>trackResults("trailer","card")}
       href={`https://www.youtube.com/results?search_query=${encodeURIComponent(trailerQuery)}`}
       target="_blank"
       rel="noopener noreferrer"
@@ -3155,12 +3192,12 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
           <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 p-3 sm:p-4">
             <div>
               <h3 className="line-clamp-2 text-base font-bold leading-tight text-white sm:text-xl">
-                <bdi lang={showOriginalTitle ? originalLanguageCode : undefined}>{displayTitle}</bdi>
+                {contentType==="movie" ? <a href={"/movies/"+movie.id} className="hover:underline"><bdi>{displayTitle}</bdi></a> : <bdi>{displayTitle}</bdi>}
               </h3>
               {showOriginalTitle && <p className="mt-1 line-clamp-1 text-xs text-gray-300">{movie.title}</p>}
               <p className="mt-1 text-xs text-gray-300 sm:text-sm">
                 {movie.release_date?.slice(0, 4)}
-              {movie.runtime ? ` · ${movie.runtime} min` : ""}</p>
+              {runtime ? ` · ${runtime} min` : " · Runtime unavailable"}</p>
               {movie.reason && (
                 <p className="mt-2 line-clamp-3 text-xs font-medium leading-snug text-purple-200 sm:text-sm">
                   ✨ {movie.reason}
@@ -3186,10 +3223,10 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
                     href={providers.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {e.stopPropagation();trackResults("watch","card");}}
                     className="flex min-w-0 flex-wrap items-center gap-1 hover:opacity-80"
                   >
-                    <span className="text-xs text-gray-300">{label}</span>
+                    <span className="w-full text-xs text-gray-200">{label} · {list.map(p=>p.provider_name).join(", ")}</span>
                     {list.slice(0, 3).map((p) => (
                       <img
                         key={p.provider_id}
@@ -3219,7 +3256,7 @@ function ResultCard({ movie, index, region, contentType = "movie", preferOrigina
           <div className="px-4 pt-4 pb-2 border-b border-gray-800/50">
             <div className="flex items-center justify-between mb-1.5">
               <h3 className="text-white font-bold text-lg leading-tight line-clamp-1 flex-1 mr-2">
-                <bdi lang={showOriginalTitle ? originalLanguageCode : undefined}>{displayTitle}</bdi>
+                {contentType==="movie" ? <a href={"/movies/"+movie.id} className="hover:underline"><bdi>{displayTitle}</bdi></a> : <bdi>{displayTitle}</bdi>}
               </h3>
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="text-amber-400 font-bold text-sm">★ {movie.vote_average?.toFixed(1)}</span>

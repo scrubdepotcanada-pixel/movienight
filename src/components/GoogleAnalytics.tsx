@@ -40,6 +40,9 @@ recordNewAccount();
 try {
   if (!sessionStorage.nextmovie_visit) {
     gtag('event', 'movie_visit', {visit_type: localStorage.nextmovie_visited ? 'returning' : 'first'});
+    var elapsed = Date.now() - Number(localStorage.nextmovie_last_visit);
+    if (elapsed >= 86400000 && elapsed <= 604800000) gtag('event','return_within_week');
+    localStorage.nextmovie_last_visit = String(Date.now());
     sessionStorage.nextmovie_visit = '1';
     localStorage.nextmovie_visited = '1';
   }

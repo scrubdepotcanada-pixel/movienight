@@ -17,7 +17,8 @@ export async function GET(req: NextRequest) {
   const maxRating: MaxRating | null = maxRatingParam && VALID_RATINGS.has(maxRatingParam) ? (maxRatingParam as MaxRating) : null;
 
   const results = await searchMovies(query, locale);
-  const top = results.slice(0, 8);
+  const exact = (title: string) => Number(title.trim().toLowerCase() === query.trim().toLowerCase());
+  const top = results.sort((a,b)=>exact(b.title)-exact(a.title)).slice(0,8);
   const enriched = await enrichWithCertifications(top, locale);
   const allowed = enriched.filter((m) => isMovieAllowed(m.certification, maxRating));
 

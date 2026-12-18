@@ -54,7 +54,9 @@ export async function POST(req: NextRequest) {
   // prompt's "don't suggest these" instruction is soft and can be ignored.
   const excludeTitles = new Set([...watchedTitles, ...dislikedTitles].map((t) => t.toLowerCase()));
 
+  const today = new Date().toISOString().slice(0,10);
   let results = allResults
+    .filter(m=>m.vote_average>=6 && m.release_date && m.release_date<=today)
     .filter((m) => !excludeIds.has(m.id) && !excludeTitles.has(m.title.toLowerCase()))
     .filter((m) => isMovieAllowed(m.certification, maxRating))
     .filter((m) => !minYear || (m.release_date && parseInt(m.release_date.slice(0, 4)) >= minYear));
@@ -63,18 +65,18 @@ export async function POST(req: NextRequest) {
   // after exclusion/era filtering) — honest backfill from TMDB discover,
   // same pattern as /api/movies/for-you's backfill. These can't carry a
   // genuine mood-based reason, so they're labeled for what they are.
-  if (results.length < 12) {
+  if (results.length < 20) {
     const seenIds = new Set(results.map((m) => m.id));
     const backfill = ct === "show"
       ? await discoverTVShows({ minYear: minYear || undefined, sortBy: "popularity.desc", minVoteCount: 300 }, locale)
       : await discoverMovies({ minYear: minYear || undefined, sortBy: "popularity.desc", minVoteCount: 300 }, locale);
     for (const m of backfill) {
       if (results.length >= 20) break;
-      if (!m.poster_path || seenIds.has(m.id) || excludeIds.has(m.id) || excludeTitles.has(m.title.toLowerCase())) continue;
+      if (!m.release_date || m.release_date>today || m.vote_average<6 || !m.poster_path || seenIds.has(m.id) || excludeIds.has(m.id) || excludeTitles.has(m.title.toLowerCase())) continue;
       const cert = ct === "show" ? await getTVShowCertification(m.id) : await getMovieCertification(m.id);
       if (!isMovieAllowed(cert, maxRating)) continue;
       seenIds.add(m.id);
-      results.push({ ...m, certification: cert, reason: minYear ? `Popular ${minYear}s+ pick` : "Popular and highly rated" });
+      results.push({ ...m, certification: cert, reason: `More to explore · ${m.release_date.slice(0,4)} · ★ ${m.vote_average.toFixed(1)} from ${m.vote_count} votes` });
     }
   }
 

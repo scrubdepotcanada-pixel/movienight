@@ -69,3 +69,16 @@ export async function POST(req: Request) {
   });
   return NextResponse.json({ saved: true });
 }
+
+export async function DELETE(req: Request) {
+  const identity = (await auth())?.user?.id;
+  if (!identity) return NextResponse.json({error:"Sign in first."}, {status:401});
+  const data = await req.json().catch(() => null);
+  if (!Number.isSafeInteger(data?.id) || data.id < 1 || !["movie","show"].includes(data.kind))
+    return NextResponse.json({error:"Invalid pick."}, {status:400});
+  await db.batch(["saved_pick_availability","saved_picks"].map(table => ({
+    sql: "DELETE FROM " + table + " WHERE account_id = ? AND kind = ? AND media_id = ?",
+    args: [identity, data.kind, data.id],
+  })), "write");
+  return NextResponse.json({removed:true});
+}

@@ -152,9 +152,7 @@ export default function PremiumPage() {
             </span>
           </h1>
           <p className="text-gray-400 text-lg max-w-xl mx-auto">
-            Everything you love about Next Movie, plus actor and director
-            search, language and rating/runtime filters, and room for the
-            whole family.
+            End the movie-night debate with a family vote. Give everyone their own profile and get an alert when a saved movie reaches your services.
           </p>
         </div>
 
@@ -165,11 +163,25 @@ export default function PremiumPage() {
           </p>
           <p className="mx-auto mb-6 max-w-2xl text-center text-sm text-gray-300">
             Monthly and yearly plans renew automatically. Cancel in Manage billing and keep access through the paid period.
-            Lifetime is a one-time payment. Refunds are reviewed case by case. <Link href="/terms" className="text-purple-200 underline">Billing terms</Link>
+            Lifetime is a one-time payment for Premium. Future releases are not guaranteed. For a case-by-case refund review, email support@nextmovie.app. <Link href="/terms" className="text-purple-200 underline">Billing terms</Link>
           </p>
           <PricingCards />
         </section>
 
+        <section className="mx-auto mb-12 max-w-2xl">
+          <h2 className="mb-4 text-center text-2xl font-bold">Free vs Premium</h2>
+          <table className="w-full table-fixed text-left text-sm">
+            <thead><tr><th className="w-1/2 p-3">Movie night</th><th>Free</th><th>Premium</th></tr></thead>
+            <tbody>{[
+              ["Matched movie picks","Up to 20","Up to 30"],
+              ["Save picks and set age limits","Yes","Yes"],
+              ["Family profiles","2","Unlimited"],
+              ["Family Swipe voting","—","Yes"],
+              ["Streaming alerts","—","Yes"],
+              ["Actor, director, language, runtime and rating filters","—","Yes"],
+            ].map(([item,free,paid])=><tr className="border-t border-gray-700" key={item}><th className="p-3 font-normal">{item}</th><td>{free}</td><td className="text-purple-200">{paid}</td></tr>)}</tbody>
+          </table>
+        </section>
         {/* Feature grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 mb-10 max-w-2xl mx-auto">
           {FEATURES.map((f) => (

@@ -22,6 +22,9 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => null);
+    if (body?.email !== session.user.email) {
+      return NextResponse.json({error:"Your account changed. Reload to review the plan again."},{status:409});
+    }
     const plan: unknown = body?.plan;
     if (plan !== "monthly" && plan !== "yearly" && plan !== "lifetime") {
       return NextResponse.json({ error: "Choose a valid Premium plan." }, { status: 400 });

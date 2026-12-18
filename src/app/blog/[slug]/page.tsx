@@ -1,3 +1,4 @@
+import ContextPremium from "@/components/ContextPremium";
 import SiteFooter from "@/components/SiteFooter";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -270,6 +271,7 @@ export default async function BlogPostPage({ params }: Props) {
             &larr; All articles
           </Link>
         </div>
+        <ContextPremium placement="guide" message={/family|kids|children/.test(slug) ? "Give everyone their own age limit with unlimited family profiles." : "Find more picks by actor, director or language."} />
       </main>
 
       {/* Footer */}

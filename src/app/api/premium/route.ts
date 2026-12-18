@@ -50,12 +50,12 @@ async function getSubscriptionDetails(familyId: string) {
 }
 
 export async function GET(req: NextRequest) {
-  const familyId = await getOrCreateFamily();
+  const session = await auth();
+  const familyId = session?.user?.id ? await getOrCreateFamily() : null;
   if (!familyId) {
     return NextResponse.json({ isPremium: false, plan: null, expiresAt: null, renewalAt: null, memberCount: 0, memberLimit: FREE_MEMBER_LIMIT, plans: PLANS, isAdmin: false });
   }
 
-  const session = await auth();
   const isAdmin = isAdminEmail(session?.user?.email);
   const [status, memberCount] = await Promise.all([getFamilyPremiumStatus(familyId), getMemberCount(familyId)]);
   const isPremium = status.isPremium || isAdmin;
@@ -65,8 +65,18 @@ export async function GET(req: NextRequest) {
     ? await getSubscriptionDetails(familyId)
     : null;
 
+  const account = req.nextUrl.searchParams.get("billing")==="1" ? (await db.execute({
+    sql: `SELECT stripe_customer_id IS NOT NULL AS has_billing,
+       subscription_plan IS NULL AND premium_until IS NULL AND NOT EXISTS
+       (SELECT 1 FROM premium_trials WHERE account_id=f.google_id OR family_id=f.id) AS eligible
+       FROM families f WHERE f.id=? AND f.google_id=?`,
+    args:[familyId,session!.user!.id!],
+  })).rows[0] : undefined;
   return NextResponse.json({
     ...status,
+    canManage: Boolean(account?.has_billing),
+    eligible: Boolean(account?.eligible) && !isPremium,
+    verified: Boolean(session && "verifiedForTrial" in session && session.verifiedForTrial),
     ...subscription,
     isPremium,
     renewalAt: subscription?.renewalAt ?? null,

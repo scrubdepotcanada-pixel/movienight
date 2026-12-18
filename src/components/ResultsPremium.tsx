@@ -39,7 +39,7 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
       try { sessionStorage.setItem(SEEN_OFFER, "1"); } catch {}
-      trackResults("view", "after_pick_3");
+      trackResults("view", "after_pick_10");
       observer.disconnect();
     }, { threshold: 0.35 });
     observer.observe(element);
@@ -49,22 +49,22 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
   if (!visible) return null;
   return (
     <section ref={card} className="mt-4 rounded-2xl border border-purple-600/50 bg-purple-950/40 p-5 text-white">
-      <h3 className="text-lg font-bold">Want picks tuned to your family?</h3>
+      <h3 className="text-lg font-bold">Find a movie everyone can agree on</h3>
       {seeds.length > 0 && <p className="mt-1 text-sm text-purple-200">Start with your taste for {seeds.join(", ")} and narrow down what fits tonight.</p>}
       <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-gray-200">
-        <li>Filter by runtime, original language, or audience rating</li>
-        <li>Search by actor or director</li>
+        <li>Vote together with Family Swipe</li>
+        <li>Get an alert when a saved movie reaches your services</li>
         <li>Add unlimited family profiles, each with its own age cap</li>
       </ul>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <a href="/premium" className="rounded-xl bg-purple-700 px-4 py-2 text-sm font-semibold hover:bg-purple-600" onClick={() => {
-          rememberUpgradePlacement("after_pick_3");
-          trackResults("tap", "after_pick_3", "see_plans");
+          rememberUpgradePlacement("after_pick_10");
+          trackResults("tap", "after_pick_10", "see_plans");
         }}>See Premium · US$4.99/mo</a>
         <span className="text-sm text-gray-300">or US$49.99/yr</span>
         <button type="button" className="text-sm text-gray-300 underline" onClick={() => {
           try { sessionStorage.setItem(SEEN_OFFER, "1"); } catch {}
-          trackResults("tap", "after_pick_3", "dismiss");
+          trackResults("tap", "after_pick_10", "dismiss");
           setVisible(false);
         }}>Not now</button>
       </div>
@@ -72,7 +72,8 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
   );
 }
 
-export function LockedExtraPicks({ count, seeds, onOpen }: { count: number; seeds: string[]; onOpen: () => void }) {
+export function LockedExtraPicks({ previews, seeds, onOpen }: { previews: {poster:string;hint:string}[]; seeds: string[]; onOpen: () => void }) {
+  const count=previews.length;
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
     const element = section.current;
@@ -89,7 +90,10 @@ export function LockedExtraPicks({ count, seeds, onOpen }: { count: number; seed
     <section ref={section} className="mt-6 rounded-2xl border border-purple-900 bg-gray-900 p-5">
       <h3 className="font-bold text-white">{count} more {count === 1 ? "pick" : "picks"} matched to {seeds.join(", ")}</h3>
       <div aria-hidden="true" className="my-3 grid grid-cols-5 gap-2 overflow-hidden">
-        {Array.from({ length: count }, (_, i) => <span key={i} className="aspect-[2/3] rounded-lg bg-gradient-to-br from-indigo-500 via-purple-950 to-pink-700 blur-[3px]" />)}
+        {previews.map(p=><div key={p.poster} className="relative aspect-[2/3] overflow-hidden rounded-lg">
+          <div className="absolute inset-0 bg-cover blur-[5px]" style={{backgroundImage:"url(https://image.tmdb.org/t/p/w185"+p.poster+")"}} />
+          {p.hint && <span className="absolute inset-x-0 bottom-0 bg-black/75 p-1 text-xs text-white">{p.hint}</span>}
+        </div>)}
       </div>
       <button type="button" onClick={onOpen} className="text-sm font-semibold text-purple-200 underline">Unlock more picks with Premium</button>
     </section>

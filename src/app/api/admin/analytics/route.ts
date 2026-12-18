@@ -31,7 +31,7 @@ export async function GET() {
   }
 
   try {
-    const [realtime, last7, last30, todayVsYesterday, topPages, topCountries, devices, hourly] = await Promise.all([
+    const [realtime, last7, last30, todayVsYesterday, topPages, topCountries, devices, hourly, engagement] = await Promise.all([
       client.runRealtimeReport({
         property: `properties/${propertyId}`,
         metrics: [{ name: "activeUsers" }],
@@ -112,6 +112,15 @@ export async function GET() {
         metrics: [{ name: "activeUsers" }, { name: "sessions" }],
         orderBys: [{ dimension: { dimensionName: "hour" } }],
       }),
+      client.runReport({
+        property: "properties/"+propertyId,
+        dateRanges:[{startDate:"29daysAgo",endDate:"today"}],
+        dimensions:[{name:"eventName"}],
+        metrics:[{name:"totalUsers"}],
+        dimensionFilter:{filter:{fieldName:"eventName",inListFilter:{values:[
+          "results_recommendations","results_saved","results_trailer","results_watch","return_within_week","results_subscribe"
+        ]}}},
+      }).catch(()=>null),
     ]);
 
     const getMetric = (report: typeof last7, idx: number) =>
@@ -140,6 +149,7 @@ export async function GET() {
     };
 
     return NextResponse.json({
+      engagement:engagement ? Object.fromEntries((engagement[0].rows||[]).map(r=>[r.dimensionValues?.[0]?.value,Number(r.metricValues?.[0]?.value)])):null,
       realtime: {
         activeUsers: Number(realtime[0]?.rows?.[0]?.metricValues?.[0]?.value || 0),
       },

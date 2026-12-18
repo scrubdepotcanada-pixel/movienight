@@ -1,3 +1,4 @@
+import { GENRES } from "@/lib/genres";
 import { auth } from "@/auth";
 import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getSeedMatches, hasWatchOptions, movieMatchesSelection, rankMovieRecommendations, type MovieSeed, type RankedMovie, type RecommendationSource } from "@/lib/recommendation-ranking";
@@ -92,7 +93,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   const serviceId = Number(providerId);
   const serviceFilter = Number.isSafeInteger(serviceId) && serviceId > 0;
-  const preferred = Array.isArray(preferredProviderIds) ? preferredProviderIds.map(Number).filter(Number.isSafeInteger).slice(0, 25) : [];
+  const preferred: number[] = Array.isArray(preferredProviderIds) ? preferredProviderIds.map(Number).filter(Number.isSafeInteger).slice(0, 25) : [];
   const region = await getRequestWatchRegion(req);
   const minYear = minDecade ? Number(minDecade) : null;
   const genreId = /^\d+$/.test(category) ? Number(category) : null;
@@ -115,7 +116,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const seen = new Set<number>([...excludeIds, ...currentPicks.flatMap((pick) => pick.tmdbId ? [pick.tmdbId] : [])]);
   const selectable = (movie: Movie) =>
     !seen.has(movie.id) && !excludedTitles.has(movie.title.trim().toLowerCase()) &&
-    (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today);
+    movie.vote_average >= 6 && (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today);
   const modelEligible = modelMovies.filter((movie) => selectable(movie) && isMovieAllowed(movie.certification, maxRating));
 
   async function checkCandidates(candidates: (Movie & { recommendationSource: RecommendationSource })[]) {
@@ -143,16 +144,19 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     ...related,
   ]);
 
-  if (eligible.filter((movie) => fresh(movie) && matchesGenre(movie)).length < limit && !canceled()) {
+  const onPreferred = (m:RankedMovie) => !preferred.length || serviceFilter ||
+    Boolean(m.providers.flatrate?.some(p=>preferred.some(id=>matchesProvider(p,id))));
+  if (eligible.filter((movie) => fresh(movie) && matchesGenre(movie) && onPreferred(movie)).length < limit && !canceled()) {
     const catalogGenre = genreId || (familySafe ? 10751 : undefined);
     const filters = {
       ...(serviceFilter && { providerId: serviceId, watchRegion: region, monetizationTypes: "flatrate" }),
       minYear: minYear || undefined,
-      minVoteCount: 100,
+      minVoteCount: 100, minRating: 6,
       sortBy: "vote_count.desc",
       maxRating: maxRating || undefined,
     };
     const pages = await Promise.all([
+      ...(!serviceFilter ? preferred.slice(0,5).map(providerId=>discoverMovies({...filters, genre: catalogGenre,providerId,watchRegion:region,monetizationTypes:"flatrate"},locale).catch(()=>[])) : []),
       discoverMovies({ ...filters, genre: catalogGenre }, locale, 1).catch(() => []),
       discoverMovies({ ...filters, genre: catalogGenre }, locale, 2).catch(() => []),
       ...(genreId && genreId !== 10751
@@ -166,14 +170,41 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   const ordered = rankMovieRecommendations(eligible, preferred);
   const newExact = ordered.filter((movie) => fresh(movie) && matchesGenre(movie));
-  const newOtherGenres = ordered.filter((movie) => fresh(movie) && !matchesGenre(movie));
-  const matched = newExact.length >= limit ? newExact : ordered.filter(fresh);
-  const movies = [...matched, ...ordered.filter((movie) => !fresh(movie))].slice(0, limit);
+
+  const matched = newExact.filter(onPreferred).length >= limit ? newExact : ordered.filter(fresh);
+  // Preserve the source of each match. Rotate among seeds within the same
+  // availability tier instead of relabelling movies to manufacture variety.
+  const pool = [...matched, ...ordered.filter(m=>!fresh(m))];
+  const seedIndex = (m:RankedMovie) => currentPicks.findIndex(p=>
+    m.reason?.startsWith("Like "+p.title+":") || m.reason==="Recommended for fans of "+p.title || m.reason==="Listed as similar to "+p.title);
+  const balanced: RankedMovie[]=[];
+  for (const available of [true,false]) {
+    const tier=pool.filter(m=>onPreferred(m)===available);
+    const queues=currentPicks.map((_,i)=>tier.filter(m=>seedIndex(m)===i));
+    while (queues.some(q=>q.length)) {
+      for (const queue of queues) {
+        const next=queue.shift();
+        if (next) balanced.push(next);
+      }
+    }
+    balanced.push(...tier.filter(m=>seedIndex(m)<0));
+  }
+  const movies=balanced.slice(0,limit).map(m=>{
+    if (translated(language) || m.recommendationSource==="ai") return m;
+    const genres=GENRES.filter(g=>m.genre_ids?.includes(g.id)).slice(0,2).map(g=>g.name.toLowerCase()).join(" / ");
+    const info=[genres, m.release_date.slice(0,4), "★ "+m.vote_average.toFixed(1)].filter(Boolean).join(" · ");
+    const seed=currentPicks[seedIndex(m)];
+    const reason=seed ? (m.reason?.startsWith("Listed") ? "Similar to " : "Fans of ")+seed.title+
+      (m.reason?.startsWith("Listed") ? " · " : " also watch this · ")+info :
+      info+" from "+m.vote_count?.toLocaleString("en-US")+" votes";
+    return {...m,reason};
+  });
   const broadenedGenre = movies.some((movie) => !matchesGenre(movie));
   const reusedCount = movies.filter((movie) => !fresh(movie)).length;
-  const extraPickCount = premium?.isPremium ? 0 : [...newExact, ...newOtherGenres]
-    .filter((movie) => movie.recommendationSource !== "catalog" && !movies.some((result) => result.id === movie.id) && (broadenedGenre || matchesGenre(movie)))
-    .slice(0, 10).length;
+  const previews = premium?.isPremium ? [] : balanced.slice(limit)
+    .filter(m=>fresh(m) && onPreferred(m) && m.poster_path && (broadenedGenre || matchesGenre(m)))
+    .slice(0,10).map((m,i)=>({poster:m.poster_path, hint:i<2 && m.title.length>2 ? m.title.slice(0,Math.min(8,Math.ceil(m.title.length/2)))+"…" : ""}));
+  const extraPickCount = previews.length;
   const counts: Record<RecommendationSource, number> = { ai: 0, related: 0, catalog: 0 };
   for (const movie of movies) counts[movie.recommendationSource]++;
 
@@ -200,7 +231,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   return NextResponse.json({
     movies,
-    extraPickCount,
+    extraPickCount, previews,
     region,
     context: { limit, returnedCount: movies.length, region, maxRating, genreId, providerId: serviceFilter ? serviceId : null, broadenedGenre, reusedCount, catalogCount: counts.catalog },
     selection: { ...counts, modelCandidates: suggestions.length, modelEligible: modelEligible.length },

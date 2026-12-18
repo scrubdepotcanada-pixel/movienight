@@ -1,3 +1,4 @@
+import ContextPremium from "@/components/ContextPremium";
 import { getWatchRegion } from "@/lib/server-watch-region";
 import { WATCH_REGIONS } from "@/lib/watch-region";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
@@ -169,6 +170,7 @@ export default async function GenreDetailPage({ params }: Props) {
             ))}
           </div>
         </section>
+        <ContextPremium placement="genre" message={genre.slug==="family" ? "Let everyone vote on the same shortlist with Family Swipe." : "Short on time? Narrow your picks by runtime, language or rating."} />
       </main>
 
       <SiteFooter />
