@@ -133,7 +133,11 @@ export default function PricingCards() {
       });
 
       const data = await res.json().catch(() => null);
-      if (res.ok && data?.started && plan==="trial") { window.location.replace("/premium"); return; }
+      if (res.ok && data?.started && plan==="trial") {
+        trackResults("trial_start", getUpgradePlacement() || "premium_page", "trial");
+        window.location.replace("/premium");
+        return;
+      }
       if (res.ok && typeof data?.url === "string") {
         if (placement) {
           rememberUpgradePlacement(placement);
