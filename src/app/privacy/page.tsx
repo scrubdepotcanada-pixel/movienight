@@ -143,6 +143,7 @@ export default function PrivacyPage() {
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-400">
               <li>Email <a href="mailto:support@nextmovie.app" className="text-purple-400 hover:text-purple-300">support@nextmovie.app</a> with your request</li>
+              <li>In the Next Movie iPhone app, use Delete account in settings. This permanently removes your profiles, picks, history, saved picks, alerts, newsletter subscription and feedback, and cancels any website subscription. We keep payment records for 7 years as described above, and a record that a free trial was used so it can&apos;t be claimed twice.</li>
               <li>To delete data collected through Facebook Login, see our <Link href="/privacy/data-deletion" className="text-purple-400 hover:text-purple-300">Data Deletion page</Link></li>
             </ul>
           </section>
