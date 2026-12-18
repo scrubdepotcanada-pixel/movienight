@@ -1,4 +1,5 @@
-import { guides } from "@/lib/similar-movies";
+import { BLOG_POSTS } from "@/lib/blog";
+import { films, guides } from "@/lib/similar-movies";
 import { getWatchRegion } from "@/lib/server-watch-region";
 import { WATCH_REGIONS } from "@/lib/watch-region";
 import Image from "next/image";
@@ -70,6 +71,14 @@ export default async function MovieDetailsPage({ params }: Props) {
   const { id } = await params;
   const movieId = await canonicalMovieId(id);
   const guide = guides.find((entry) => entry.seed === movieId);
+  const moviePath = `/movies/${movieId}`;
+  const relatedReading = [
+    ...guides.filter(({ picks }) => picks.some(({ id }) => id === movieId))
+      .map(({ slug, seed }) => ({ href: `/movies-like/${slug}`, title: `Movies like ${films[seed].title}` })),
+    ...BLOG_POSTS.filter(({ content }) => content.some(section =>
+      section.href === moviePath || section.itemLinks?.includes(moviePath)
+    )).map(({ slug, title }) => ({ href: `/blog/${slug}`, title })),
+  ];
   const region = await getWatchRegion();
   const [movie, availability] = await Promise.all([
     loadMovie(movieId),
@@ -145,6 +154,16 @@ export default async function MovieDetailsPage({ params }: Props) {
           ) : <p className="mt-3 text-gray-300">No streaming, rental, or purchase listings found for {WATCH_REGIONS[region]}.</p>}
           {availability.link?.startsWith("https://www.themoviedb.org/") && (
             <a href={availability.link} className="mt-4 inline-block text-purple-300 underline">See current options</a>
+          )}
+          {relatedReading.length > 0 && (
+            <section className="mt-8">
+              <h2 className="text-xl font-semibold">Guides featuring {movie.title}</h2>
+              <ul className="mt-3 space-y-2 text-purple-300">
+                {relatedReading.map(({ href, title }) => (
+                  <li key={href}><Link className="underline" href={href}>{title}</Link></li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       </main>
