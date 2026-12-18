@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { useInNativeApp } from "@/lib/native-app";
 import Link from "next/link";
 import { getUpgradePlacement, rememberUpgradePlacement, trackResults } from "@/lib/results-funnel";
 import type { PremiumStatus } from "@/lib/premium";
@@ -158,7 +157,6 @@ export default function PricingCards() {
     }
   }
 
-  const inApp = useInNativeApp();
   const handleCheckout = (plan: Choice) => {setError(null);choose(plan);};
   const handlePortal = () => openBilling("/api/stripe/portal", "portal");
   const busy = loading !== null || sessionLoading;
@@ -176,7 +174,7 @@ export default function PricingCards() {
         <button disabled={busy} className="rounded-full bg-purple-700 px-5 py-3 font-semibold" onClick={()=>handleCheckout("trial")}>Try Premium free for 7 days</button>
         <p className="mt-2 text-sm text-gray-300">Once per eligible Google account. No card. Ends automatically.</p>
       </div>}
-      {choice && (!inApp || choice==="trial") && !sessionLoading && (!signedIn || billing) && (!premiumActive || billing?.plan==="trial") &&
+      {choice && !sessionLoading && (!signedIn || billing) && (!premiumActive || billing?.plan==="trial") &&
         <div className="fixed inset-0 z-[200] grid place-items-center bg-black/80 p-5">
           <section role="dialog" aria-modal="true" aria-label="Review Premium" className="max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl bg-gray-900 p-6 text-white">
             <h2 className="text-xl font-bold">Review Premium</h2>
@@ -215,12 +213,6 @@ export default function PricingCards() {
           </button>
         </div>
       )}
-      {/* App Store rules: paid plans in the iPhone app must go through Apple in-app purchase, not Stripe. */}
-      {inApp ? (
-        <p className="mx-auto mb-6 max-w-3xl rounded-2xl border border-gray-700 bg-gray-900 p-5 text-center text-sm text-gray-300">
-          Premium plans are coming to the App Store soon. If you already have Premium, it’s active here too.
-        </p>
-      ) : (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto mb-6">
         {/* Monthly */}
         <div className="bg-gray-800/50 border border-gray-700/50 rounded-2xl p-6 text-center">
@@ -269,14 +261,13 @@ export default function PricingCards() {
           </button>
         </div>
       </div>
-      )}
 
       {error && (
         <p role="alert" className="mx-auto mb-4 max-w-3xl text-center text-sm text-red-300">
           {error}
         </p>
       )}
-      {signedIn && billing?.canManage && !inApp && (
+      {signedIn && billing?.canManage && (
         <p className="text-center text-sm">
           <button onClick={handlePortal} disabled={busy} className="text-purple-300 hover:text-white">
             Manage billing

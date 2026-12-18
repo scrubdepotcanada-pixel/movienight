@@ -12,8 +12,6 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Capacitor iPhone shell: generated native project and its own node_modules.
-    "mobile/**",
   ]),
 ]);
 
