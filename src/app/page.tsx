@@ -52,7 +52,7 @@ export default function Home() {
       <section aria-labelledby="movie-night-guide" className="border-t border-gray-800 bg-[#0a0a1a] text-white">
         <div className="mx-auto max-w-5xl space-y-10 px-6 py-10">
           <div className="max-w-2xl">
-            <h2 id="movie-night-guide" className="text-2xl font-bold">How to find your next movie</h2>
+            <h2 id="movie-night-guide" className="text-2xl font-bold">How does the free AI movie recommendation generator work?</h2>
             <p className="mt-3 text-gray-300">
               Next Movie is a free AI movie picker for families. It runs in your browser on Windows, Mac, iPhone and Android. You can get recommendations without downloading an app or creating an account.
             </p>
@@ -68,7 +68,14 @@ export default function Home() {
 
           <div>
             <h2 className="text-xl font-semibold">What should we watch tonight?</h2>
+            <p className="mt-3 max-w-2xl leading-relaxed text-gray-300">
+              For a short family comedy, try <Link className="text-purple-300 underline" href="/movies/862">Toy Story</Link> (G, 81 minutes).
+              For a gentler night, <Link className="text-purple-300 underline" href="/movies/8392">My Neighbor Totoro</Link> (G, 86 minutes)
+              follows two sisters as they discover the forest spirits near their new home.
+              For a mystery with an older crowd, try <Link className="text-purple-300 underline" href="/movies/546554">Knives Out</Link> (PG-13, 131 minutes).
+            </p>
             <ul className="mt-3 space-y-2 text-purple-300 underline">
+              <li><Link href="/movies-like/paddington">Movies like Paddington for a family movie night</Link></li>
               <li><Link href="/blog/what-to-watch-tonight">What to watch tonight by mood and time</Link></li>
               <li><Link href="/movies-like">Find movies like your favorites</Link></li>
               <li><Link href="/blog/movies-like-inside-out">Movies like Inside Out</Link></li>

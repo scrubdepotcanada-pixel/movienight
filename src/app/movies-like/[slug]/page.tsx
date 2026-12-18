@@ -72,6 +72,9 @@ export default async function SimilarMovieGuide({ params }: Props) {
         <h1 className="mt-5 text-3xl font-bold sm:text-4xl">{title}</h1>
         <p className="mt-4 text-lg leading-relaxed text-gray-200">{intro}</p>
         <p className="mt-3 text-sm text-gray-400">Ratings are for the US. Open a title to check streaming and rental options in your selected country.</p>
+        <Link href={`/movies/${seed}`} className="mt-3 inline-block text-purple-300 underline">
+          Where to watch {films[seed].title} ({films[seed].year})
+        </Link>
         <ul className="mt-7 divide-y divide-gray-800 border-y border-gray-800">
           {picks.map(({ id, label, reason }) => {
             const film = films[id];
