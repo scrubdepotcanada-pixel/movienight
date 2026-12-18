@@ -1,6 +1,5 @@
-// Apple team (public) and Google iOS sign-in client for the app.
-// Copy Secrets.example.xcconfig to Secrets.xcconfig and fill it in (Secrets.xcconfig is git-ignored).
-DEVELOPMENT_TEAM = AU775HR459
+// Google iOS sign-in client for the app (the Apple team is set in project.yml).
+// Optional local overrides go in Secrets.xcconfig (git-ignored).
 GOOGLE_IOS_CLIENT_ID = REPLACE_ME.apps.googleusercontent.com
 GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
 #include? "Secrets.xcconfig"

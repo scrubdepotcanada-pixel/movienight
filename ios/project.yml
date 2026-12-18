@@ -1,5 +1,6 @@
-# XcodeGen spec — the Xcode project is generated from this file (it isn't committed).
-# On your Mac:  brew install xcodegen && cd ios && xcodegen && open NextMovie.xcodeproj
+# XcodeGen spec. The generated NextMovie.xcodeproj is committed, so a Mac only needs Xcode:
+#   open ios/NextMovie.xcodeproj
+# After editing this file, regenerate the project with XcodeGen and commit both.
 name: NextMovie
 options:
   bundleIdPrefix: app.nextmovie
@@ -19,6 +20,7 @@ targets:
   NextMovie:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - path: NextMovie
     dependencies:
@@ -52,4 +54,4 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
-        DEVELOPMENT_TEAM: $(DEVELOPMENT_TEAM)
+        DEVELOPMENT_TEAM: AU775HR459
