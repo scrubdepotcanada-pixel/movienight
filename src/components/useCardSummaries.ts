@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { WatchProviders } from "@/lib/tmdb";
 import type { SavedPick } from "@/lib/results-funnel";
 import { pickKey } from "@/lib/device-picks";
@@ -30,5 +30,5 @@ export function useCardSummaries(picks: SavedPick[], region: string) {
     }
     return () => controller.abort();
   }, [keys,region]);
-  return (pick: SavedPick) => cards[region+pickKey(pick)];
+  return useCallback((pick: SavedPick) => cards[region+pickKey(pick)], [cards,region]);
 }

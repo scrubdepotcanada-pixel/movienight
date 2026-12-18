@@ -36,6 +36,7 @@ interface Movie {
   overview?: string;
   release_date?: string;
   runtime?: number;
+  wideOnly?: boolean;
   certification?: string;
   genre_ids?: number[];
   reason?: string;
@@ -363,31 +364,21 @@ export default function ClientPage() {
     }
   }
 
-  // A returning
-  // guest with valid saved state never sees the sign-in gate flash while
-  // next-auth's useSession() is still resolving `status`. Only a genuine
-  // first-time visitor (no valid snapshot) falls through to the gate.
-
-  // Escape hatch: once the restore attempt has actually run (success or
-  // not), stop treating the visit as "pending" — otherwise an edge case
-  // where the snapshot fails its second read would strand the user on an
-  // unbuttoned loading screen forever.
-  const [guestRestoreAttempted, setGuestRestoreAttempted] = useState(false);
-  const hasPendingGuestRestore = !guestRestoreAttempted && status!=="loading";
-
-  // Safety net: if next-auth's session check hangs for any reason, don't
-  // strand a returning guest on an unbuttoned screen forever.
-  useEffect(() => {
-    if (!hasPendingGuestRestore) return;
-    const t = setTimeout(() => setGuestRestoreAttempted(true), 2500);
-    return () => clearTimeout(t);
-  }, [hasPendingGuestRestore]);
+  // Keep the first server and browser render identical, then check storage
+  // before allowing a new guest session to replace a returning guest.
+  const [hasPendingGuestRestore, setPendingRestore] = useState(false);
+  useEffect(()=>{
+    if (hasRestoredGuestRef.current || !readGuestSnapshot()) return;
+    setPendingRestore(true);
+    const timer=setTimeout(()=>setPendingRestore(false),2500);
+    return ()=>clearTimeout(timer);
+  },[]);
 
   useEffect(() => {
     if (hasRestoredGuestRef.current) return;
     if (status === "loading" || status === "authenticated") return;
     hasRestoredGuestRef.current = true;
-    setGuestRestoreAttempted(true);
+    setPendingRestore(false);
     const context = new URLSearchParams(window.location.search);
     if (context.has("fresh")) {
       clearGuestStorage();
@@ -485,7 +476,7 @@ export default function ClientPage() {
         selectedIds: Array.from(selectedIds),
         picksStash,
         gridMovies,
-        recommendations,
+        recommendations: recommendations.map(movie=>({...movie,runtime:summary({id:movie.id,kind:contentType,title:movie.title})?.runtime || movie.runtime})),
         recBuffer,
         seedTitles: seedTitlesRef.current,
         extraPickCount,
@@ -503,7 +494,7 @@ export default function ClientPage() {
         setHasLast(true);
       }
     } catch {}
-  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, activeMood, extraPickCount, countryOverride, seededContext, onlyMine, previews]);
+  }, [guestMode, step, guestMaxRating, guestRatingTouched, contentType, activeGenre, activeCategory, minDecade, selectedIds, picksStash, gridMovies, recommendations, recBuffer, discoverFilters, activeMood, extraPickCount, countryOverride, seededContext, onlyMine, previews, summary]);
 
   useEffect(() => {
     if (status !== "authenticated" && !guestMode) return;
@@ -1352,7 +1343,7 @@ export default function ClientPage() {
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
-      const data = await readRecommendationProgress<{ movies: Movie[]; previews?: {poster:string;hint:string}[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
+      const data = await readRecommendationProgress<{ movies: Movie[]; alternatives?: Movie[]; previews?: {poster:string;hint:string}[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
         if (!controller.signal.aborted) setRecommendationStage(stage);
       });
       if (controller.signal.aborted) return;
@@ -1364,7 +1355,7 @@ export default function ClientPage() {
       setExtraPickCount(data.extraPickCount ?? 0);
       setPreviews(data.previews ?? []);
       setSeededContext(data.context ?? null);
-      setRecommendations(all);
+      setRecommendations([...all,...(data.alternatives || []).map(movie=>({...movie,wideOnly:true}))]);
       setRecBuffer([]);
       setStep(all.length ? "results" : "pick");
       if (!all.length) {
@@ -1529,7 +1520,7 @@ export default function ClientPage() {
       // that but makes the updater impure, which breaks under Strict
       // Mode's double-invocation; this avoids both problems.
       if (recBuffer.length === 0) {
-        if (recommendations.length <= 5) fetchMoreRecs();
+        if (recommendations.filter(m=>!m.wideOnly).length <= 5) fetchMoreRecs();
         setLastSwipe({ movie, direction, replacement: null });
       } else {
         const passing = recBuffer.filter((m: Movie) => passesDecade(m, minDecade));
@@ -1585,7 +1576,7 @@ export default function ClientPage() {
       guestExcludedIdsRef.current.add(movie.id);
       guestExcludedTitlesRef.current = [...new Set([...guestExcludedTitlesRef.current, movie.title])].slice(-200);
     }
-  }, [selectedMember, activeCategory, fetchMoreRecs, regenerateFromLikes, minDecade, contentType, recBuffer, recommendations.length]);
+  }, [selectedMember, activeCategory, fetchMoreRecs, regenerateFromLikes, minDecade, contentType, recBuffer, recommendations]);
 
   const handleLessLikeThis = useCallback((movie: Movie) => {
     handleSwipe(movie, "left", "less_like_this");
@@ -1714,7 +1705,7 @@ export default function ClientPage() {
     // buttons — they'd restore out from under a click anyway. Show a
     // neutral version of the same branded screen until that finishes
     // (bounded by the safety-net timeout above, so this never hangs).
-    const stillRestoringGuest = hasPendingGuestRestore && Boolean(readGuestSnapshot());
+    const stillRestoringGuest = hasPendingGuestRestore;
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
         <Header savedCount={savedKeys.size} onCountryChange={changePickerCountry} country={countryOverride} />
@@ -1768,6 +1759,14 @@ export default function ClientPage() {
 
 
   // ── Select member ──
+  if (step === "select-member" && guestMode && !session?.user) {
+    return <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-10">
+      <h1 className="text-2xl font-bold">Welcome back</h1>
+      {hasLast && <a href="/?resume=1" className="rounded-xl bg-purple-700 p-4 text-center">Continue last results</a>}
+      <a href="/saved-picks" className="text-purple-200 underline">Saved picks ({savedKeys.size})</a>
+      <button className="rounded-xl bg-purple-800 py-3" onClick={()=>{handleGuestRatingSelect("PG");setStep("pick");}}>Whole Family · Find new picks</button>
+    </main>;
+  }
   if (step === "select-member") {
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col">
@@ -2565,16 +2564,22 @@ export default function ClientPage() {
     const region = countryOverride;
     const services = providersForRegion(region).filter(p=>preferredProviders.includes(p.id));
     const restrict = onlyMine && services.length>0 && !discoverFilters.providerId;
-    const candidates = recommendations.filter(m=>passesDecade(m,minDecade)).map(movie=>{
+    const allCandidates = recommendations.filter(m=>passesDecade(m,minDecade)).map(movie=>{
       const card=summary({id:movie.id,title:movie.title,kind:contentType});
       const providers=card?.providers ?? (providersMatchRegion(movie.providers, region) ? movie.providers : undefined);
       return {...movie, runtime:card?.runtime || movie.runtime, providers};
     });
+    const candidates = allCandidates.filter(m=>!m.wideOnly);
     const visible = restrict ? candidates.flatMap(movie=>{
       const flatrate=movie.providers?.flatrate?.filter(p=>services.some(s=>matchesProvider(p,s.id)));
       return flatrate?.length ? [{...movie,providers:{link:movie.providers?.link,flatrate}}] : [];
     }) : candidates;
     const displayedRecommendations = sortForDisplay(visible,preferredProviders);
+    if (!restrict) {
+      const others=allCandidates.filter(m=>m.wideOnly);
+      others.forEach((movie,i)=>displayedRecommendations.splice(2+i*4,0,movie));
+      if (others.length) displayedRecommendations.splice(seededContext?.limit ?? 20);
+    }
     const showFreeOffers = status === "unauthenticated" || (status === "authenticated" && Boolean(billingIdentity) && billingIdentity === session?.user?.id && !isPremium);
     const seeds = seedTitlesRef.current.slice(0, 3);
     const hiddenByDecade = recommendations.length > 0 && displayedRecommendations.length === 0;
@@ -2835,7 +2840,7 @@ export default function ClientPage() {
 
           {showFreeOffers && displayedRecommendations.length > 0 && (
             <>
-              {previews.length>0 && extraPickCount > 0 && displayedRecommendations.length===20 && !minDecade && seeds.length > 0 && (
+              {previews.length>0 && seededContext?.region===region && (restrict || !services.length) && extraPickCount > 0 && displayedRecommendations.length===20 && !minDecade && seeds.length > 0 && (
                 <LockedExtraPicks previews={previews} seeds={seeds} onOpen={() => openResultsOffer({
                   placement: "extra_picks", detail: "Unlock up to 30 matches when your picks and filters support a longer list",
                 })} />

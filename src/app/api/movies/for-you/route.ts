@@ -8,7 +8,7 @@ import { matchesProvider } from "@/lib/provider-label";
 import { getRequestWatchRegion } from "@/lib/server-watch-region";
 import { translated } from "@/lib/locales";
 import { NextRequest, NextResponse } from "next/server";
-import { resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, type Movie } from "@/lib/tmdb";
+import { getMovieGenreIds, resolveAISuggestions, getWatchProviders, discoverMovies, getMovieCertification, type Movie } from "@/lib/tmdb";
 import { getForYouAI } from "@/lib/openai";
 import { getMemberRestrictions } from "@/lib/member";
 import { isMovieAllowed } from "@/lib/ageRating";
@@ -103,6 +103,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const currentPicks = picks.slice(0, 5);
 
   const limit = premium?.isPremium ? 30 : 20;
+  const seedGenres = Promise.all(currentPicks.map(p=>p.tmdbId ? getMovieGenreIds(p.tmdbId).catch(()=>[]) : []));
   const relatedRequest = getSeedMatches(currentPicks, locale);
   const aiStarted = performance.now();
   const suggestions = await getForYouAI(allLikedMovies, watchedTitles, dislikedTitles, maxRating, genreName, minDecade, req.signal, currentPicks);
@@ -146,7 +147,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   const onPreferred = (m:RankedMovie) => !preferred.length || serviceFilter ||
     Boolean(m.providers.flatrate?.some(p=>preferred.some(id=>matchesProvider(p,id))));
-  if (eligible.filter((movie) => fresh(movie) && matchesGenre(movie) && onPreferred(movie)).length < limit && !canceled()) {
+  if (eligible.filter((movie) => fresh(movie) && matchesGenre(movie) && onPreferred(movie)).length < 30 && !canceled()) {
     const catalogGenre = genreId || (familySafe ? 10751 : undefined);
     const filters = {
       ...(serviceFilter && { providerId: serviceId, watchRegion: region, monetizationTypes: "flatrate" }),
@@ -156,7 +157,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
       maxRating: maxRating || undefined,
     };
     const pages = await Promise.all([
-      ...(!serviceFilter ? preferred.slice(0,5).map(providerId=>discoverMovies({...filters, genre: catalogGenre,providerId,watchRegion:region,monetizationTypes:"flatrate"},locale).catch(()=>[])) : []),
+      ...(!serviceFilter ? preferred.slice(0,5).flatMap(providerId=>[1,2].map(page=>discoverMovies({...filters,genre:catalogGenre,providerId,watchRegion:region,monetizationTypes:"flatrate"},locale,page).catch(()=>[]))) : []),
       discoverMovies({ ...filters, genre: catalogGenre }, locale, 1).catch(() => []),
       discoverMovies({ ...filters, genre: catalogGenre }, locale, 2).catch(() => []),
       ...(genreId && genreId !== 10751
@@ -189,16 +190,26 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     }
     balanced.push(...tier.filter(m=>seedIndex(m)<0));
   }
-  const movies=balanced.slice(0,limit).map(m=>{
+  const seedGenreIds: number[][] = await seedGenres;
+  const describe = (m:RankedMovie) => {
     if (translated(language) || m.recommendationSource==="ai") return m;
     const genres=GENRES.filter(g=>m.genre_ids?.includes(g.id)).slice(0,2).map(g=>g.name.toLowerCase()).join(" / ");
     const info=[genres, m.release_date.slice(0,4), "★ "+m.vote_average.toFixed(1)].filter(Boolean).join(" · ");
-    const seed=currentPicks[seedIndex(m)];
-    const reason=seed ? (m.reason?.startsWith("Listed") ? "Similar to " : "Fans of ")+seed.title+
-      (m.reason?.startsWith("Listed") ? " · " : " also watch this · ")+info :
-      info+" from "+m.vote_count?.toLocaleString("en-US")+" votes";
+    const index=seedIndex(m);
+    const seed=currentPicks[index];
+    const shared=GENRES.filter(g=>m.genre_ids?.includes(g.id) && seedGenreIds[index]?.includes(g.id));
+    const sharedName=shared.slice(0,2).map(g=>g.name.toLowerCase()).join(" and ");
+    const reason = !seed ? info+" from "+m.vote_count?.toLocaleString("en-US")+" votes" :
+      shared.length>1 ? "Like "+seed.title+", this blends "+sharedName+" · "+m.release_date.slice(0,4) :
+      sharedName ? "More "+sharedName+" for fans of "+seed.title+" · "+m.release_date.slice(0,4) :
+      (m.reason?.startsWith("Listed") ? "Similar to " : "Recommended for fans of ")+seed.title+" · "+info;
     return {...m,reason};
-  });
+  };
+  const movies=balanced.slice(0,limit).map(describe);
+  // When all top matches are on the selected subscriptions, widening should
+  // still sample the rest of the catalog without increasing the visible limit.
+  const alternatives=preferred.length && !serviceFilter && movies.every(onPreferred)
+    ? balanced.slice(limit).filter(m=>!onPreferred(m) && fresh(m) && matchesGenre(m)).slice(0,5).map(describe) : [];
   const broadenedGenre = movies.some((movie) => !matchesGenre(movie));
   const reusedCount = movies.filter((movie) => !fresh(movie)).length;
   const previews = premium?.isPremium ? [] : balanced.slice(limit)
@@ -231,7 +242,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
 
   return NextResponse.json({
     movies,
-    extraPickCount, previews,
+    extraPickCount, previews, alternatives,
     region,
     context: { limit, returnedCount: movies.length, region, maxRating, genreId, providerId: serviceFilter ? serviceId : null, broadenedGenre, reusedCount, catalogCount: counts.catalog },
     selection: { ...counts, modelCandidates: suggestions.length, modelEligible: modelEligible.length },
