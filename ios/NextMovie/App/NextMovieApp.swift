@@ -1,0 +1,43 @@
+import GoogleSignIn
+import SwiftUI
+
+@main
+struct NextMovieApp: App {
+    @State private var store = SessionStore()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environment(store)
+                .preferredColorScheme(.dark)
+                .onOpenURL { url in
+                    _ = GIDSignIn.sharedInstance.handle(url)
+                }
+        }
+    }
+}
+
+struct RootView: View {
+    @Environment(SessionStore.self) private var store
+
+    var body: some View {
+        if store.isSignedIn {
+            MainTabView()
+        } else {
+            SignInView()
+        }
+    }
+}
+
+struct MainTabView: View {
+    var body: some View {
+        TabView {
+            HomeView()
+                .tabItem { Label("Pick", systemImage: "popcorn") }
+            SavedPicksView()
+                .tabItem { Label("Saved", systemImage: "heart") }
+            SettingsView()
+                .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+    }
+}

@@ -1,0 +1,56 @@
+import Foundation
+import GoogleSignIn
+import NextMovieCore
+import Observation
+
+/// App-wide sign-in state. Every screen gets the API client from here, so a
+/// 401 anywhere signs the user out and returns them to the sign-in screen.
+@MainActor
+@Observable
+final class SessionStore {
+    private(set) var session: SessionToken?
+    var signInError: String?
+
+    init() {
+        if let stored = SessionKeychain.load(), !stored.isExpired() {
+            session = stored
+        } else {
+            SessionKeychain.clear()
+        }
+    }
+
+    var client: APIClient { APIClient(session: session) }
+    var isSignedIn: Bool { session != nil }
+
+    func signIn(provider: IdentityProvider, identityToken: String, fullName: String?) async {
+        signInError = nil
+        do {
+            let newSession = try await APIClient().exchangeIdentity(provider: provider, identityToken: identityToken, fullName: fullName)
+            SessionKeychain.save(newSession)
+            session = newSession
+        } catch {
+            signInError = (error as? LocalizedError)?.errorDescription ?? "Sign-in failed. Please try again."
+        }
+    }
+
+    func signOut() {
+        GIDSignIn.sharedInstance.signOut()
+        SessionKeychain.clear()
+        session = nil
+    }
+
+    /// Runs an API call; a 401 means the session expired, so return to sign-in.
+    func call<T>(_ work: (APIClient) async throws -> T) async throws -> T {
+        do {
+            return try await work(client)
+        } catch APIError.unauthorized {
+            signOut()
+            throw APIError.unauthorized
+        }
+    }
+
+    func deleteAccount() async throws {
+        try await call { try await $0.deleteAccount() }
+        signOut()
+    }
+}

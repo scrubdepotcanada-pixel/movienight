@@ -1,0 +1,180 @@
+import XCTest
+@testable import NextMovieCore
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// Intercepts URLSession traffic: records each request and answers with a canned response.
+final class StubProtocol: URLProtocol {
+    struct Reply { let status: Int; let body: String }
+    nonisolated(unsafe) static var replies: [String: Reply] = [:]
+    nonisolated(unsafe) static var requests: [URLRequest] = []
+    nonisolated(unsafe) static var bodies: [Data] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        Self.requests.append(request)
+        Self.bodies.append(request.httpBody ?? Self.read(request.httpBodyStream))
+        let key = "\(request.httpMethod ?? "GET") \(request.url!.path)"
+        let reply = Self.replies[key] ?? Reply(status: 404, body: #"{"error":"no stub for \#(key)"}"#)
+        let response = HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: nil,
+                                       headerFields: ["Content-Type": "application/json"])!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+
+    static func read(_ stream: InputStream?) -> Data {
+        guard let stream else { return Data() }
+        stream.open(); defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count <= 0 { break }
+            data.append(buffer, count: count)
+        }
+        return data
+    }
+}
+
+final class APIClientTests: XCTestCase {
+    var client: APIClient!
+    let token = SessionToken(token: "abc.def", cookieName: "__Secure-authjs.session-token",
+                             expiresAt: Date().addingTimeInterval(3600),
+                             user: SessionUser(id: "g-1", email: "a@example.com", name: "A"))
+
+    override func setUp() {
+        StubProtocol.replies = [:]
+        StubProtocol.requests = []
+        StubProtocol.bodies = []
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        client = APIClient(baseURL: URL(string: "https://example.test")!, session: token, urlSession: URLSession(configuration: config))
+    }
+
+    func json(_ index: Int = 0) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: StubProtocol.bodies[index]) as! [String: Any]
+    }
+
+    func testExchangeIdentitySendsNoCookieAndDecodesJSDate() async throws {
+        StubProtocol.replies["POST /api/mobile/session"] = .init(status: 200, body: """
+        {"token":"tok","cookieName":"__Secure-authjs.session-token","expiresAt":"2027-01-17T18:55:12.345Z",
+         "user":{"id":"apple:xyz","email":null,"name":"Kai"}}
+        """)
+        let session = try await client.withSession(nil).exchangeIdentity(provider: .apple, identityToken: "id-token", fullName: "Kai Lee")
+        XCTAssertEqual(session.token, "tok")
+        XCTAssertEqual(session.user.id, "apple:xyz")
+        XCTAssertEqual(session.expiresAt.timeIntervalSince1970, 1800212112.345, accuracy: 0.01)
+        XCTAssertNil(StubProtocol.requests[0].value(forHTTPHeaderField: "Cookie"))
+        let body = try json()
+        XCTAssertEqual(body["provider"] as? String, "apple")
+        XCTAssertEqual(body["identityToken"] as? String, "id-token")
+        XCTAssertEqual(body["fullName"] as? String, "Kai Lee")
+    }
+
+    func testAuthenticatedRequestsSendSessionCookie() async throws {
+        StubProtocol.replies["GET /api/members"] = .init(status: 200, body: """
+        [{"id":7,"family_id":"f","name":"Mia","avatar":"🐼","age":8,"max_rating":null,"created_at":"x","preferred_providers":null}]
+        """)
+        let members = try await client.members()
+        XCTAssertEqual(StubProtocol.requests[0].value(forHTTPHeaderField: "Cookie"), "__Secure-authjs.session-token=abc.def")
+        XCTAssertEqual(members.first?.name, "Mia")
+        XCTAssertEqual(members.first?.effectiveMaxRating, .pg, "age 8 defaults to PG like the website")
+    }
+
+    func testRecommendationsBodyAndDecoding() async throws {
+        StubProtocol.replies["POST /api/movies/for-you"] = .init(status: 200, body: """
+        {"movies":[{"id":14160,"title":"Up","poster_path":"/up.jpg","vote_average":8.0,"overview":"Balloons",
+          "release_date":"2009-05-28","certification":"PG","genre_ids":[16,10751],"reason":"As in Coco, family ties shape the story.",
+          "recommendationSource":"ai","providers":{"flatrate":[{"provider_id":337,"provider_name":"Disney Plus","logo_path":"/d.png"}],"rent":[],"buy":[]}}],
+         "extraPickCount":0,"previews":[],"alternatives":[],"region":"US","context":{}}
+        """)
+        let favorites = [Movie(id: 1, title: "Inside Out"), Movie(id: 14160, title: "Up"), Movie(id: 354912, title: "Coco")]
+        let result = try await client.recommendations(favorites: favorites, memberId: 7)
+        let body = try json()
+        XCTAssertEqual(body["memberId"] as? Int, 7)
+        let picks = body["moviePicks"] as! [[String: Any]]
+        XCTAssertEqual(picks.map { $0["tmdbId"] as? Int }, [1, 14160, 354912])
+        XCTAssertEqual(StubProtocol.requests[0].timeoutInterval, 120)
+        let up = try XCTUnwrap(result.movies.first)
+        XCTAssertEqual(up.year, "2009")
+        XCTAssertEqual(up.posterURL()?.absoluteString, "https://image.tmdb.org/t/p/w342/up.jpg")
+        XCTAssertEqual(up.providers?.summary, "Stream on Disney Plus")
+        XCTAssertEqual(up.webURL.absoluteString, "https://www.nextmovie.app/movies/14160")
+    }
+
+    func testPopularGridSkipsAllRating() async throws {
+        StubProtocol.replies["GET /api/movies/popular-grid"] = .init(status: 200, body: #"{"movies":[]}"#)
+        _ = try await client.popularGrid(maxRating: .pg)
+        _ = try await client.popularGrid(maxRating: .all)
+        XCTAssertEqual(StubProtocol.requests[0].url?.query, "page=1&maxRating=PG")
+        XCTAssertEqual(StubProtocol.requests[1].url?.query, "page=1")
+    }
+
+    func testErrorMapping() async {
+        StubProtocol.replies["GET /api/saved-picks"] = .init(status: 401, body: #"{"error":"Sign in to view saved picks."}"#)
+        StubProtocol.replies["POST /api/members"] = .init(status: 403, body: #"{"error":"PREMIUM_REQUIRED","message":"Upgrade to add more family members","limit":2}"#)
+        StubProtocol.replies["DELETE /api/account"] = .init(status: 500, body: #"{"error":"Couldn't delete your account."}"#)
+        await XCTAssertThrowsAsync(try await client.savedPicks(), .unauthorized)
+        await XCTAssertThrowsAsync(try await client.addMember(NewMember(name: "Zed", avatar: "🐸", age: nil, maxRating: .all)),
+                                   .premiumRequired("Upgrade to add more family members"))
+        await XCTAssertThrowsAsync(try await client.deleteAccount(), .server(status: 500, message: "Couldn't delete your account."))
+    }
+
+    func testDeleteAccountAndSavedPickBodies() async throws {
+        StubProtocol.replies["DELETE /api/account"] = .init(status: 200, body: #"{"deleted":true}"#)
+        StubProtocol.replies["DELETE /api/saved-picks"] = .init(status: 200, body: #"{"removed":true}"#)
+        StubProtocol.replies["POST /api/saved-picks"] = .init(status: 200, body: #"{"saved":true}"#)
+        try await client.deleteAccount()
+        try await client.removeSaved(SavedPick(id: 12, title: "Finding Nemo"))
+        try await client.save(SavedPick(id: 12, title: "Finding Nemo"))
+        XCTAssertEqual(try json(0)["confirm"] as? String, "DELETE")
+        XCTAssertEqual(try json(1)["id"] as? Int, 12)
+        XCTAssertEqual(try json(1)["kind"] as? String, "movie")
+        XCTAssertEqual(try json(2)["title"] as? String, "Finding Nemo")
+    }
+
+    func testSavedPicksDecoding() async throws {
+        StubProtocol.replies["GET /api/saved-picks"] = .init(status: 200, body: """
+        {"picks":[{"id":14160,"title":"Up","kind":"movie","streamingOn":["Disney Plus"]}],"isPremium":false,
+         "alerts":{"enabled":false,"region":null,"regionName":null,"services":[]}}
+        """)
+        let saved = try await client.savedPicks()
+        XCTAssertEqual(saved.picks.first?.streamingOn, ["Disney Plus"])
+        XCTAssertFalse(saved.isPremium)
+    }
+}
+
+final class MaxRatingTests: XCTestCase {
+    func testAgeDefaultsMatchWebsite() {
+        XCTAssertEqual(MaxRating.default(forAge: nil), .all)
+        XCTAssertEqual(MaxRating.default(forAge: 5), .g)
+        XCTAssertEqual(MaxRating.default(forAge: 7), .pg)
+        XCTAssertEqual(MaxRating.default(forAge: 12), .pg13)
+        XCTAssertEqual(MaxRating.default(forAge: 16), .r)
+        XCTAssertEqual(MaxRating.default(forAge: 40), .all)
+        XCTAssertTrue(MaxRating.pg.isKidSafe)
+        XCTAssertFalse(MaxRating.pg13.isKidSafe)
+    }
+
+    func testExplicitRatingBeatsAge() {
+        XCTAssertEqual(Member(id: 1, name: "x", age: 40, maxRating: "PG").effectiveMaxRating, .pg)
+    }
+}
+
+func XCTAssertThrowsAsync<T>(_ expression: @autoclosure () async throws -> T, _ expected: APIError,
+                             file: StaticString = #filePath, line: UInt = #line) async {
+    do {
+        _ = try await expression()
+        XCTFail("Expected \(expected), got success", file: file, line: line)
+    } catch let error as APIError {
+        XCTAssertEqual(error, expected, file: file, line: line)
+    } catch {
+        XCTFail("Expected \(expected), got \(error)", file: file, line: line)
+    }
+}
