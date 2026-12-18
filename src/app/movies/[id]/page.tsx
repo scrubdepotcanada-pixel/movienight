@@ -9,15 +9,37 @@ import { notFound, permanentRedirect } from "next/navigation";
 import BrowseHeader from "@/components/BrowseHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { uniqueProviderNames } from "@/lib/browse-movies";
-import { getMovieDetails, getWatchProviders, posterUrl } from "@/lib/tmdb";
+import { getMovieDetails, getWatchProviders, posterUrl, searchMovies } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
 
-function canonicalMovieId(id: string) {
-  const movieId = Number(id);
-  if (!/^\d+$/.test(id) || !Number.isSafeInteger(movieId) || movieId < 1) notFound();
+function slugify(value: string) {
+  return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+// Hand-typed or shared slug URLs (/movies/up, /movie/up) redirect only on an exact
+// title match, so an ambiguous slug 404s instead of landing on the wrong film.
+const movieIdForSlug = cache(async (slug: string) => {
+  const wanted = slugify(decodeURIComponent(slug));
+  if (!wanted || wanted.length > 120) return null;
+  const results = await searchMovies(wanted.replace(/-/g, " "), "en");
+  const exact = results
+    .filter((m) => slugify(m.title) === wanted)
+    .sort((a, b) => (b.vote_count ?? 0) - (a.vote_count ?? 0));
+  return exact[0]?.id ?? null;
+});
+
+async function canonicalMovieId(id: string) {
+  const numeric = /^(\d+)(?:-[^/]*)?$/.exec(id);
+  if (!numeric) {
+    const resolved = await movieIdForSlug(id);
+    if (!resolved) notFound();
+    permanentRedirect(`/movies/${resolved}`);
+  }
+  const movieId = Number(numeric[1]);
+  if (!Number.isSafeInteger(movieId) || movieId < 1) notFound();
   if (String(movieId) !== id) permanentRedirect(`/movies/${movieId}`);
   return movieId;
 }
@@ -30,7 +52,7 @@ const loadMovie = cache(async (movieId: number) => {
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const movie = await loadMovie(canonicalMovieId(id));
+  const movie = await loadMovie(await canonicalMovieId(id));
   const year = movie.release_date?.slice(0, 4);
   const name = `${movie.title}${year ? ` (${year})` : ""}`;
   const facts = [movie.certification && movie.certification !== "NR" ? movie.certification : null,
@@ -46,7 +68,7 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function MovieDetailsPage({ params }: Props) {
   const { id } = await params;
-  const movieId = canonicalMovieId(id);
+  const movieId = await canonicalMovieId(id);
   const guide = guides.find((entry) => entry.seed === movieId);
   const region = await getWatchRegion();
   const [movie, availability] = await Promise.all([

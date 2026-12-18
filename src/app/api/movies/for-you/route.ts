@@ -17,6 +17,8 @@ import db from "@/lib/db";
 const DEFAULT_RATING = 5; // explicit picks with no star rating supplied are assumed loved
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
+const HORROR_GENRE_ID = 27;
+
 export function POST(req: NextRequest) {
   return recommendationResponse(req, (progress, canceled) => recommend(req, progress, canceled));
 }
@@ -117,7 +119,9 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const seen = new Set<number>([...excludeIds, ...currentPicks.flatMap((pick) => pick.tmdbId ? [pick.tmdbId] : [])]);
   const selectable = (movie: Movie) =>
     !seen.has(movie.id) && !excludedTitles.has(movie.title.trim().toLowerCase()) &&
-    movie.vote_average >= 6 && (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today);
+    movie.vote_average >= 6 && (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today) &&
+    // G/PG audiences: a PG certification alone lets horror through, so drop the genre for picks and locked previews alike.
+    !(familySafe && movie.genre_ids?.includes(HORROR_GENRE_ID));
   const modelEligible = modelMovies.filter((movie) => selectable(movie) && isMovieAllowed(movie.certification, maxRating));
 
   async function checkCandidates(candidates: (Movie & { recommendationSource: RecommendationSource })[]) {
@@ -232,7 +236,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const reusedCount = movies.filter((movie) => !fresh(movie)).length;
   const previews = premium?.isPremium ? [] : balanced.slice(limit)
     .filter(m=>fresh(m) && onPreferred(m) && m.poster_path && (broadenedGenre || matchesGenre(m)))
-    .slice(0,10).map((m,i)=>({poster:m.poster_path, hint:i<2 && m.title.length>2 ? m.title.slice(0,Math.min(8,Math.ceil(m.title.length/2)))+"…" : ""}));
+    .slice(0,10).map((m)=>({poster:m.poster_path}));
   const extraPickCount = previews.length;
   const counts: Record<RecommendationSource, number> = { ai: 0, related: 0, catalog: 0 };
   for (const movie of movies) counts[movie.recommendationSource]++;

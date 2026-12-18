@@ -5,7 +5,10 @@ import { rememberUpgradePlacement, trackResults } from "@/lib/results-funnel";
 import { MOVIE_LANGUAGES } from "@/lib/movie-languages";
 import PremiumModal from "./PremiumModal";
 
-const SEEN_OFFER = "nextmovie_results_offer_seen";
+// "Viewed" only de-duplicates the analytics event; only an explicit "Not now" hides the card,
+// so it survives Back/reload on resumed results for the rest of the browser session.
+const VIEWED_OFFER = "nextmovie_results_offer_seen";
+const DISMISSED_OFFER = "nextmovie_results_offer_dismissed";
 
 export const REFINEMENTS = [
   { label: "<90 min", detail: "Find movies under 90 minutes", id: "runtime" },
@@ -29,7 +32,7 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
   const card = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    try { if (sessionStorage.getItem(SEEN_OFFER)) return; } catch {}
+    try { if (sessionStorage.getItem(DISMISSED_OFFER)) return; } catch {}
     setVisible(true);
   }, []);
 
@@ -38,8 +41,12 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
     if (!visible || !element) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry?.isIntersecting) return;
-      try { sessionStorage.setItem(SEEN_OFFER, "1"); } catch {}
-      trackResults("view", "after_pick_10");
+      let firstView = true;
+      try {
+        firstView = !sessionStorage.getItem(VIEWED_OFFER);
+        sessionStorage.setItem(VIEWED_OFFER, "1");
+      } catch {}
+      if (firstView) trackResults("view", "after_pick_10");
       observer.disconnect();
     }, { threshold: 0.35 });
     observer.observe(element);
@@ -63,7 +70,7 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
         }}>See Premium · US$4.99/mo</a>
         <span className="text-sm text-gray-300">or US$49.99/yr</span>
         <button type="button" className="text-sm text-gray-300 underline" onClick={() => {
-          try { sessionStorage.setItem(SEEN_OFFER, "1"); } catch {}
+          try { sessionStorage.setItem(DISMISSED_OFFER, "1"); } catch {}
           trackResults("tap", "after_pick_10", "dismiss");
           setVisible(false);
         }}>Not now</button>
@@ -72,7 +79,7 @@ export function ResultsPremiumCard({ seeds }: { seeds: string[] }) {
   );
 }
 
-export function LockedExtraPicks({ previews, seeds, onOpen }: { previews: {poster:string;hint:string}[]; seeds: string[]; onOpen: () => void }) {
+export function LockedExtraPicks({ previews, seeds, onOpen }: { previews: {poster:string}[]; seeds: string[]; onOpen: () => void }) {
   const count=previews.length;
   const section = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -91,8 +98,8 @@ export function LockedExtraPicks({ previews, seeds, onOpen }: { previews: {poste
       <h3 className="font-bold text-white">{count} more {count === 1 ? "pick" : "picks"} matched to {seeds.join(", ")}</h3>
       <div aria-hidden="true" className="my-3 grid grid-cols-5 gap-2 overflow-hidden">
         {previews.map(p=><div key={p.poster} className="relative aspect-[2/3] overflow-hidden rounded-lg">
-          <div className="absolute inset-0 bg-cover blur-[5px]" style={{backgroundImage:"url(https://image.tmdb.org/t/p/w185"+p.poster+")"}} />
-          {p.hint && <span className="absolute inset-x-0 bottom-0 bg-black/75 p-1 text-xs text-white">{p.hint}</span>}
+          {/* Low-res + heavy blur so even the title printed on the poster art can't be read. */}
+          <div className="absolute -inset-2 bg-cover bg-center blur-md" style={{backgroundImage:"url(https://image.tmdb.org/t/p/w92"+p.poster+")"}} />
         </div>)}
       </div>
       <button type="button" onClick={onOpen} className="text-sm font-semibold text-purple-200 underline">Unlock more picks with Premium</button>

@@ -149,15 +149,30 @@ export default function SavedPicksPage() {
       {status === "unauthenticated" && <p className="mt-2 text-sm text-gray-300">Saved in this browser until you remove them or clear site data. Sign in for free, then move your picks to your account to keep them across devices.</p>}
       {status === "unauthenticated" && <button type="button" onClick={() => signIn("google", { redirectTo: "/saved-picks" })} className="mt-4 rounded-lg bg-purple-700 px-4 py-2">Sign in with Google</button>}
       {status === "authenticated" && error && <button type="button" className="mt-4 underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Couldn’t load your picks. Try again</button>}
-      {status === "authenticated" && !error && !data && <p role="status" className="mt-4">Loading saved picks…</p>}
+      {(status === "loading" || (status === "authenticated" && !error && !data)) && (
+        <ul role="status" aria-label="Loading saved picks" className="mt-6 space-y-3">
+          {[0, 1, 2].map((i) => <li key={i} className="flex gap-4 rounded-xl border border-gray-800 bg-gray-900 p-3">
+            <div className="h-[132px] w-[88px] shrink-0 animate-pulse rounded-lg bg-gray-800" />
+            <div className="flex-1 space-y-2 pt-1">
+              <div className="h-4 w-2/3 animate-pulse rounded bg-gray-800" />
+              <div className="h-3 w-1/2 animate-pulse rounded bg-gray-800" />
+              <div className="h-3 w-1/3 animate-pulse rounded bg-gray-800" />
+            </div>
+          </li>)}
+        </ul>
+      )}
       {status !== "loading" && (status === "unauthenticated" || data) && (list.length ? <ul className="mt-6 space-y-3">{list.map(pick => {
         const m=summary(pick);
+        const loadingDetails=m===undefined;
         const providers=m?.providers;
         const services=providers?.flatrate?.map(p=>p.provider_name).join(", ");
         return <li key={pickKey(pick)} className="flex gap-4 rounded-xl border border-gray-700 bg-gray-900 p-3">
-          {m?.poster_path && <Image alt="" src={"https://image.tmdb.org/t/p/w185"+m.poster_path} width={88} height={132} className="self-start rounded-lg" />}
-          <div className="min-w-0">
+          {m?.poster_path
+            ? <Image alt={pick.title + " poster"} src={"https://image.tmdb.org/t/p/w185"+m.poster_path} width={88} height={132} className="self-start rounded-lg" />
+            : <div aria-hidden="true" className={`h-[132px] w-[88px] shrink-0 rounded-lg bg-gray-800 ${loadingDetails ? "animate-pulse" : ""}`} />}
+          <div className="min-w-0 flex-1">
             <h2 className="font-semibold">{pick.kind==="movie" ? <Link href={"/movies/"+pick.id} className="text-purple-200 underline">{pick.title}</Link> : pick.title}</h2>
+            {loadingDetails && <div aria-hidden="true" className="mt-2 space-y-2"><div className="h-3 w-1/2 animate-pulse rounded bg-gray-800" /><div className="h-3 w-1/3 animate-pulse rounded bg-gray-800" /></div>}
             {m && <p className="my-1 text-sm text-gray-300">{[m.release_date?.slice(0,4),m.vote_average ? "★ "+m.vote_average.toFixed(1):null,m.runtime ? m.runtime+" min":"Runtime unavailable"].filter(Boolean).join(" · ")}</p>}
             {m && <p className="text-sm">{services || (providers?.rent?.length || providers?.buy?.length ? "Rent or buy" : "No local subscription listing")}</p>}
             <button type="button" className="mt-2 py-1 text-sm text-red-200 underline" disabled={busy} onClick={()=>remove(pick)}>Remove</button>

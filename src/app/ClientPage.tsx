@@ -13,7 +13,7 @@ import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
-import { defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
+import { allowedCertifications, defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
 import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
 import CountrySwitch from "@/components/CountrySwitch";
@@ -297,7 +297,7 @@ export default function ClientPage() {
   const [toast,setToast] = useState("");
   const [onlyMine,setOnlyMine] = useState(true);
   const [hasLast,setHasLast] = useState(false);
-  const [previews,setPreviews] = useState<{poster:string; hint:string}[]>([]);
+  const [previews,setPreviews] = useState<{poster:string}[]>([]);
   const summary = useCardSummaries(step === "results" ? recommendations.map(m=>({id:m.id,title:m.title,kind:contentType})) : [], countryOverride);
   useEffect(()=>{
     if (!toast) return;
@@ -428,7 +428,9 @@ export default function ClientPage() {
     guestExcludedTitlesRef.current = Array.isArray(snap.guestExcludedTitles) ? (snap.guestExcludedTitles as string[]) : [];
     rememberMovies(Array.isArray(snap.selectedMovies) ? snap.selectedMovies as Movie[] : []);
     setOnlyMine(snap.onlyMine !== false);
-    setPreviews(Array.isArray(snap.previews) ? snap.previews : []);
+    setPreviews(Array.isArray(snap.previews)
+      ? (snap.previews as {poster?: unknown}[]).flatMap((p) => typeof p?.poster === "string" ? [{ poster: p.poster }] : [])
+      : []);
     setStep(snap.step==="results" && restoredRecs.length ? "results" : "pick");
   }, [status]);
 
@@ -1343,7 +1345,7 @@ export default function ClientPage() {
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
-      const data = await readRecommendationProgress<{ movies: Movie[]; alternatives?: Movie[]; previews?: {poster:string;hint:string}[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
+      const data = await readRecommendationProgress<{ movies: Movie[]; alternatives?: Movie[]; previews?: {poster:string}[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
         if (!controller.signal.aborted) setRecommendationStage(stage);
       });
       if (controller.signal.aborted) return;
@@ -2564,6 +2566,10 @@ export default function ClientPage() {
     const region = countryOverride;
     const services = providersForRegion(region).filter(p=>preferredProviders.includes(p.id));
     const restrict = onlyMine && services.length>0 && !discoverFilters.providerId;
+    // Previews restored from an earlier search must have been fetched under an age cap at least as strict as today's.
+    const previewCap = (seededContext?.maxRating ?? null) as MaxRating | null;
+    const currentCap = (selectedMember ? previewCap : guestMaxRating) as MaxRating | null;
+    const previewsFitAudience = allowedCertifications(previewCap).every((c) => allowedCertifications(currentCap).includes(c));
     const allCandidates = recommendations.filter(m=>passesDecade(m,minDecade)).map(movie=>{
       const card=summary({id:movie.id,title:movie.title,kind:contentType});
       const providers=card?.providers ?? (providersMatchRegion(movie.providers, region) ? movie.providers : undefined);
@@ -2840,7 +2846,7 @@ export default function ClientPage() {
 
           {showFreeOffers && displayedRecommendations.length > 0 && (
             <>
-              {previews.length>0 && seededContext?.region===region && (restrict || !services.length) && extraPickCount > 0 && displayedRecommendations.length===20 && !minDecade && seeds.length > 0 && (
+              {previews.length>0 && seededContext?.region===region && previewsFitAudience && (restrict || !services.length) && extraPickCount > 0 && displayedRecommendations.length===20 && !minDecade && seeds.length > 0 && (
                 <LockedExtraPicks previews={previews} seeds={seeds} onOpen={() => openResultsOffer({
                   placement: "extra_picks", detail: "Unlock up to 30 matches when your picks and filters support a longer list",
                 })} />

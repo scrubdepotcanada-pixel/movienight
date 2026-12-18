@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/movie/:id(\\d+)-:slug", destination: "/movies/:id", permanent: true },
       { source: "/movie/:id(\\d+)", destination: "/movies/:id", permanent: true },
+      // Slug-only links (e.g. /movie/up) are resolved to the real id by /movies/[id].
+      { source: "/movie/:slug", destination: "/movies/:slug", permanent: true },
     ];
   },
   images: {

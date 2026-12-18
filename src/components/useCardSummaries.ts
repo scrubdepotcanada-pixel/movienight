@@ -10,22 +10,54 @@ type Summary = {
   runtime?: number; vote_average?: number;
 };
 
+const CACHE_KEY = "nextmovie_card_summaries_v1";
+
+function readCache(): Record<string, Summary> {
+  try {
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "{}");
+    return parsed && typeof parsed === "object" ? parsed as Record<string, Summary> : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeCache(cards: Record<string, Summary | null>) {
+  try {
+    const known = Object.fromEntries(Object.entries(cards).filter(([, v]) => v));
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify(known));
+  } catch {
+    // storage full or blocked: the in-memory copy still works for this visit
+  }
+}
+
+// Returns a summary once loaded, `null` if it couldn't be loaded, and `undefined` while loading.
 export function useCardSummaries(picks: SavedPick[], region: string) {
-  const [cards, setCards] = useState<Record<string, Summary>>({});
+  const [cards, setCards] = useState<Record<string, Summary | null>>({});
   const keys = picks.map(pickKey).join(",");
   useEffect(() => {
     if (!keys) return;
+    const cached = readCache();
+    const missing = keys.split(",").filter((key) => !cached[region + key]);
     const controller = new AbortController();
+    // Read during the effect (not initial state) to keep server and client first renders identical.
+    void Promise.resolve().then(() => { if (!controller.signal.aborted) setCards((old) => ({ ...cached, ...old })); });
     for (const kind of ["movie","show"]) {
-      const ids = keys.split(",").filter(key => key.startsWith(kind+"-")).map(key => key.split("-")[1]);
+      const ids = missing.filter(key => key.startsWith(kind+"-")).map(key => key.split("-")[1]);
       for (let i=0; i<ids.length; i+=10) {
-        fetch("/api/movies/cards?kind="+kind+"&ids="+ids.slice(i,i+10).join(","), {signal:controller.signal})
+        const batch = ids.slice(i, i+10);
+        const markFailed = () => setCards(old => ({ ...old, ...Object.fromEntries(batch.map(id => [region+kind+"-"+id, old[region+kind+"-"+id] ?? null])) }));
+        fetch("/api/movies/cards?kind="+kind+"&ids="+batch.join(","), {signal:controller.signal})
           .then(r => r.ok ? r.json() : null)
           .then(data => {
-            if (data?.region !== region || controller.signal.aborted) return;
+            if (controller.signal.aborted) return;
+            if (data?.region !== region) return markFailed();
             const updates = Object.fromEntries(data.rows.map((m:Summary) => [region+kind+"-"+m.id, m]));
-            setCards(old => ({...old, ...updates}));
-          }).catch(() => {});
+            setCards(old => {
+              const next = { ...old, ...Object.fromEntries(batch.map(id => [region+kind+"-"+id, null])), ...updates };
+              writeCache(next);
+              return next;
+            });
+          }).catch(() => { if (!controller.signal.aborted) markFailed(); });
       }
     }
     return () => controller.abort();
