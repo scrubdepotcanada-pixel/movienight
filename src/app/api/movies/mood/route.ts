@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveAISuggestions, resolveAIShowSuggestions, getWatchProviders, getTVWatchProviders, discoverMovies, discoverTVShows, getMovieCertification, getTVShowCertification, type WatchProviders } from "@/lib/tmdb";
 import { getMoodRecommendationsAI } from "@/lib/openai";
 import { getMemberRestrictions } from "@/lib/member";
+import { isOwnMember } from "@/lib/session";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
 import db from "@/lib/db";
 
@@ -13,6 +14,10 @@ export async function POST(req: NextRequest) {
 
   if (!mood || typeof mood !== "string" || mood.trim().length === 0) {
     return NextResponse.json({ error: "Missing mood" }, { status: 400 });
+  }
+  // The profile's history is read and its saved recommendations are replaced below.
+  if (memberId && !(await isOwnMember(memberId))) {
+    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }
 
   const ct = contentType === "show" ? "show" : "movie";

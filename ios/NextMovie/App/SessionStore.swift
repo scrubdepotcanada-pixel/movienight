@@ -10,6 +10,9 @@ import Observation
 final class SessionStore {
     private(set) var session: SessionToken?
     var signInError: String?
+    /// Streaming country detected by the website (drives which services are offered).
+    private(set) var country = "US"
+    private var countryLoaded = false
 
     init() {
         if let stored = SessionKeychain.load(), !stored.isExpired() {
@@ -46,6 +49,14 @@ final class SessionStore {
         } catch APIError.unauthorized {
             signOut()
             throw APIError.unauthorized
+        }
+    }
+
+    func loadCountryIfNeeded() async {
+        guard !countryLoaded else { return }
+        if let detected = try? await APIClient().country() {
+            country = detected
+            countryLoaded = true
         }
     }
 

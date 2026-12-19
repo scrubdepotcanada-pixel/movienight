@@ -71,11 +71,19 @@ public struct Provider: Codable, Hashable, Sendable {
     public let providerId: Int
     public let providerName: String
     public let logoPath: String?
+    /// Equivalent listings the server merged into this one (e.g. Max tiers).
+    public let providerIds: [Int]?
 
-    public init(providerId: Int, providerName: String, logoPath: String? = nil) {
+    public init(providerId: Int, providerName: String, logoPath: String? = nil, providerIds: [Int]? = nil) {
         self.providerId = providerId
         self.providerName = providerName
         self.logoPath = logoPath
+        self.providerIds = providerIds
+    }
+
+    /// Same rule as the website's matchesProvider.
+    public func matches(_ id: Int) -> Bool {
+        providerId == id || (providerIds ?? []).contains(id)
     }
 }
 
@@ -85,13 +93,27 @@ public struct Member: Codable, Hashable, Identifiable, Sendable {
     public let avatar: String?
     public let age: Int?
     public let maxRating: String?
+    /// JSON array of TMDB provider ids, stored as text by the website (members.preferred_providers).
+    public let preferredProviders: String?
 
-    public init(id: Int, name: String, avatar: String? = nil, age: Int? = nil, maxRating: String? = nil) {
+    public init(id: Int, name: String, avatar: String? = nil, age: Int? = nil, maxRating: String? = nil, serviceIds: [Int] = []) {
         self.id = id
         self.name = name
         self.avatar = avatar
         self.age = age
         self.maxRating = maxRating
+        self.preferredProviders = serviceIds.isEmpty ? nil : "[" + serviceIds.map(String.init).joined(separator: ",") + "]"
+    }
+
+    /// The profile's streaming services; synced with the website.
+    public var serviceIds: [Int] {
+        guard let data = preferredProviders?.data(using: .utf8),
+              let ids = try? JSONDecoder().decode([Int].self, from: data) else { return [] }
+        return ids
+    }
+
+    public func withServices(_ ids: [Int]) -> Member {
+        Member(id: id, name: name, avatar: avatar, age: age, maxRating: maxRating, serviceIds: ids)
     }
 
     /// The cap the server applies: an explicit rating, else the age default.
@@ -154,6 +176,10 @@ public struct RecommendationsResponse: Decodable, Sendable {
 
 public struct GridResponse: Decodable, Sendable {
     public let movies: [Movie]
+}
+
+public struct GeoResponse: Decodable, Sendable {
+    public let country: String
 }
 
 /// Result of exchanging a Google/Apple identity token at /api/mobile/session.

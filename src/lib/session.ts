@@ -188,3 +188,13 @@ export async function clearGuestSession() {
   const cookieStore = await cookies();
   cookieStore.delete("guest_family_id");
 }
+
+// True when the profile belongs to the caller's family (signed-in or guest).
+export async function isOwnMember(memberId: unknown): Promise<boolean> {
+  const id = Number(memberId);
+  if (!Number.isSafeInteger(id) || id < 1) return false;
+  const familyId = await getOrCreateFamily();
+  if (!familyId) return false;
+  const rows = await db.execute({ sql: "SELECT 1 FROM members WHERE id = ? AND family_id = ?", args: [id, familyId] });
+  return rows.rows.length > 0;
+}

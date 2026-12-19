@@ -48,7 +48,9 @@ struct HomeView: View {
             }
             .navigationTitle("Next Movie")
             .navigationDestination(for: Member.self) { member in
-                PickerView(member: member)
+                PickerView(member: member) { updated in
+                    if let index = members.firstIndex(where: { $0.id == updated.id }) { members[index] = updated }
+                }
             }
             .sheet(isPresented: $showingNewProfile) {
                 NewProfileView { created in

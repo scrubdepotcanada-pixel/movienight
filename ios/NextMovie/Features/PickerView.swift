@@ -1,27 +1,84 @@
 import NextMovieCore
 import SwiftUI
 
-/// Pick 3+ movies you love; posters respect the profile's age cap.
+/// Pick 3+ favorites; posters respect the profile's age cap. Movies/Shows, genre and
+/// streaming services shape the results.
 struct PickerView: View {
     @Environment(SessionStore.self) private var store
-    let member: Member
+    @State private var member: Member
+    let onMemberChange: (Member) -> Void
 
+    @State private var kind: MediaKind = .movie
+    @State private var genre: Genre?
     @State private var movies: [Movie] = []
     @State private var selected: [Movie] = []
     @State private var page = 1
     @State private var loading = false
     @State private var error: String?
     @State private var showResults = false
+    @State private var editingServices = false
+    @State private var lastKind: MediaKind = .movie
+    @State private var loadToken = UUID()
 
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
     private let minimumPicks = 3
 
+    init(member: Member, onMemberChange: @escaping (Member) -> Void = { _ in }) {
+        _member = State(initialValue: member)
+        self.onMemberChange = onMemberChange
+    }
+
+    private var noun: String { kind == .show ? "shows" : "movies" }
+
     var body: some View {
         ScrollView {
-            Text("Tap 3 or more movies \(member.name) loves.")
-                .font(.headline)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal)
+            VStack(alignment: .leading, spacing: 14) {
+                Picker("Type", selection: Binding(get: { kind }, set: { newKind in
+                    // Movie and TV genre ids differ; drop a genre the other type doesn't have.
+                    if let current = genre, !Genre.all(for: newKind).contains(current) { genre = nil }
+                    kind = newKind
+                })) {
+                    Text("Movies").tag(MediaKind.movie)
+                    Text("Shows").tag(MediaKind.show)
+                }
+                .pickerStyle(.segmented)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        GenreChip(title: "All", selected: genre == nil) { genre = nil }
+                        ForEach(Genre.all(for: kind)) { item in
+                            GenreChip(title: item.name, selected: genre == item) { genre = item }
+                        }
+                    }
+                }
+
+                Button {
+                    editingServices = true
+                } label: {
+                    HStack {
+                        Image(systemName: "tv")
+                        Text(servicesSummary).lineLimit(1)
+                        Spacer()
+                        Text(member.serviceIds.isEmpty ? "Add" : "Edit").foregroundStyle(.tint)
+                    }
+                    .font(.subheadline)
+                    .padding(12)
+                    .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+
+                NavigationLink {
+                    MoodSearchView(member: member, kind: kind)
+                } label: {
+                    Label("Describe a mood instead", systemImage: "sparkles")
+                        .font(.subheadline.weight(.semibold))
+                }
+
+                Text("Tap 3 or more \(noun) \(member.name) loves.")
+                    .font(.headline)
+            }
+            .padding(.horizontal)
+
             LazyVGrid(columns: columns, spacing: 10) {
                 ForEach(movies) { movie in
                     let isSelected = selected.contains(movie)
@@ -50,14 +107,14 @@ struct PickerView: View {
             } else if loading {
                 ProgressView().padding()
             } else if !movies.isEmpty {
-                Button("Show more movies") { Task { await loadPage() } }.padding()
+                Button("Show more \(noun)") { Task { await loadPage() } }.padding()
             }
         }
         .safeAreaInset(edge: .bottom) {
             Button {
                 showResults = true
             } label: {
-                Text(selected.count >= minimumPicks ? "Find my movies" : "Pick \(minimumPicks - selected.count) more")
+                Text(selected.count >= minimumPicks ? "Find my \(noun)" : "Pick \(minimumPicks - selected.count) more")
                     .font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
@@ -69,9 +126,21 @@ struct PickerView: View {
         .navigationTitle("\(member.avatar ?? "") \(member.name)")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showResults) {
-            ResultsView(member: member, favorites: selected)
+            ResultsView(member: member, kind: kind, source: .favorites(selected, genre))
         }
-        .task { if movies.isEmpty { await loadPage() } }
+        .sheet(isPresented: $editingServices) {
+            ServicesSheet(member: member) { updated in
+                member = updated
+                onMemberChange(updated)
+            }
+        }
+        .task { await store.loadCountryIfNeeded() }
+        .task(id: "\(kind.rawValue)-\(genre?.id ?? 0)") { await reload() }
+    }
+
+    private var servicesSummary: String {
+        let names = StreamingService.names(for: member.serviceIds, region: store.country)
+        return names.isEmpty ? "Your streaming services" : names.joined(separator: ", ")
     }
 
     private func toggle(_ movie: Movie) {
@@ -82,18 +151,118 @@ struct PickerView: View {
         }
     }
 
+    /// Switching Movies/Shows starts a fresh pick; changing genre keeps picks made so far.
+    private func reload() async {
+        if kind != lastKind {
+            selected = []
+            lastKind = kind
+        }
+        movies = []
+        page = 1
+        loading = false
+        await loadPage()
+    }
+
     private func loadPage() async {
         guard !loading else { return }
+        // Only the latest request may update the grid; a filter change makes older ones stale.
+        let token = UUID()
+        loadToken = token
         loading = true
         error = nil
-        defer { loading = false }
         do {
-            let next = try await store.call { try await $0.popularGrid(page: page, maxRating: member.effectiveMaxRating) }
+            let next = try await store.call {
+                try await $0.popularGrid(kind: kind, page: page, maxRating: member.effectiveMaxRating, genre: genre)
+            }
+            guard token == loadToken else { return }
             let known = Set(movies.map(\.id))
             movies.append(contentsOf: next.filter { !known.contains($0.id) })
             page += 1
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't load movies."
+            guard token == loadToken, !Task.isCancelled else { return }
+            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't load \(noun)."
+        }
+        if token == loadToken { loading = false }
+    }
+}
+
+struct GenreChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(selected ? Color.accentColor : Color(white: 0.15), in: Capsule())
+                .foregroundStyle(selected ? Color.black : Color.primary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Choose the streaming services this profile pays for; picks on them rank first.
+struct ServicesSheet: View {
+    @Environment(SessionStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let member: Member
+    let onSave: (Member) -> Void
+
+    @State private var chosen: Set<Int> = []
+    @State private var saving = false
+    @State private var error: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(StreamingService.available(in: store.country)) { service in
+                        Button {
+                            if chosen.contains(service.id) { chosen.remove(service.id) } else { chosen.insert(service.id) }
+                        } label: {
+                            HStack {
+                                Text(service.name).foregroundStyle(.primary)
+                                Spacer()
+                                if chosen.contains(service.id) {
+                                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                                }
+                            }
+                        }
+                        .accessibilityAddTraits(chosen.contains(service.id) ? .isSelected : [])
+                    }
+                } footer: {
+                    Text("Picks you can watch tonight on these services show first. Also used on nextmovie.app.")
+                }
+                if let error {
+                    Text(error).foregroundStyle(.red)
+                }
+            }
+            .navigationTitle("Your services")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { Task { await save() } }.disabled(saving)
+                }
+            }
+            .onAppear { chosen = Set(member.serviceIds) }
+        }
+    }
+
+    private func save() async {
+        saving = true
+        defer { saving = false }
+        let ids = StreamingService.available(in: store.country).map(\.id).filter { chosen.contains($0) }
+        do {
+            try await store.call { try await $0.updateServices(memberId: member.id, serviceIds: ids) }
+            onSave(member.withServices(ids))
+            dismiss()
+        } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't save your services."
         }
     }
 }

@@ -178,3 +178,78 @@ func XCTAssertThrowsAsync<T>(_ expression: @autoclosure () async throws -> T, _ 
         XCTFail("Expected \(expected), got \(error)", file: file, line: line)
     }
 }
+
+final class FiltersTests: XCTestCase {
+    var client: APIClient!
+
+    override func setUp() {
+        StubProtocol.replies = [:]
+        StubProtocol.requests = []
+        StubProtocol.bodies = []
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        client = APIClient(baseURL: URL(string: "https://example.test")!, urlSession: URLSession(configuration: config))
+    }
+
+    func body(_ i: Int) throws -> [String: Any] {
+        try JSONSerialization.jsonObject(with: StubProtocol.bodies[i]) as! [String: Any]
+    }
+
+    func testGridGenreServiceAndShowsRouting() async throws {
+        StubProtocol.replies["GET /api/movies/popular-grid"] = .init(status: 200, body: #"{"movies":[]}"#)
+        StubProtocol.replies["GET /api/shows/popular-grid"] = .init(status: 200, body: #"{"movies":[]}"#)
+        let comedy = Genre.all(for: .movie).first { $0.name == "Comedy" }!
+        _ = try await client.popularGrid(kind: .movie, maxRating: .pg, genre: comedy, serviceId: 8)
+        _ = try await client.popularGrid(kind: .show, maxRating: .pg, genre: comedy, serviceId: 8)
+        XCTAssertEqual(StubProtocol.requests[0].url?.query, "page=1&genre=35&maxRating=PG&providerId=8")
+        XCTAssertEqual(StubProtocol.requests[1].url?.path, "/api/shows/popular-grid")
+        XCTAssertEqual(StubProtocol.requests[1].url?.query, "page=1&genre=35&maxRating=PG", "shows grid has no service filter")
+    }
+
+    func testRecommendationsSendGenreNameAndServices() async throws {
+        StubProtocol.replies["POST /api/shows/for-you"] = .init(status: 200, body: #"{"movies":[]}"#)
+        let crime = Genre.all(for: .show).first { $0.id == 80 }!
+        _ = try await client.recommendations(kind: .show, favorites: [Movie(id: 1, title: "Bluey")], memberId: 3,
+                                             genre: crime, serviceIds: [8, 15])
+        let b = try body(0)
+        XCTAssertEqual(StubProtocol.requests[0].url?.path, "/api/shows/for-you")
+        XCTAssertEqual(b["genreName"] as? String, "Crime")
+        XCTAssertEqual(b["preferredProviderIds"] as? [Int], [8, 15])
+    }
+
+    func testMoodAndServicesBodies() async throws {
+        StubProtocol.replies["POST /api/movies/mood"] = .init(status: 200, body: #"{"movies":[]}"#)
+        StubProtocol.replies["PATCH /api/members"] = .init(status: 200, body: #"{"success":true}"#)
+        StubProtocol.replies["GET /api/geo"] = .init(status: 200, body: #"{"country":"CA"}"#)
+        _ = try await client.moodPicks(mood: "cozy rainy day", kind: .show, memberId: 4)
+        try await client.updateServices(memberId: 4, serviceIds: [8, 230])
+        let country = try await client.country()
+        XCTAssertEqual(try body(0)["mood"] as? String, "cozy rainy day")
+        XCTAssertEqual(try body(0)["contentType"] as? String, "show")
+        XCTAssertEqual(try body(1)["preferredProviders"] as? [Int], [8, 230])
+        XCTAssertEqual(country, "CA")
+    }
+
+    func testMemberServicesRoundTrip() throws {
+        let json = #"{"id":4,"name":"Sam","avatar":"🦊","age":null,"max_rating":"PG","preferred_providers":"[8,15]"}"#
+        let member = try APIClient.decoder.decode(Member.self, from: Data(json.utf8))
+        XCTAssertEqual(member.serviceIds, [8, 15])
+        XCTAssertEqual(member.withServices([337]).serviceIds, [337])
+        XCTAssertEqual(member.withServices([]).serviceIds, [])
+    }
+
+    func testWatchableFirstUsesMergedProviderIds() {
+        let onMax = Movie(id: 1, title: "A", providers: WatchProviders(flatrate: [Provider(providerId: 384, providerName: "HBO Max", providerIds: [384, 1899])]))
+        let elsewhere = Movie(id: 2, title: "B", providers: WatchProviders(flatrate: [Provider(providerId: 8, providerName: "Netflix")]))
+        let rentOnly = Movie(id: 3, title: "C", providers: WatchProviders(rent: [Provider(providerId: 1899, providerName: "Max")]))
+        XCTAssertEqual(watchableFirst([elsewhere, rentOnly, onMax], serviceIds: [1899]).map(\.id), [1, 2, 3])
+        XCTAssertEqual(watchableFirst([elsewhere, onMax], serviceIds: []).map(\.id), [2, 1], "no services keeps server order")
+    }
+
+    func testServicesPerCountryMatchWebsite() {
+        XCTAssertEqual(StreamingService.available(in: "US").count, 8)
+        XCTAssertTrue(StreamingService.available(in: "CA").contains { $0.name == "Crave" })
+        XCTAssertFalse(StreamingService.available(in: "GB").contains { $0.name == "Hulu" })
+        XCTAssertEqual(StreamingService.names(for: [8, 230], region: "US"), ["Netflix", "Crave"])
+    }
+}

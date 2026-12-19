@@ -12,6 +12,7 @@
 		3ADEAEC3F4A1496BDB897CCB /* NextMovieApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50B560C8B619CEF163FC62D /* NextMovieApp.swift */; };
 		4E21B928A7F0941B7B2AE58A /* PickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B69521C0700879FC5A7EBEB3 /* PickerView.swift */; };
 		554A44D0D0B8E4D3034CBDB3 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2F1A817161F4D08945FC00 /* SignInView.swift */; };
+		6A0B824F0AE3DA030DBD9BC2 /* MoodSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8032102BA217E971E8D40FD7 /* MoodSearchView.swift */; };
 		6B5489181DE417BFA255BBE1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B60AD5C809B9BB863975CD62 /* GoogleSignIn */; };
 		6BD19097925F2A9C65380661 /* NextMovieCore in Frameworks */ = {isa = PBXBuildFile; productRef = 84AC852A163769002E317773 /* NextMovieCore */; };
 		7AEA63A330C119363E58FD70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */; };
@@ -31,6 +32,7 @@
 		52FD262C65B85A014D75151C /* NextMovie.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NextMovie.entitlements; sourceTree = "<group>"; };
 		666EC109CC7E080DFD824516 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		6D2F1A817161F4D08945FC00 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
+		8032102BA217E971E8D40FD7 /* MoodSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodSearchView.swift; sourceTree = "<group>"; };
 		8953D7DE64CD7298BEF992A9 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		A4C3072641F418E24DCBFFDB /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		B69521C0700879FC5A7EBEB3 /* PickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerView.swift; sourceTree = "<group>"; };
@@ -132,6 +134,7 @@
 			isa = PBXGroup;
 			children = (
 				C779BB132032D5BC89D0E6C9 /* HomeView.swift */,
+				8032102BA217E971E8D40FD7 /* MoodSearchView.swift */,
 				B69521C0700879FC5A7EBEB3 /* PickerView.swift */,
 				8953D7DE64CD7298BEF992A9 /* ResultsView.swift */,
 				FDCE9A7977C7BEDDF58768BA /* SavedPicksView.swift */,
@@ -220,6 +223,7 @@
 			files = (
 				F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */,
 				88928CC4E9CF934EDB8E4011 /* Keychain.swift in Sources */,
+				6A0B824F0AE3DA030DBD9BC2 /* MoodSearchView.swift in Sources */,
 				3ADEAEC3F4A1496BDB897CCB /* NextMovieApp.swift in Sources */,
 				4E21B928A7F0941B7B2AE58A /* PickerView.swift in Sources */,
 				36BB5C586D0A3F7DA5150D7E /* PosterView.swift in Sources */,

@@ -1,23 +1,35 @@
 import NextMovieCore
 import SwiftUI
 
+enum PickSource: Hashable {
+    case favorites([Movie], Genre?)
+    case mood(String)
+}
+
 struct ResultsView: View {
     @Environment(SessionStore.self) private var store
     let member: Member
-    let favorites: [Movie]
+    let kind: MediaKind
+    let source: PickSource
 
     @State private var movies: [Movie] = []
     @State private var savedIds: Set<Int> = []
     @State private var loading = true
     @State private var error: String?
 
+    private var loadingText: String {
+        switch source {
+        case .favorites(let favorites, _): return "Finding picks like \(favorites.prefix(3).map(\.title).joined(separator: ", "))…"
+        case .mood(let mood): return "Finding picks for “\(mood)”…"
+        }
+    }
+
     var body: some View {
         Group {
             if loading {
                 VStack(spacing: 16) {
                     ProgressView()
-                    Text("Finding picks like \(favorites.prefix(3).map(\.title).joined(separator: ", "))…")
-                        .multilineTextAlignment(.center)
+                    Text(loadingText).multilineTextAlignment(.center)
                     Text("This can take up to 30 seconds.").font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding()
@@ -25,10 +37,11 @@ struct ResultsView: View {
                 ErrorRetryView(message: error) { Task { await load() } }
             } else if movies.isEmpty {
                 ContentUnavailableView("No picks found", systemImage: "film",
-                                       description: Text("Try different favorites."))
+                                       description: Text("Try different favorites or another mood."))
             } else {
                 List(movies) { movie in
-                    ResultRow(movie: movie, saved: savedIds.contains(movie.id)) {
+                    ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
+                              onServices: movie.streams(on: member.serviceIds)) {
                         Task { await toggleSave(movie) }
                     }
                 }
@@ -44,9 +57,18 @@ struct ResultsView: View {
         loading = true
         error = nil
         do {
-            async let picks = store.call { try await $0.recommendations(favorites: favorites, memberId: member.id) }
             async let saved = store.call { try await $0.savedPicks() }
-            movies = try await picks.movies
+            let response: RecommendationsResponse
+            switch source {
+            case .favorites(let favorites, let genre):
+                response = try await store.call {
+                    try await $0.recommendations(kind: kind, favorites: favorites, memberId: member.id,
+                                                 genre: genre, serviceIds: member.serviceIds)
+                }
+            case .mood(let mood):
+                response = try await store.call { try await $0.moodPicks(mood: mood, kind: kind, memberId: member.id) }
+            }
+            movies = watchableFirst(response.movies, serviceIds: member.serviceIds)
             savedIds = Set((try? await saved.picks.map(\.id)) ?? [])
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't get picks. Please try again."
@@ -55,7 +77,7 @@ struct ResultsView: View {
     }
 
     private func toggleSave(_ movie: Movie) async {
-        let pick = SavedPick(id: movie.id, title: movie.title, kind: .movie)
+        let pick = SavedPick(id: movie.id, title: movie.title, kind: kind)
         let wasSaved = savedIds.contains(movie.id)
         if wasSaved { savedIds.remove(movie.id) } else { savedIds.insert(movie.id) }
         do {
@@ -70,7 +92,9 @@ struct ResultsView: View {
 
 struct ResultRow: View {
     let movie: Movie
+    let kind: MediaKind
     let saved: Bool
+    let onServices: Bool
     let onToggleSave: () -> Void
 
     var body: some View {
@@ -82,6 +106,11 @@ struct ResultRow: View {
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                if onServices {
+                    Label("On your services", systemImage: "checkmark.circle.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.green)
+                }
                 if let reason = movie.reason {
                     Text(reason).font(.callout).lineLimit(3)
                 }
@@ -92,8 +121,10 @@ struct ResultRow: View {
                     Button(action: onToggleSave) {
                         Label(saved ? "Saved" : "Save", systemImage: saved ? "heart.fill" : "heart")
                     }
-                    ShareLink(item: movie.webURL) {
-                        Label("Share", systemImage: "square.and.arrow.up")
+                    if kind == .movie {
+                        ShareLink(item: movie.webURL) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }
                     }
                 }
                 .font(.footnote)

@@ -57,19 +57,49 @@ public struct APIClient: Sendable {
         try await send("POST", "/api/members", body: member)
     }
 
-    public func popularGrid(page: Int = 1, maxRating: MaxRating?) async throws -> [Movie] {
+    static func base(_ kind: MediaKind) -> String { kind == .show ? "/api/shows" : "/api/movies" }
+
+    /// Popular titles to pick favorites from, capped at the profile's rating.
+    /// `serviceId` narrows movies to one streaming service (the shows grid doesn't support it).
+    public func popularGrid(kind: MediaKind = .movie, page: Int = 1, maxRating: MaxRating?,
+                            genre: Genre? = nil, serviceId: Int? = nil) async throws -> [Movie] {
         var query = [URLQueryItem(name: "page", value: String(page))]
+        if let genre { query.append(URLQueryItem(name: "genre", value: String(genre.id))) }
         if let maxRating, maxRating != .all { query.append(URLQueryItem(name: "maxRating", value: maxRating.rawValue)) }
-        let response: GridResponse = try await send("GET", "/api/movies/popular-grid", query: query)
+        if let serviceId, kind == .movie { query.append(URLQueryItem(name: "providerId", value: String(serviceId))) }
+        let response: GridResponse = try await send("GET", Self.base(kind) + "/popular-grid", query: query)
         return response.movies
     }
 
-    /// AI picks seeded by at least 3 favorites; the server applies the profile's age cap.
-    public func recommendations(favorites: [Movie], memberId: Int?) async throws -> RecommendationsResponse {
+    /// AI picks seeded by at least 3 favorites; the server applies the profile's age cap
+    /// and ranks titles on the profile's streaming services higher.
+    public func recommendations(kind: MediaKind = .movie, favorites: [Movie], memberId: Int?,
+                                genre: Genre? = nil, serviceIds: [Int] = []) async throws -> RecommendationsResponse {
         struct Pick: Encodable { let title: String; let tmdbId: Int }
-        struct Body: Encodable { let moviePicks: [Pick]; let memberId: Int? }
-        let body = Body(moviePicks: favorites.map { Pick(title: $0.title, tmdbId: $0.id) }, memberId: memberId)
-        return try await send("POST", "/api/movies/for-you", body: body, timeout: 120)
+        struct Body: Encodable {
+            let moviePicks: [Pick]; let memberId: Int?; let genreName: String?; let preferredProviderIds: [Int]?
+        }
+        let body = Body(moviePicks: favorites.map { Pick(title: $0.title, tmdbId: $0.id) }, memberId: memberId,
+                        genreName: genre?.name, preferredProviderIds: serviceIds.isEmpty ? nil : serviceIds)
+        return try await send("POST", Self.base(kind) + "/for-you", body: body, timeout: 120)
+    }
+
+    /// Picks from a free-text mood ("funny but not dumb") instead of favorites.
+    public func moodPicks(mood: String, kind: MediaKind = .movie, memberId: Int?) async throws -> RecommendationsResponse {
+        struct Body: Encodable { let mood: String; let contentType: MediaKind; let memberId: Int? }
+        return try await send("POST", "/api/movies/mood", body: Body(mood: mood, contentType: kind, memberId: memberId), timeout: 120)
+    }
+
+    /// Saves a profile's streaming services (the same field the website uses).
+    public func updateServices(memberId: Int, serviceIds: [Int]) async throws {
+        struct Body: Encodable { let memberId: Int; let preferredProviders: [Int] }
+        let _: EmptyResponse = try await send("PATCH", "/api/members", body: Body(memberId: memberId, preferredProviders: serviceIds))
+    }
+
+    /// The streaming country the website detects for this device (defaults to US).
+    public func country() async throws -> String {
+        let response: GeoResponse = try await send("GET", "/api/geo", authenticated: false)
+        return response.country
     }
 
     public func savedPicks() async throws -> SavedPicksResponse {
