@@ -1,6 +1,6 @@
 # XcodeGen spec. The generated NextMovie.xcodeproj is committed, so a Mac only needs Xcode:
 #   open ios/NextMovie.xcodeproj
-# After editing this file, regenerate the project with XcodeGen and commit both.
+# After editing this file, regenerate with ios/scripts/generate-project.sh (not plain xcodegen) and commit both.
 name: NextMovie
 options:
   bundleIdPrefix: app.nextmovie

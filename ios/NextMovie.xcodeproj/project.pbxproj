@@ -449,6 +449,7 @@
 /* Begin XCSwiftPackageProductDependency section */
 		84AC852A163769002E317773 /* NextMovieCore */ = {
 			isa = XCSwiftPackageProductDependency;
+			package = 712814B0AFD32F8AF34522C8 /* XCLocalSwiftPackageReference "NextMovieCore" */;
 			productName = NextMovieCore;
 		};
 		B60AD5C809B9BB863975CD62 /* GoogleSignIn */ = {
