@@ -12,16 +12,15 @@ struct LoadingPicksView: View {
     @State private var bouncing = false
     @State private var line = 0
 
-    private let lines = ["Matching your taste", "Checking ratings and where it streams", "Preparing your picks"]
-    private var noun: String { kind == .show ? "shows" : "movies" }
+    private let lines = [String(localized: "Matching your taste"), String(localized: "Checking ratings and where it streams"), String(localized: "Preparing your picks")]
 
     private var basis: String {
         switch source {
         case .favorites(let favorites, let genre):
-            let names = favorites.prefix(3).map(\.title).joined(separator: ", ")
-            return genre.map { "\($0.name) picks like \(names)" } ?? "Based on \(names)"
+            let names = titleList(favorites.prefix(3).map(\.title))
+            return genre.map { String(localized: "\($0.localizedName) picks like \(names)") } ?? String(localized: "Based on \(names)")
         case .mood(let mood):
-            return "For the mood “\(mood)”"
+            return String(localized: "For the mood “\(mood)”")
         }
     }
 
@@ -33,7 +32,7 @@ struct LoadingPicksView: View {
                 .frame(height: 170)
                 .offset(y: bouncing ? -16 : 0)
                 .accessibilityHidden(true)
-            Text("Finding \(member.name)’s perfect \(noun)…")
+            Text(kind == .show ? String(localized: "Finding \(member.name)’s perfect shows…") : String(localized: "Finding \(member.name)’s perfect movies…"))
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
             Text(basis)

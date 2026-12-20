@@ -28,16 +28,29 @@ public struct APIClient: Sendable {
 
     public let baseURL: URL
     public let session: SessionToken?
+    /// Website language for titles, overviews and AI reasons ("fa", "es", "fr"); nil means English.
+    public let language: String?
     private let urlSession: URLSession
 
-    public init(baseURL: URL = APIClient.production, session: SessionToken? = nil, urlSession: URLSession = .shared) {
+    /// Languages the website translates content into (src/lib/locales.ts).
+    public static let contentLanguages: Set<String> = ["fa", "es", "fr"]
+
+    /// The content language for the app's current localization, e.g. Bundle.main.preferredLocalizations.
+    public static func contentLanguage(for localizations: [String]) -> String? {
+        guard let code = localizations.first?.split(separator: "-").first.map(String.init)?.lowercased() else { return nil }
+        return contentLanguages.contains(code) ? code : nil
+    }
+
+    public init(baseURL: URL = APIClient.production, session: SessionToken? = nil, language: String? = nil,
+                urlSession: URLSession = .shared) {
         self.baseURL = baseURL
         self.session = session
+        self.language = language.flatMap { Self.contentLanguages.contains($0) ? $0 : nil }
         self.urlSession = urlSession
     }
 
     public func withSession(_ session: SessionToken?) -> APIClient {
-        APIClient(baseURL: baseURL, session: session, urlSession: urlSession)
+        APIClient(baseURL: baseURL, session: session, language: language, urlSession: urlSession)
     }
 
     // MARK: Endpoints
@@ -243,9 +256,11 @@ public struct APIClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         // Cookies are managed explicitly so stray web cookies never mix with the app session.
         request.httpShouldHandleCookies = false
-        if authenticated, let session {
-            request.setValue("\(session.cookieName)=\(session.token)", forHTTPHeaderField: "Cookie")
-        }
+        var cookies: [String] = []
+        if authenticated, let session { cookies.append("\(session.cookieName)=\(session.token)") }
+        // Same cookie the website sets for its language switcher.
+        if let language { cookies.append("locale=\(language)") }
+        if !cookies.isEmpty { request.setValue(cookies.joined(separator: "; "), forHTTPHeaderField: "Cookie") }
         if let body {
             request.httpBody = body
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

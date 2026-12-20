@@ -41,7 +41,7 @@ struct HomeView: View {
                                         Text(member.avatar ?? "🙂").font(.largeTitle)
                                         VStack(alignment: .leading) {
                                             Text(member.name).font(.headline)
-                                            Text(member.effectiveMaxRating.label).font(.subheadline).foregroundStyle(.secondary)
+                                            Text(member.effectiveMaxRating.localizedLabel).font(.subheadline).foregroundStyle(.secondary)
                                         }
                                     }
                                     .padding(.vertical, 4)
@@ -138,7 +138,7 @@ struct HomeView: View {
             members = updated
         } catch {
             guard token == loadID else { return }
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't load profiles."
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load profiles.")
         }
         loading = false
     }
@@ -190,7 +190,7 @@ struct NewProfileView: View {
                 }
                 Section {
                     Picker("Highest rating", selection: Binding(get: { rating }, set: { rating = $0; ratingTouched = true })) {
-                        ForEach(MaxRating.allCases.filter { $0 != .nc17 }, id: \.self) { Text($0.label).tag($0) }
+                        ForEach(MaxRating.allCases.filter { $0 != .nc17 }, id: \.self) { Text($0.localizedLabel).tag($0) }
                     }
                 } footer: {
                     Text("Picks for this profile never go above this rating.")
@@ -226,7 +226,7 @@ struct NewProfileView: View {
         } catch APIError.premiumRequired {
             limitReached = true
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't save the profile."
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't save the profile.")
         }
     }
 }
@@ -252,7 +252,7 @@ struct ProfilePicks: View {
             if history.needsImport {
                 if importFailed {
                     VStack(spacing: 16) {
-                        ErrorRetryView(message: "Couldn’t restore picks.") { Task { await restore() } }
+                        ErrorRetryView(message: String(localized: "Couldn’t restore picks.")) { Task { await restore() } }
                         Button("Continue without importing older picks") { history.importOnce([]) }
                     }
                 } else {
@@ -277,7 +277,7 @@ struct ProfilePicks: View {
                             Menu {
                                 Section("Saved categories") {
                                     ForEach(history.sessions) { entry in
-                                        Button(entry.title) { open(entry.kind, entry.source) }
+                                        Button(entry.localizedTitle) { open(entry.kind, entry.source) }
                                     }
                                 }
                                 Button("New category", systemImage: "plus") {
@@ -294,7 +294,7 @@ struct ProfilePicks: View {
                             }
                         }
                     }
-                    .confirmationDialog("Start over with \(current.title)?", isPresented: $reset, titleVisibility: .visible) {
+                    .confirmationDialog("Start over with \(current.localizedTitle)?", isPresented: $reset, titleVisibility: .visible) {
                         Button("Delete these picks and start over", role: .destructive) {
                             initialKind = current.kind
                             switch current.source {
@@ -425,8 +425,8 @@ private struct CategoryCard: View {
 
     private var basis: String {
         switch entry.source {
-        case .favorites(let favorites, _): return "Like " + favorites.prefix(2).map(\.title).joined(separator: ", ")
-        case .mood(let mood): return "Mood: \(mood)"
+        case .favorites(let favorites, _): return String(localized: "Like \(titleList(favorites.prefix(2).map(\.title)))")
+        case .mood(let mood): return String(localized: "Mood: \(mood)")
         }
     }
 
@@ -447,7 +447,7 @@ private struct CategoryCard: View {
             .frame(width: 44 + CGFloat(max(posters.count - 1, 0)) * 16, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 5) {
-                Text(entry.title).font(.headline).foregroundStyle(.white).lineLimit(1)
+                Text(entry.localizedTitle).font(.headline).foregroundStyle(.white).lineLimit(1)
                 Text(basis).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 if !entry.movies.isEmpty {
                     Text("\(entry.movies.count) picks waiting")

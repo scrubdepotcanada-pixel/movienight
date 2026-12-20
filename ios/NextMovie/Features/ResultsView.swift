@@ -51,10 +51,9 @@ struct ResultsView: View {
         switch session.source {
         case .favorites(let favorites, _):
             let names = favorites.prefix(3).map(\.title)
-            let list = names.count > 1 ? names.dropLast().joined(separator: ", ") + " & " + names.last! : names.joined()
-            return "Because you liked \(list)"
+            return String(localized: "Because you liked \(titleList(names))")
         case .mood(let mood):
-            return "For the mood “\(mood)”"
+            return String(localized: "For the mood “\(mood)”")
         }
     }
 
@@ -92,7 +91,7 @@ struct ResultsView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Button(action: onEditServices) {
-                    Label(member.serviceIds.isEmpty ? "Your services" :
+                    Label(member.serviceIds.isEmpty ? String(localized: "Your services") :
                             StreamingService.names(for: member.serviceIds, region: store.country).joined(separator: ", "),
                           systemImage: "tv")
                         .lineLimit(1)
@@ -103,7 +102,7 @@ struct ResultsView: View {
                     else if store.membership == nil { Task { await store.refreshMembership() } }
                     else { showLocked = true }
                 } label: {
-                    Label(activeFilters > 0 ? "Filters (\(activeFilters))" : "Filters",
+                    Label(activeFilters > 0 ? String(localized: "Filters (\(activeFilters))") : String(localized: "Filters"),
                           systemImage: (eligible || premium) ? "slider.horizontal.3" : "lock.fill")
                 }
             }
@@ -323,7 +322,7 @@ struct ResultRow: View {
             .onTapGesture { flip() }
 
             if let providers = movie.providers {
-                Text(providers.summary).font(.footnote).foregroundStyle(.secondary)
+                Text(providers.localizedSummary).font(.footnote).foregroundStyle(.secondary)
             }
             HStack(spacing: 10) {
                 Button(expanded ? "Close" : "Details", action: flip)
@@ -432,7 +431,7 @@ struct ResultRow: View {
     }
 
     private var facts: String {
-        [movie.year, movie.certification, details?.runtime.map { "\($0) min" },
+        [movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min") },
          movie.voteAverage.map { String(format: "★ %.1f", $0) }]
             .compactMap { $0 }.joined(separator: " · ")
     }
@@ -465,7 +464,7 @@ struct ResultRow: View {
             PosterView(movie: movie, width: 185).frame(width: 90)
             VStack(alignment: .leading, spacing: 6) {
                 Text(movie.title).font(.headline)
-                Text([movie.year, movie.certification, details?.runtime.map { "\($0) min" },
+                Text([movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min") },
                       movie.voteAverage.map { String(format: "★ %.1f", $0) }]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -493,7 +492,7 @@ struct ResultRow: View {
                 Text(kind == .show ? "Created by \(director)" : "Directed by \(director)")
             }
             if let cast = details.cast, !cast.isEmpty {
-                Text("Cast: " + cast.map(\.name).joined(separator: ", ")).font(.subheadline)
+                Text("Cast: \(cast.map(\.name).joined(separator: ", "))").font(.subheadline)
             }
         } else if unavailable {
             Text("More details unavailable.").foregroundStyle(.secondary)
@@ -532,12 +531,12 @@ private struct RefineSheet: View {
                 }
                 ForEach(PickFilter.allCases) { feature in
                     if access.contains(feature) {
-                        Section(feature.label) { control(feature) }
+                        Section(feature.localizedLabel) { control(feature) }
                     } else if eligible {
                         if rewards.state?.used.contains(feature) == true {
-                            LabeledContent(feature.label, value: "Used today in other picks")
+                            LabeledContent(feature.localizedLabel, value: String(localized: "Used today in other picks"))
                         } else {
-                            Button("Watch test ad · Unlock \(feature.label)", systemImage: "play.rectangle") {
+                            Button("Watch test ad · Unlock \(feature.localizedLabel)", systemImage: "play.rectangle") {
                                 Task { await rewards.watch(feature, store, member, sessionID) }
                             }
                             .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
@@ -613,10 +612,10 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
             state = result
             earned = nil
             if let feature, !result.unlocked.contains(feature) {
-                issue = "This filter was already unlocked in another set of picks today."
+                issue = String(localized: "This filter was already unlocked in another set of picks today.")
             }
         } catch {
-            issue = earned == nil ? "Couldn’t verify daily unlocks." : "Couldn’t save this unlock. Try again here."
+            issue = earned == nil ? String(localized: "Couldn’t verify daily unlocks.") : String(localized: "Couldn’t save this unlock. Try again here.")
         }
     }
 
@@ -659,7 +658,7 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
     }
 
     private func unavailable() {
-        issue = "Test ad unavailable. Your picks and daily unlocks are unchanged."
+        issue = String(localized: "Test ad unavailable. Your picks and daily unlocks are unchanged.")
         ad = nil
         busy = false
     }

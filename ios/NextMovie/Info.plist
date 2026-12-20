@@ -12,6 +12,13 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>fa</string>
+		<string>es</string>
+		<string>fr</string>
+	</array>
 	<key>CFBundleName</key>
 	<string>$(PRODUCT_NAME)</string>
 	<key>CFBundlePackageType</key>
@@ -31,14 +38,14 @@
 	<string>1</string>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
-	<key>NextMovieRewardedUnit</key>
-	<string>$(ADMOB_REWARDED_UNIT)</string>
 	<key>GADDelayAppMeasurementInit</key>
 	<true/>
 	<key>GIDClientID</key>
 	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NextMovieRewardedUnit</key>
+	<string>$(ADMOB_REWARDED_UNIT)</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

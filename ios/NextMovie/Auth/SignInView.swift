@@ -57,7 +57,7 @@ struct SignInView: View {
               let tokenData = credential.identityToken,
               let token = String(data: tokenData, encoding: .utf8) else {
             if case .failure(let error) = result, (error as? ASAuthorizationError)?.code == .canceled { return }
-            store.signInError = "Sign in with Apple didn't complete. Please try again."
+            store.signInError = String(localized: "Sign in with Apple didn't complete. Please try again.")
             return
         }
         // Apple only shares the name on the very first sign-in.
@@ -79,13 +79,13 @@ struct SignInView: View {
             do {
                 let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: presenter)
                 guard let token = result.user.idToken?.tokenString else {
-                    store.signInError = "Google didn't return a sign-in token. Please try again."
+                    store.signInError = String(localized: "Google didn't return a sign-in token. Please try again.")
                     return
                 }
                 await store.signIn(provider: .google, identityToken: token, fullName: result.user.profile?.name)
             } catch {
                 if (error as NSError).code == GIDSignInError.canceled.rawValue { return }
-                store.signInError = "Google sign-in didn't complete. Please try again."
+                store.signInError = String(localized: "Google sign-in didn't complete. Please try again.")
             }
         }
     }

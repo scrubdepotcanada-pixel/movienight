@@ -29,7 +29,7 @@ struct SavedPicksView: View {
                                     Text(pick.kind == .movie ? "Movie" : "TV show")
                                         .font(.caption).foregroundStyle(.secondary)
                                     if let services = pick.streamingOn, !services.isEmpty {
-                                        Text("Streaming now on " + services.joined(separator: ", "))
+                                        Text("Streaming now on \(services.joined(separator: ", "))")
                                             .font(.footnote).foregroundStyle(.green)
                                     }
                                 }
@@ -55,7 +55,7 @@ struct SavedPicksView: View {
         do {
             picks = try await store.call { try await $0.savedPicks() }.picks
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't load saved picks."
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load saved picks.")
         }
         loading = false
     }
@@ -90,7 +90,7 @@ private struct SavedTitleView: View {
             if let details {
                 content(details)
             } else if failed {
-                ErrorRetryView(message: "Couldn’t load details for \(pick.title).") {
+                ErrorRetryView(message: String(localized: "Couldn’t load details for \(pick.title).")) {
                     Task { await load() }
                 }
             } else {
@@ -106,8 +106,8 @@ private struct SavedTitleView: View {
         let movie = Movie(id: pick.id, title: pick.title, posterPath: details.posterPath,
                           releaseDate: details.releaseDate)
         let facts = [movie.year, details.certification,
-                     details.runtime.map { pick.kind == .movie ? "\($0) min" : "\($0) min per episode" },
-                     details.seasons.map { $0 == 1 ? "1 season" : "\($0) seasons" },
+                     details.runtime.map { pick.kind == .movie ? String(localized: "\($0) min") : String(localized: "\($0) min per episode") },
+                     details.seasons.map { $0 == 1 ? String(localized: "1 season") : String(localized: "\($0) seasons") },
                      details.voteAverage.flatMap { $0 > 0 ? String(format: "★ %.1f", $0) : nil }]
             .compactMap { $0 }.joined(separator: " · ")
         return ScrollView {
@@ -125,7 +125,7 @@ private struct SavedTitleView: View {
                     }
                 }
                 if let services = pick.streamingOn, !services.isEmpty {
-                    Label("Stream on " + services.joined(separator: ", "), systemImage: "tv")
+                    Label(String(localized: "Stream on \(services.joined(separator: ", "))"), systemImage: "tv")
                         .foregroundStyle(.green)
                 }
                 Button {

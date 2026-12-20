@@ -36,7 +36,6 @@ struct PickerView: View {
         self.onMemberChange = onMemberChange
     }
 
-    private var noun: String { kind == .show ? "shows" : "movies" }
 
     private var existing: PickSession? {
         history.find(kind: kind, source: .favorites([], genre))
@@ -57,9 +56,9 @@ struct PickerView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        GenreChip(title: "All", selected: genre == nil) { genre = nil }
+                        GenreChip(title: String(localized: "All"), selected: genre == nil) { genre = nil }
                         ForEach(Genre.all(for: kind)) { item in
-                            GenreChip(title: item.name, selected: genre == item) { genre = item }
+                            GenreChip(title: item.localizedName, selected: genre == item) { genre = item }
                         }
                     }
                 }
@@ -89,7 +88,7 @@ struct PickerView: View {
             }
             .padding(.horizontal)
             if let existing {
-                Button("Continue " + existing.title) { onOpen(kind, existing.source) }
+                Button(String(localized: "Continue \(existing.localizedTitle)")) { onOpen(kind, existing.source) }
                     .buttonStyle(.borderedProminent).padding()
             } else {
                 newPicks
@@ -122,7 +121,7 @@ struct PickerView: View {
         Button {
             onOpen(kind, .favorites(selected, genre))
         } label: {
-            Text(selected.count >= minimumPicks ? "Get \(member.name)’s recommendations" : "Pick \(minimumPicks - selected.count) more")
+            Text(selected.count >= minimumPicks ? String(localized: "Get \(member.name)’s recommendations") : String(localized: "Pick \(minimumPicks - selected.count) more"))
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
         }
@@ -133,7 +132,7 @@ struct PickerView: View {
     }
 
     @ViewBuilder private var newPicks: some View {
-        Text("Tap 3 or more \(noun) \(member.name) loves.").font(.headline)
+        Text(kind == .show ? String(localized: "Tap 3 or more shows \(member.name) loves.") : String(localized: "Tap 3 or more movies \(member.name) loves.")).font(.headline)
         LazyVGrid(columns: columns, spacing: 10) {
             ForEach(movies) { movie in
                 let isSelected = selected.contains(movie)
@@ -162,13 +161,13 @@ struct PickerView: View {
         } else if loading {
             ProgressView().padding()
         } else if !movies.isEmpty {
-            Button("Show more \(noun)") { Task { await loadPage() } }.padding()
+            Button(kind == .show ? String(localized: "Show more shows") : String(localized: "Show more movies")) { Task { await loadPage() } }.padding()
         }
     }
 
     private var servicesSummary: String {
         let names = StreamingService.names(for: member.serviceIds, region: store.country)
-        return names.isEmpty ? "Your streaming services" : names.joined(separator: ", ")
+        return names.isEmpty ? String(localized: "Your streaming services") : names.joined(separator: ", ")
     }
 
     private func toggle(_ movie: Movie) {
@@ -208,7 +207,7 @@ struct PickerView: View {
             page += 1
         } catch {
             guard token == loadToken, !Task.isCancelled else { return }
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't load \(noun)."
+            self.error = (error as? LocalizedError)?.errorDescription ?? (kind == .show ? String(localized: "Couldn't load shows.") : String(localized: "Couldn't load movies."))
         }
         if token == loadToken { loading = false }
     }
@@ -292,7 +291,7 @@ struct ServicesSheet: View {
             onSave(member.withServices(ids))
             dismiss()
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't save your services."
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't save your services.")
         }
     }
 }

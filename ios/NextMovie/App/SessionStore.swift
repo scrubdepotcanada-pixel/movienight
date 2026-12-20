@@ -47,17 +47,19 @@ final class SessionStore {
         }
     }
 
-    var client: APIClient { APIClient(session: session) }
+    var client: APIClient { APIClient(session: session, language: Self.contentLanguage) }
+    /// Movie content follows the app's language (the iPhone language, or the one chosen for Next Movie in Settings).
+    static let contentLanguage = APIClient.contentLanguage(for: Bundle.main.preferredLocalizations)
     var isSignedIn: Bool { session != nil }
 
     func signIn(provider: IdentityProvider, identityToken: String, fullName: String?) async {
         signInError = nil
         do {
-            let newSession = try await APIClient().exchangeIdentity(provider: provider, identityToken: identityToken, fullName: fullName)
+            let newSession = try await APIClient(language: Self.contentLanguage).exchangeIdentity(provider: provider, identityToken: identityToken, fullName: fullName)
             SessionKeychain.save(newSession)
             session = newSession
         } catch {
-            signInError = (error as? LocalizedError)?.errorDescription ?? "Sign-in failed. Please try again."
+            signInError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Sign-in failed. Please try again.")
         }
     }
 
@@ -100,7 +102,7 @@ final class SessionStore {
 
     func loadCountryIfNeeded() async {
         guard !countryLoaded else { return }
-        if let detected = try? await APIClient().country() {
+        if let detected = try? await APIClient(language: Self.contentLanguage).country() {
             country = detected
             countryLoaded = true
         }

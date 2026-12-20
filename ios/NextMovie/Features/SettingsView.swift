@@ -17,11 +17,22 @@ struct SettingsView: View {
             List {
                 Section("Account") {
                     if let user = store.session?.user {
-                        LabeledContent("Signed in as", value: user.email ?? user.name ?? "Your account")
+                        LabeledContent("Signed in as", value: user.email ?? user.name ?? String(localized: "Your account"))
                     }
-                    LabeledContent("Plan", value: store.membership.map { $0.isPremium ? "Premium · Ad-free" : "Free" } ?? "…")
+                    LabeledContent("Plan", value: store.membership.map { $0.isPremium ? String(localized: "Premium · Ad-free") : String(localized: "Free") } ?? "…")
                 }
 
+                Section {
+                    // iOS keeps a per-app language in Settings → Next Movie → Language.
+                    Button {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    } label: {
+                        LabeledContent("Language", value: currentLanguage)
+                    }
+                    .foregroundStyle(.primary)
+                } footer: {
+                    Text("Change the app’s language in iPhone Settings. Movie titles, descriptions and picks follow it too.")
+                }
                 if store.offersCheckout {
                     Button("All filters without ads · Premium") { showPlans = true }
                 }
@@ -75,13 +86,18 @@ struct SettingsView: View {
         }
     }
 
+    private var currentLanguage: String {
+        let code = Bundle.main.preferredLocalizations.first ?? "en"
+        return Locale.current.localizedString(forLanguageCode: code)?.capitalized(with: Locale.current) ?? code
+    }
+
     private func deleteAccount() async {
         deleting = true
         deleteError = nil
         do {
             try await store.deleteAccount()
         } catch {
-            deleteError = (error as? LocalizedError)?.errorDescription ?? "Couldn't delete your account. Please try again."
+            deleteError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't delete your account. Please try again.")
         }
         deleting = false
     }
@@ -110,7 +126,7 @@ struct PremiumPlansView: View {
                                 selected = plan
                             } label: {
                                 HStack {
-                                    Text(plan.label).foregroundStyle(.primary)
+                                    Text(plan.localizedLabel).foregroundStyle(.primary)
                                     Spacer()
                                     Image(systemName: selected == plan ? "checkmark.circle.fill" : "circle")
                                 }
@@ -144,7 +160,7 @@ struct PremiumPlansView: View {
         working = true
         defer { working = false }
         guard await Storefront.current?.countryCode == "USA" else {
-            message = "Checkout is unavailable in this storefront."
+            message = String(localized: "Checkout is unavailable in this storefront.")
             return
         }
         do {
@@ -154,11 +170,11 @@ struct PremiumPlansView: View {
                 if opened { dismiss() }
                 else {
                     store.awaitingCheckout = false
-                    message = "Couldn’t open Stripe. Try again."
+                    message = String(localized: "Couldn’t open Stripe. Try again.")
                 }
             }
         } catch {
-            message = (error as? LocalizedError)?.errorDescription ?? "Checkout is unavailable. Try again."
+            message = (error as? LocalizedError)?.errorDescription ?? String(localized: "Checkout is unavailable. Try again.")
         }
     }
 }

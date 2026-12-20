@@ -439,3 +439,27 @@ extension APIClientTests {
         catch APIError.invalidResponse {}
     }
 }
+
+final class LanguageTests: XCTestCase {
+    func testContentLanguageFromLocalization() {
+        XCTAssertEqual(APIClient.contentLanguage(for: ["fa"]), "fa")
+        XCTAssertEqual(APIClient.contentLanguage(for: ["es-MX", "en"]), "es")
+        XCTAssertEqual(APIClient.contentLanguage(for: ["fr-CA"]), "fr")
+        XCTAssertNil(APIClient.contentLanguage(for: ["en"]))
+        XCTAssertNil(APIClient.contentLanguage(for: ["de"]), "only languages the website translates")
+        XCTAssertNil(APIClient.contentLanguage(for: []))
+    }
+
+    func testLocaleCookieSentWithAndWithoutSession() {
+        let session = SessionToken(token: "t", cookieName: "authjs.session-token", expiresAt: Date().addingTimeInterval(60),
+                                   user: SessionUser(id: "u", email: nil, name: nil))
+        let fa = APIClient(baseURL: URL(string: "https://example.test")!, session: session, language: "fa")
+        XCTAssertEqual(fa.makeRequest("GET", "/api/members").value(forHTTPHeaderField: "Cookie"),
+                       "authjs.session-token=t; locale=fa")
+        XCTAssertEqual(fa.makeRequest("GET", "/api/geo", authenticated: false).value(forHTTPHeaderField: "Cookie"), "locale=fa")
+        XCTAssertEqual(fa.withSession(nil).language, "fa", "language survives session changes")
+        let english = APIClient(baseURL: URL(string: "https://example.test")!, session: session, language: "en")
+        XCTAssertEqual(english.makeRequest("GET", "/api/members").value(forHTTPHeaderField: "Cookie"), "authjs.session-token=t")
+        XCTAssertNil(APIClient(baseURL: URL(string: "https://example.test")!).makeRequest("GET", "/x").value(forHTTPHeaderField: "Cookie"))
+    }
+}

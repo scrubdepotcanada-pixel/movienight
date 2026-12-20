@@ -39,6 +39,7 @@ targets:
       path: NextMovie/Info.plist
       properties:
         CFBundleDisplayName: Next Movie
+        CFBundleLocalizations: [en, fa, es, fr]
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "1"
         UILaunchScreen:
