@@ -33,7 +33,8 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const familyId = await getOrCreateFamily();
   if (!familyId) return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-  let { name, avatar, age, maxRating } = await req.json();
+  const { name: requestedName, avatar, age, maxRating } = await req.json();
+  let name = requestedName;
 
   if (!name || !name.trim()) {
     return NextResponse.json({ error: "Name is required" }, { status: 400 });
@@ -156,12 +157,15 @@ export async function DELETE(req: NextRequest) {
   }
 
   await db.batch([
+    { sql: "DELETE FROM swipe_votes WHERE member_id = ?", args: [memberId] },
+    { sql: "DELETE FROM watchlist WHERE member_id = ?", args: [memberId] },
+    { sql: "DELETE FROM archived_picker_sessions WHERE member_id = ?", args: [memberId] },
     { sql: "DELETE FROM recommendations WHERE member_id = ?", args: [memberId] },
     { sql: "DELETE FROM watched_movies WHERE member_id = ?", args: [memberId] },
     { sql: "DELETE FROM disliked_movies WHERE member_id = ?", args: [memberId] },
     { sql: "DELETE FROM liked_movies WHERE member_id = ?", args: [memberId] },
-    { sql: "DELETE FROM members WHERE id = ?", args: [memberId] },
-  ]);
+    { sql: "DELETE FROM members WHERE id = ? AND family_id = ?", args: [memberId, familyId] },
+  ], "write");
 
   return NextResponse.json({ success: true });
 }

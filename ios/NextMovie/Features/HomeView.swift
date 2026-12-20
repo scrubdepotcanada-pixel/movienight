@@ -8,6 +8,10 @@ struct HomeView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var showingNewProfile = false
+    @State private var selectedForDeletion: Member?
+    @State private var deletingID: Int?
+    @State private var deletionFailed = false
+    @State private var loadID = UUID()
 
     var body: some View {
         NavigationStack {
@@ -37,6 +41,19 @@ struct HomeView: View {
                                         }
                                     }
                                     .padding(.vertical, 4)
+                                    .overlay(alignment: .trailing) {
+                                        if deletingID == member.id { ProgressView() }
+                                    }
+                                }
+                                .disabled(deletingID != nil)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button {
+                                        selectedForDeletion = member
+                                    } label: {
+                                        Label("Delete", systemImage: "trash")
+                                    }
+                                    .tint(.red)
+                                    .disabled(deletingID != nil)
                                 }
                             }
                         }
@@ -47,6 +64,20 @@ struct HomeView: View {
                 }
             }
             .navigationTitle("Next Movie")
+            .confirmationDialog("Delete \(selectedForDeletion?.name ?? "profile")?",
+                                isPresented: Binding(get: { selectedForDeletion != nil },
+                                                     set: { if !$0 { selectedForDeletion = nil } }),
+                                titleVisibility: .visible, presenting: selectedForDeletion) { member in
+                Button("Delete profile", role: .destructive) { Task { await remove(member) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("This permanently deletes this profile, its recommendations and ratings. Your account, heart saves and other profiles stay.")
+            }
+            .alert("Couldn’t delete profile", isPresented: $deletionFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Refresh the list and try again.")
+            }
             .navigationDestination(for: Member.self) { member in
                 ProfilePicks(member: member, history: store.history(for: member)) { updated in
                     if let index = members.firstIndex(where: { $0.id == updated.id }) { members[index] = updated }
@@ -62,11 +93,30 @@ struct HomeView: View {
         }
     }
 
+    private func remove(_ member: Member) async {
+        guard deletingID == nil else { return }
+        deletingID = member.id
+        loadID = UUID()
+        defer { deletingID = nil }
+        do {
+            try await store.deleteProfile(member)
+            members.removeAll { $0.id == member.id }
+        } catch {
+            deletionFailed = true
+        }
+    }
+
     private func load() async {
+        guard deletingID == nil else { return }
+        let token = UUID()
+        loadID = token
         error = nil
         do {
-            members = try await store.call { try await $0.members() }
+            let updated = try await store.call { try await $0.members() }
+            guard token == loadID else { return }
+            members = updated
         } catch {
+            guard token == loadID else { return }
             self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't load profiles."
         }
         loading = false

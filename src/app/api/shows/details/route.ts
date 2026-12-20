@@ -34,6 +34,9 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     trailerKey: youtubeTrailer(details.videos?.results),
+    poster_path: details.poster_path,
+    release_date: details.first_air_date,
+    vote_average: details.vote_average,
     overview: details.overview,
     runtime: avgRuntime,
     genres,

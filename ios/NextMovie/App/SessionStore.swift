@@ -45,6 +45,13 @@ final class SessionStore {
         return history
     }
 
+    func deleteProfile(_ member: Member) async throws {
+        let saved = history(for: member)
+        try await call { try await $0.deleteMember(id: member.id) }
+        saved.erase()
+        histories.removeValue(forKey: member.id)
+    }
+
     func signOut() {
         histories.removeAll()
         GIDSignIn.sharedInstance.signOut()

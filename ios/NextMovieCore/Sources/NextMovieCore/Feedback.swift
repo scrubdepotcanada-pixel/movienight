@@ -5,6 +5,10 @@ public struct TitleDetails: Decodable, Sendable {
         public let name: String
         public let character: String?
     }
+    public let posterPath: String?
+    public let releaseDate: String?
+    public let certification: String?
+    public let voteAverage: Double?
     public let overview: String?
     public let runtime: Int?
     public let seasons: Int?

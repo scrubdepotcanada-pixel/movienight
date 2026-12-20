@@ -57,6 +57,13 @@ public struct APIClient: Sendable {
         try await send("POST", "/api/members", body: member)
     }
 
+    public func deleteMember(id: Int) async throws {
+        struct Body: Encodable { let memberId: Int }
+        struct Confirmation: Decodable { let success: Bool }
+        let result: Confirmation = try await send("DELETE", "/api/members", body: Body(memberId: id))
+        guard result.success else { throw APIError.invalidResponse }
+    }
+
     static func base(_ kind: MediaKind) -> String { kind == .show ? "/api/shows" : "/api/movies" }
 
     /// Popular titles to pick favorites from, capped at the profile's rating.

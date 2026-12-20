@@ -334,3 +334,36 @@ extension APIClientTests {
         XCTAssertNil((body["moviePicks"] as? [[String: Any]])?.first?["tmdbId"])
     }
 }
+
+extension APIClientTests {
+    func testDeleteProfileRequiresConfirmationFromServer() async throws {
+        let route = "DELETE /api/members"
+        StubProtocol.replies[route] = .init(status: 200, body: #"{"success":true}"#)
+        try await client.deleteMember(id: 7)
+        XCTAssertEqual(try json()["memberId"] as? Int, 7)
+        XCTAssertNotNil(StubProtocol.requests.first?.value(forHTTPHeaderField: "Cookie"))
+        for reply in [StubProtocol.Reply(status: 404, body: "{}"), .init(status: 200, body: #"{"success":false}"#)] {
+            StubProtocol.replies[route] = reply
+            do {
+                try await client.deleteMember(id: 7)
+                XCTFail("Unconfirmed deletion should fail")
+            } catch { XCTAssertTrue(error is APIError) }
+        }
+    }
+
+    func testSavedDetailsWithSameMovieAndShowId() async throws {
+        StubProtocol.replies["GET /api/movies/details"] = .init(status: 200, body: """
+        {"poster_path":"/film.jpg","release_date":"2020-05-01","certification":"PG","vote_average":7.2}
+        """)
+        StubProtocol.replies["GET /api/shows/details"] = .init(status: 200, body: """
+        {"poster_path":"/show.jpg","release_date":"2017-01-01","seasons":4,"overview":"TV"}
+        """)
+        let film = try await client.details(for: 10, kind: .movie)
+        let show = try await client.details(for: 10, kind: .show)
+        XCTAssertEqual(film.certification, "PG")
+        XCTAssertEqual(film.voteAverage, 7.2)
+        XCTAssertEqual(show.posterPath, "/show.jpg")
+        XCTAssertEqual(show.releaseDate, "2017-01-01")
+        XCTAssertEqual(show.seasons, 4)
+    }
+}

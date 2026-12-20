@@ -1,5 +1,6 @@
 import NextMovieCore
 import SwiftUI
+import SafariServices
 
 struct SavedPicksView: View {
     @Environment(SessionStore.self) private var store
@@ -21,17 +22,16 @@ struct SavedPicksView: View {
                                            description: Text("Tap Save on a recommendation to keep it here. Saved picks sync with nextmovie.app."))
                 } else {
                     List {
-                        ForEach(picks) { pick in
-                            VStack(alignment: .leading, spacing: 4) {
-                                if pick.kind == .movie {
-                                    Link(pick.title, destination: URL(string: "https://www.nextmovie.app/movies/\(pick.id)")!)
-                                        .font(.headline)
-                                } else {
+                        ForEach(picks, id: \.mediaKey) { pick in
+                            NavigationLink(value: pick) {
+                                VStack(alignment: .leading, spacing: 4) {
                                     Text(pick.title).font(.headline)
-                                }
-                                if let services = pick.streamingOn, !services.isEmpty {
-                                    Text("Streaming now on " + services.joined(separator: ", "))
-                                        .font(.footnote).foregroundStyle(.green)
+                                    Text(pick.kind == .movie ? "Movie" : "TV show")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                    if let services = pick.streamingOn, !services.isEmpty {
+                                        Text("Streaming now on " + services.joined(separator: ", "))
+                                            .font(.footnote).foregroundStyle(.green)
+                                    }
                                 }
                             }
                         }
@@ -42,6 +42,9 @@ struct SavedPicksView: View {
                 }
             }
             .navigationTitle("Saved")
+            .navigationDestination(for: SavedPick.self) { pick in
+                SavedTitleView(pick: pick)
+            }
             .task { await load() }
             .refreshable { await load() }
         }
@@ -69,4 +72,113 @@ struct SavedPicksView: View {
             }
         }
     }
+}
+
+private extension SavedPick {
+    var mediaKey: String { "\(kind.rawValue)-\(id)" }
+}
+
+private struct SavedTitleView: View {
+    @Environment(SessionStore.self) private var store
+    let pick: SavedPick
+    @State private var details: TitleDetails?
+    @State private var failed = false
+    @State private var showingTrailer = false
+
+    var body: some View {
+        Group {
+            if let details {
+                content(details)
+            } else if failed {
+                ErrorRetryView(message: "Couldn’t load details for \(pick.title).") {
+                    Task { await load() }
+                }
+            } else {
+                ProgressView("Loading details…")
+            }
+        }
+        .navigationTitle(pick.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { if details == nil { await load() } }
+    }
+
+    private func content(_ details: TitleDetails) -> some View {
+        let movie = Movie(id: pick.id, title: pick.title, posterPath: details.posterPath,
+                          releaseDate: details.releaseDate)
+        let facts = [movie.year, details.certification,
+                     details.runtime.map { pick.kind == .movie ? "\($0) min" : "\($0) min per episode" },
+                     details.seasons.map { $0 == 1 ? "1 season" : "\($0) seasons" },
+                     details.voteAverage.flatMap { $0 > 0 ? String(format: "★ %.1f", $0) : nil }]
+            .compactMap { $0 }.joined(separator: " · ")
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .top, spacing: 16) {
+                    if movie.posterPath != nil {
+                        PosterView(movie: movie).frame(width: 110)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(pick.title).font(.title2.bold())
+                        if !facts.isEmpty { Text(facts).font(.subheadline).foregroundStyle(.secondary) }
+                        if let genres = details.genres, !genres.isEmpty {
+                            Text(genres.joined(separator: " · ")).font(.subheadline)
+                        }
+                    }
+                }
+                if let services = pick.streamingOn, !services.isEmpty {
+                    Label("Stream on " + services.joined(separator: ", "), systemImage: "tv")
+                        .foregroundStyle(.green)
+                }
+                Button {
+                    showingTrailer = true
+                } label: {
+                    Label(details.trailerURL == nil ? "Find trailer on YouTube" : "Watch trailer",
+                          systemImage: "play.fill")
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.borderedProminent)
+                if let overview = details.overview, !overview.isEmpty {
+                    Text(overview).lineSpacing(4)
+                }
+                if let director = details.director {
+                    Text(pick.kind == .show ? "Created by \(director)" : "Directed by \(director)").font(.headline)
+                }
+                if let cast = details.cast, !cast.isEmpty {
+                    Divider()
+                    Text("Cast").font(.headline)
+                    ForEach(cast.indices, id: \.self) { index in
+                        VStack(alignment: .leading) {
+                            Text(cast[index].name)
+                            if let role = cast[index].character, !role.isEmpty {
+                                Text(role).font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding()
+        }
+        .sheet(isPresented: $showingTrailer) {
+            TrailerBrowser(url: details.trailerURL ?? movie.trailerSearch(kind: pick.kind))
+        }
+    }
+
+    private func load() async {
+        failed = false
+        do {
+            details = try await store.call { try await $0.details(for: pick.id, kind: pick.kind) }
+        } catch {
+            if !Task.isCancelled { failed = true }
+        }
+    }
+}
+
+private struct TrailerBrowser: UIViewControllerRepresentable {
+    let url: URL
+
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+
+    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
