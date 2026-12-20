@@ -50,9 +50,11 @@ struct ResultsView: View {
     private var basis: String {
         switch session.source {
         case .favorites(let favorites, _):
-            return "Recommended for \(member.name), based on " + favorites.prefix(3).map(\.title).joined(separator: ", ")
+            let names = favorites.prefix(3).map(\.title)
+            let list = names.count > 1 ? names.dropLast().joined(separator: ", ") + " & " + names.last! : names.joined()
+            return "Because you liked \(list)"
         case .mood(let mood):
-            return "Recommended for \(member.name) for the mood “\(mood)”"
+            return "For the mood “\(mood)”"
         }
     }
 
@@ -113,22 +115,17 @@ struct ResultsView: View {
 
     private var results: some View {
         List {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("🍿 Your recommended picks").font(.title2.bold())
-                Text(basis).font(.subheadline).foregroundStyle(.secondary)
-                Text(session.title).font(.caption.weight(.semibold))
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Color.accentColor.opacity(0.25), in: Capsule())
-                Text("Seen one? Swipe right if you liked it, left if you didn’t — your picks get smarter.")
-                    .font(.footnote).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Top picks for \(member.name)").font(.title2.bold())
+                Text(basis).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                 if busy {
-                    ProgressView("Updating your picks…")
+                    ProgressView("Updating…").font(.footnote).padding(.top, 4)
                 } else if failed {
-                    Text("Couldn’t find fresh picks. Your ratings are saved.").foregroundStyle(.orange)
-                    Button("Try again") { Task { await refresh() } }.disabled(!pending.isEmpty)
-                } else {
-                    Text("\(session.progress) of 5 ratings toward your next update")
-                        .font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Text("Couldn’t refresh picks.").font(.footnote).foregroundStyle(.orange)
+                        Button("Try again") { Task { await refresh() } }
+                            .font(.footnote).buttonStyle(.borderless).disabled(!pending.isEmpty)
+                    }
                 }
             }
             // Never show a cached list produced under another age limit.
