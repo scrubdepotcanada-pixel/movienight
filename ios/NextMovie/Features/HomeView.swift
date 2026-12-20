@@ -349,39 +349,103 @@ struct CategoryChooser: View {
     let onNew: (_ mood: Bool) -> Void
 
     var body: some View {
-        List {
-            Section {
-                ForEach(sessions) { entry in
-                    Button {
-                        onContinue(entry)
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(entry.title).font(.headline).foregroundStyle(.primary)
-                                Text(detail(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(member.avatar ?? "🍿").font(.system(size: 44))
+                    Text("Welcome back, \(member.name)").font(.title2.bold())
+                    Text("Pick up where you left off, or start something new.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+
+                Text("CONTINUE WHERE YOU LEFT OFF")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+
+                VStack(spacing: 12) {
+                    ForEach(sessions) { entry in
+                        Button { onContinue(entry) } label: { CategoryCard(entry: entry) }
+                            .buttonStyle(.plain)
                     }
                 }
-            } header: {
-                Text("Continue where \(member.name) left off")
+
+                VStack(spacing: 10) {
+                    Button { onNew(false) } label: {
+                        Label("Start a new category", systemImage: "plus")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.borderedProminent)
+
+                    Button { onNew(true) } label: {
+                        Label("Describe a mood", systemImage: "sparkles")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(.white)
+                }
+                .padding(.top, 4)
             }
-            Section {
-                Button("Start a new category", systemImage: "plus.circle.fill") { onNew(false) }
-                Button("Describe a mood", systemImage: "sparkles") { onNew(true) }
-            }
+            .padding()
         }
-        .navigationTitle("\(member.avatar ?? "") \(member.name)")
+        .navigationTitle(member.name)
         .navigationBarTitleDisplayMode(.inline)
     }
+}
 
-    private func detail(_ entry: PickSession) -> String {
-        let waiting = entry.movies.isEmpty ? "" : "\(entry.movies.count) picks waiting · "
+private struct CategoryCard: View {
+    let entry: PickSession
+
+    /// Posters the category is based on (favorites), or its first picks for a mood.
+    private var posters: [Movie] {
         switch entry.source {
-        case .favorites(let favorites, _): return waiting + "Based on " + favorites.prefix(2).map(\.title).joined(separator: ", ")
-        case .mood(let mood): return waiting + "Mood: \(mood)"
+        case .favorites(let favorites, _): return Array(favorites.prefix(3))
+        case .mood: return Array(entry.movies.prefix(3))
         }
+    }
+
+    private var basis: String {
+        switch entry.source {
+        case .favorites(let favorites, _): return "Like " + favorites.prefix(2).map(\.title).joined(separator: ", ")
+        case .mood(let mood): return "Mood: \(mood)"
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack(alignment: .leading) {
+                ForEach(Array(posters.enumerated()).reversed(), id: \.offset) { index, movie in
+                    PosterView(movie: movie, width: 92)
+                        .frame(width: 44, height: 66)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .shadow(color: .black.opacity(0.5), radius: 3, x: 2)
+                        .offset(x: CGFloat(index) * 16)
+                }
+                if posters.isEmpty {
+                    Image(systemName: "sparkles").font(.title2).frame(width: 44, height: 66)
+                }
+            }
+            .frame(width: 44 + CGFloat(max(posters.count - 1, 0)) * 16, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(entry.title).font(.headline).foregroundStyle(.white).lineLimit(1)
+                Text(basis).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                if !entry.movies.isEmpty {
+                    Text("\(entry.movies.count) picks waiting")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Color.green.opacity(0.18), in: Capsule())
+                        .foregroundStyle(.green)
+                }
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+        }
+        .padding(14)
+        .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.06)))
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Continue this category")
     }
 }
