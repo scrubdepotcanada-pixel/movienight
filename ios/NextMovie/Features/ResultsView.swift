@@ -329,12 +329,16 @@ struct ResultRow: View {
             if pending {
                 ProgressView("Saving rating…")
             } else {
-                HStack {
-                    reaction(false)
-                    Spacer()
-                    reaction(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Already watched it?").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        reaction(true)
+                        reaction(false)
+                        Spacer(minLength: 0)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
-                .buttonStyle(.bordered)
             }
         }
         .padding(.vertical, 6)
