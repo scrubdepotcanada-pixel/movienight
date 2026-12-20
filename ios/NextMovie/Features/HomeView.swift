@@ -225,6 +225,8 @@ struct ProfilePicks: View {
     @State private var initialKind: MediaKind = .movie
     @State private var initialGenre: Genre?
     @State private var initialMood = false
+    /// Set once the user picks a category this visit (or there's only one to continue).
+    @State private var chosen = false
 
     var body: some View {
         Group {
@@ -237,8 +239,26 @@ struct ProfilePicks: View {
                 } else {
                     ProgressView("Checking saved picks…")
                 }
+            } else if history.sessions.count > 1, !chosen, !choosing {
+                CategoryChooser(member: member, sessions: history.sessions) { entry in
+                    open(entry.kind, entry.source)
+                } onNew: { mood in
+                    initialKind = history.sessions.first?.kind ?? .movie
+                    initialGenre = nil
+                    initialMood = mood
+                    chosen = true
+                    choosing = true
+                }
             } else if let current = history.sessions.first, !choosing {
-                ResultsView(member: member, session: current, history: history)
+                ResultsView(member: member, session: current, history: history,
+                            onSwitch: { kind, source in open(kind, source) },
+                            onNewCategory: { kind in
+                                initialKind = kind
+                                initialGenre = nil
+                                initialMood = false
+                                choosing = true
+                            },
+                            onEditServices: { editingServices = true })
                     .id(current.id)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -310,6 +330,7 @@ struct ProfilePicks: View {
 
     private func open(_ kind: MediaKind, _ source: PickSource) {
         history.open(kind: kind, source: source, cap: member.effectiveMaxRating)
+        chosen = true
         choosing = false
     }
 
@@ -323,6 +344,51 @@ struct ProfilePicks: View {
             history.importOnce(previous)
         } catch {
             if !Task.isCancelled { importFailed = true }
+        }
+    }
+}
+
+/// Shown when a profile has several saved categories: continue one, or start a new one.
+struct CategoryChooser: View {
+    let member: Member
+    let sessions: [PickSession]
+    let onContinue: (PickSession) -> Void
+    let onNew: (_ mood: Bool) -> Void
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(sessions) { entry in
+                    Button {
+                        onContinue(entry)
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(entry.title).font(.headline).foregroundStyle(.primary)
+                                Text(detail(entry)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                        }
+                    }
+                }
+            } header: {
+                Text("Continue where \(member.name) left off")
+            }
+            Section {
+                Button("Start a new category", systemImage: "plus.circle.fill") { onNew(false) }
+                Button("Describe a mood", systemImage: "sparkles") { onNew(true) }
+            }
+        }
+        .navigationTitle("\(member.avatar ?? "") \(member.name)")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func detail(_ entry: PickSession) -> String {
+        let waiting = entry.movies.isEmpty ? "" : "\(entry.movies.count) picks waiting · "
+        switch entry.source {
+        case .favorites(let favorites, _): return waiting + "Based on " + favorites.prefix(2).map(\.title).joined(separator: ", ")
+        case .mood(let mood): return waiting + "Mood: \(mood)"
         }
     }
 }

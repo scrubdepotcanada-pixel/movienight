@@ -9,6 +9,11 @@ struct ResultsView: View {
     let member: Member
     let session: PickSession
     let history: PickHistory
+    /// Opens (or creates) another category for this profile, e.g. same favorites in another genre.
+    var onSwitch: (MediaKind, PickSource) -> Void = { _, _ in }
+    /// Starts picking favorites for a new category of the given type.
+    var onNewCategory: (MediaKind) -> Void = { _ in }
+    var onEditServices: () -> Void = {}
 
     @State private var savedIds: Set<Int> = []
     @State private var ratingFailed = false
@@ -20,6 +25,8 @@ struct ResultsView: View {
     private var current: PickSession? { history.sessions.first { $0.id == session.id } }
 
     @State private var showFilters = false
+    @State private var showLocked = false
+    @State private var showPlans = false
     @State private var rewards = FilterRewards()
     @State private var filters = PickRefinements()
     @State private var metadata: [Int: TitleDetails] = [:]
@@ -44,14 +51,110 @@ struct ResultsView: View {
         (access.contains(.person) && !filters.person.isEmpty)
     }
 
+    private var basis: String {
+        switch session.source {
+        case .favorites(let favorites, _):
+            return "Recommended for \(member.name), based on " + favorites.prefix(3).map(\.title).joined(separator: ", ")
+        case .mood(let mood):
+            return "Recommended for \(member.name) for the mood “\(mood)”"
+        }
+    }
+
+    private var activeFilters: Int {
+        [access.contains(.runtime) && filters.minutes > 0, access.contains(.rating) && filters.minimum > 0,
+         access.contains(.language) && !filters.language.isEmpty, access.contains(.person) && !filters.person.isEmpty]
+            .filter { $0 }.count
+    }
+
     var body: some View {
+        // The fetch lives on this container, not the list: the list is swapped for the
+        // loading screen while the first picks generate, which would cancel its tasks.
+        Group {
+            if busy && session.movies.isEmpty {
+                LoadingPicksView(member: member, kind: kind, source: session.source)
+            } else {
+                results
+            }
+        }
+        .navigationTitle("Picks for \(member.name)")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            if let entry = current, entry.movies.isEmpty || entry.needsRefresh || entry.cap != member.effectiveMaxRating {
+                await refresh()
+            }
+        }
+        .task {
+            if let saved = try? await store.call({ try await $0.savedPicks() }) {
+                savedIds = Set(saved.picks.filter { $0.kind == kind }.map(\.id))
+            }
+        }
+    }
+
+    private var filterBar: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("Type", selection: Binding(get: { kind }, set: { newKind in
+                guard newKind != kind else { return }
+                switch session.source {
+                case .mood(let mood): onSwitch(newKind, .mood(mood))
+                // Movie favorites can't seed show picks, so pick favorites for the other type.
+                case .favorites: onNewCategory(newKind)
+                }
+            })) {
+                Text("Movies").tag(MediaKind.movie)
+                Text("Shows").tag(MediaKind.show)
+            }
+            .pickerStyle(.segmented)
+
+            if case .favorites(let favorites, let genre) = session.source {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        GenreChip(title: "All", selected: genre == nil) {
+                            if genre != nil { onSwitch(kind, .favorites(favorites, nil)) }
+                        }
+                        ForEach(Genre.all(for: kind)) { item in
+                            GenreChip(title: item.name, selected: genre == item) {
+                                if genre != item { onSwitch(kind, .favorites(favorites, item)) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 10) {
+                Button(action: onEditServices) {
+                    Label(member.serviceIds.isEmpty ? "Your services" :
+                            StreamingService.names(for: member.serviceIds, region: store.country).joined(separator: ", "),
+                          systemImage: "tv")
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Button {
+                    if eligible || premium { showFilters = true }
+                    else if store.membership == nil { Task { await store.refreshMembership() } }
+                    else { showLocked = true }
+                } label: {
+                    Label(activeFilters > 0 ? "Filters (\(activeFilters))" : "Filters",
+                          systemImage: (eligible || premium) ? "slider.horizontal.3" : "lock.fill")
+                }
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.bordered)
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var results: some View {
         List {
             VStack(alignment: .leading, spacing: 6) {
-                Text(session.title).font(.headline)
-                Text("Seen it? Swipe right if you liked it or left if you didn’t.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Text("🍿 Your recommended picks").font(.title2.bold())
+                Text(basis).font(.subheadline).foregroundStyle(.secondary)
+                Text(session.title).font(.caption.weight(.semibold))
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Color.accentColor.opacity(0.25), in: Capsule())
+                Text("Seen one? Swipe right if you liked it, left if you didn’t — your picks get smarter.")
+                    .font(.footnote).foregroundStyle(.secondary)
                 if busy {
-                    ProgressView(session.movies.isEmpty ? "Finding picks…" : "Updating your picks…")
+                    ProgressView("Updating your picks…")
                 } else if failed {
                     Text("Couldn’t find fresh picks. Your ratings are saved.").foregroundStyle(.orange)
                     Button("Try again") { Task { await refresh() } }.disabled(!pending.isEmpty)
@@ -61,18 +164,18 @@ struct ResultsView: View {
                 }
             }
             // Never show a cached list produced under another age limit.
+            filterBar
             if session.cap == member.effectiveMaxRating {
                 if (eligible || premium) && !session.movies.isEmpty {
-                    HStack {
-                        Button("Refine picks", systemImage: "slider.horizontal.3") { showFilters = true }
-                        Spacer()
-                        if loadingDetails {
-                            ProgressView()
-                        } else if needsDetails || (access.contains(.rating) && filters.minimum > 0) {
-                            Text("\(visible.count) of \(session.movies.count)").foregroundStyle(.secondary)
-                            Button("Clear") { filters = PickRefinements() }
-                        }
-                    }.buttonStyle(.borderless)
+                    if loadingDetails {
+                        ProgressView("Applying filters…")
+                    } else if activeFilters > 0 {
+                        HStack {
+                            Text("Showing \(visible.count) of \(session.movies.count)").foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Clear filters") { filters = PickRefinements() }
+                        }.buttonStyle(.borderless)
+                    }
                     if needsDetails && !loadingDetails && session.movies.contains(where: { metadata[$0.id] == nil }) {
                         Text("Some titles lack details and may be hidden. Clear filters to show all.")
                     } else if !loadingDetails && visible.isEmpty {
@@ -95,6 +198,13 @@ struct ResultsView: View {
             }
         }
         .listStyle(.plain)
+        .alert("Filters are part of Premium", isPresented: $showLocked) {
+            if store.offersCheckout { Button("See Premium") { showPlans = true } }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Runtime, rating, language and actor/director filters come with Next Movie Premium.")
+        }
+        .sheet(isPresented: $showPlans) { PremiumPlansView() }
         .sheet(isPresented: $showFilters) {
             RefineSheet(member: member, sessionID: session.id, rewards: rewards,
                         filters: $filters, access: access)
@@ -121,18 +231,6 @@ struct ResultsView: View {
                 }
             }
             if !Task.isCancelled { loadingDetails = false }
-        }
-        .navigationTitle("Picks for \(member.name)")
-        .navigationBarTitleDisplayMode(.inline)
-        .task {
-            if let entry = current, entry.movies.isEmpty || entry.needsRefresh || entry.cap != member.effectiveMaxRating {
-                await refresh()
-            }
-        }
-        .task {
-            if let saved = try? await store.call({ try await $0.savedPicks() }) {
-                savedIds = Set(saved.picks.filter { $0.kind == kind }.map(\.id))
-            }
         }
         .alert("Rating wasn’t saved", isPresented: $ratingFailed) {
             Button("OK", role: .cancel) {}

@@ -13,15 +13,16 @@
 		4E21B928A7F0941B7B2AE58A /* PickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B69521C0700879FC5A7EBEB3 /* PickerView.swift */; };
 		554A44D0D0B8E4D3034CBDB3 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2F1A817161F4D08945FC00 /* SignInView.swift */; };
 		6A0B824F0AE3DA030DBD9BC2 /* MoodSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8032102BA217E971E8D40FD7 /* MoodSearchView.swift */; };
-		6B5489181DE417BFA255BBE1 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B60AD5C809B9BB863975CD62 /* GoogleSignIn */; };
-		6BD19097925F2A9C65380661 /* NextMovieCore in Frameworks */ = {isa = PBXBuildFile; productRef = 84AC852A163769002E317773 /* NextMovieCore */; };
+		6B5489181DE417BFA255BBE1 /* NextMovieCore in Frameworks */ = {isa = PBXBuildFile; productRef = 84AC852A163769002E317773 /* NextMovieCore */; };
+		6BD19097925F2A9C65380661 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = F56A504986C30E25F2E22CCA /* GoogleMobileAds */; };
+		73034222CC6E224C17E82C74 /* LoadingPicksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5666184F65E319E2C2B35BAF /* LoadingPicksView.swift */; };
 		7AEA63A330C119363E58FD70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */; };
 		88928CC4E9CF934EDB8E4011 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666EC109CC7E080DFD824516 /* Keychain.swift */; };
+		8CE6567AA6F44AF1A70D164F /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B60AD5C809B9BB863975CD62 /* GoogleSignIn */; };
 		8F7BA09523853B3DDFC21C83 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC378F87132D5046F9A5074 /* SessionStore.swift */; };
 		B4DDDC1F2403921ACC77D3A7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4B7E42F33391CA0D031BBD /* SettingsView.swift */; };
 		E334936978C4834D938CEB36 /* SavedPicksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCE9A7977C7BEDDF58768BA /* SavedPicksView.swift */; };
 		F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C779BB132032D5BC89D0E6C9 /* HomeView.swift */; };
-		A14142C05DEF4BE18E90A012 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A14142C05DEF4BE18E90A011 /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +32,7 @@
 		3AC378F87132D5046F9A5074 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
 		3E4B7E42F33391CA0D031BBD /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		52FD262C65B85A014D75151C /* NextMovie.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = NextMovie.entitlements; sourceTree = "<group>"; };
+		5666184F65E319E2C2B35BAF /* LoadingPicksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoadingPicksView.swift; sourceTree = "<group>"; };
 		666EC109CC7E080DFD824516 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		6D2F1A817161F4D08945FC00 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
 		8032102BA217E971E8D40FD7 /* MoodSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodSearchView.swift; sourceTree = "<group>"; };
@@ -49,9 +51,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6BD19097925F2A9C65380661 /* NextMovieCore in Frameworks */,
-				6B5489181DE417BFA255BBE1 /* GoogleSignIn in Frameworks */,
-				A14142C05DEF4BE18E90A012 /* GoogleMobileAds in Frameworks */,
+				6BD19097925F2A9C65380661 /* GoogleMobileAds in Frameworks */,
+				6B5489181DE417BFA255BBE1 /* NextMovieCore in Frameworks */,
+				8CE6567AA6F44AF1A70D164F /* GoogleSignIn in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,6 +79,7 @@
 		47F0EE6B4D5907C4224651A2 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				5666184F65E319E2C2B35BAF /* LoadingPicksView.swift */,
 				E64AA43BE85F116F35F58E19 /* PosterView.swift */,
 			);
 			path = Shared;
@@ -162,9 +165,9 @@
 			);
 			name = NextMovie;
 			packageProductDependencies = (
+				F56A504986C30E25F2E22CCA /* GoogleMobileAds */,
 				84AC852A163769002E317773 /* NextMovieCore */,
 				B60AD5C809B9BB863975CD62 /* GoogleSignIn */,
-				A14142C05DEF4BE18E90A011 /* GoogleMobileAds */,
 			);
 			productName = NextMovie;
 			productReference = 2CB1E6A43D50103EB0F10A4E /* NextMovie.app */;
@@ -196,8 +199,8 @@
 			mainGroup = 8982287708123BD4F6DC0EC5;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				E2FCD43C6D75F8026CBA0FDB /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 				3E05A1FFF4F08C5AD9A0DB5E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
-				A14142C05DEF4BE18E90A010 /* GoogleMobileAds */,
 				712814B0AFD32F8AF34522C8 /* XCLocalSwiftPackageReference "NextMovieCore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -227,6 +230,7 @@
 			files = (
 				F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */,
 				88928CC4E9CF934EDB8E4011 /* Keychain.swift in Sources */,
+				73034222CC6E224C17E82C74 /* LoadingPicksView.swift in Sources */,
 				6A0B824F0AE3DA030DBD9BC2 /* MoodSearchView.swift in Sources */,
 				3ADEAEC3F4A1496BDB897CCB /* NextMovieApp.swift in Sources */,
 				4E21B928A7F0941B7B2AE58A /* PickerView.swift in Sources */,
@@ -448,10 +452,13 @@
 				minimumVersion = 8.0.0;
 			};
 		};
-		A14142C05DEF4BE18E90A010 /* GoogleMobileAds */ = {
+		E2FCD43C6D75F8026CBA0FDB /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
-			requirement = { kind = exactVersion; version = 13.13.0; };
+			requirement = {
+				kind = exactVersion;
+				version = 13.13.0;
+			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
@@ -466,9 +473,9 @@
 			package = 3E05A1FFF4F08C5AD9A0DB5E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignIn;
 		};
-		A14142C05DEF4BE18E90A011 /* GoogleMobileAds */ = {
+		F56A504986C30E25F2E22CCA /* GoogleMobileAds */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = A14142C05DEF4BE18E90A010 /* GoogleMobileAds */;
+			package = E2FCD43C6D75F8026CBA0FDB /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */

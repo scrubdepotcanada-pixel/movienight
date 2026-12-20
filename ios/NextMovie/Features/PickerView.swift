@@ -122,7 +122,7 @@ struct PickerView: View {
         Button {
             onOpen(kind, .favorites(selected, genre))
         } label: {
-            Text(selected.count >= minimumPicks ? "Find my \(noun)" : "Pick \(minimumPicks - selected.count) more")
+            Text(selected.count >= minimumPicks ? "Get \(member.name)’s recommendations" : "Pick \(minimumPicks - selected.count) more")
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: 50)
         }
