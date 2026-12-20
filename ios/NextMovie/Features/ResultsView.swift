@@ -9,10 +9,6 @@ struct ResultsView: View {
     let member: Member
     let session: PickSession
     let history: PickHistory
-    /// Opens (or creates) another category for this profile, e.g. same favorites in another genre.
-    var onSwitch: (MediaKind, PickSource) -> Void = { _, _ in }
-    /// Starts picking favorites for a new category of the given type.
-    var onNewCategory: (MediaKind) -> Void = { _ in }
     var onEditServices: () -> Void = {}
 
     @State private var savedIds: Set<Int> = []
@@ -92,34 +88,6 @@ struct ResultsView: View {
 
     private var filterBar: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Type", selection: Binding(get: { kind }, set: { newKind in
-                guard newKind != kind else { return }
-                switch session.source {
-                case .mood(let mood): onSwitch(newKind, .mood(mood))
-                // Movie favorites can't seed show picks, so pick favorites for the other type.
-                case .favorites: onNewCategory(newKind)
-                }
-            })) {
-                Text("Movies").tag(MediaKind.movie)
-                Text("Shows").tag(MediaKind.show)
-            }
-            .pickerStyle(.segmented)
-
-            if case .favorites(let favorites, let genre) = session.source {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        GenreChip(title: "All", selected: genre == nil) {
-                            if genre != nil { onSwitch(kind, .favorites(favorites, nil)) }
-                        }
-                        ForEach(Genre.all(for: kind)) { item in
-                            GenreChip(title: item.name, selected: genre == item) {
-                                if genre != item { onSwitch(kind, .favorites(favorites, item)) }
-                            }
-                        }
-                    }
-                }
-            }
-
             HStack(spacing: 10) {
                 Button(action: onEditServices) {
                     Label(member.serviceIds.isEmpty ? "Your services" :

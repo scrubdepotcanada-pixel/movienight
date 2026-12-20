@@ -251,13 +251,6 @@ struct ProfilePicks: View {
                 }
             } else if let current = history.sessions.first, !choosing {
                 ResultsView(member: member, session: current, history: history,
-                            onSwitch: { kind, source in open(kind, source) },
-                            onNewCategory: { kind in
-                                initialKind = kind
-                                initialGenre = nil
-                                initialMood = false
-                                choosing = true
-                            },
                             onEditServices: { editingServices = true })
                     .id(current.id)
                     .toolbar {
