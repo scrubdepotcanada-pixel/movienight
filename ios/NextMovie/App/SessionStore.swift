@@ -36,7 +36,17 @@ final class SessionStore {
         }
     }
 
+    @ObservationIgnored private var histories = [Int: PickHistory]()
+
+    func history(for member: Member) -> PickHistory {
+        if let existing = histories[member.id] { return existing }
+        let history = PickHistory(account: session?.user.id ?? "signed-out", member: member.id)
+        histories[member.id] = history
+        return history
+    }
+
     func signOut() {
+        histories.removeAll()
         GIDSignIn.sharedInstance.signOut()
         SessionKeychain.clear()
         session = nil
@@ -62,6 +72,8 @@ final class SessionStore {
 
     func deleteAccount() async throws {
         try await call { try await $0.deleteAccount() }
+        for history in histories.values { history.erase() }
+        if let account = session?.user.id { PickHistory.eraseAccount(account) }
         signOut()
     }
 }

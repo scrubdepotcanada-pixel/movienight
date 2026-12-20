@@ -1,77 +1,67 @@
 import NextMovieCore
 import SwiftUI
 
-enum PickSource: Hashable {
-    case favorites([Movie], Genre?)
-    case mood(String)
-}
-
 struct ResultsView: View {
     @Environment(SessionStore.self) private var store
     let member: Member
-    let kind: MediaKind
-    let source: PickSource
+    let session: PickSession
+    let history: PickHistory
 
-    @State private var movies: [Movie] = []
     @State private var savedIds: Set<Int> = []
-    @State private var loading = true
-    @State private var taste = TasteRanking()
-    @State private var pending = Set<Int>()
     @State private var ratingFailed = false
-    @State private var error: String?
 
-    private var loadingText: String {
-        switch source {
-        case .favorites(let favorites, _): return "Finding picks like \(favorites.prefix(3).map(\.title).joined(separator: ", "))…"
-        case .mood(let mood): return "Finding picks for “\(mood)”…"
-        }
-    }
+    private var kind: MediaKind { session.kind }
+    private var busy: Bool { history.refreshing.contains(session.id) }
+    private var failed: Bool { history.failed.contains(session.id) }
+    private var pending: Set<Int> { history.pending[session.id] ?? [] }
+    private var current: PickSession? { history.sessions.first { $0.id == session.id } }
 
     var body: some View {
-        Group {
-            if loading {
-                VStack(spacing: 16) {
-                    ProgressView()
-                    Text(loadingText).multilineTextAlignment(.center)
-                    Text("This can take up to 30 seconds.").font(.footnote).foregroundStyle(.secondary)
+        List {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(session.title).font(.headline)
+                Text("Seen it? Swipe right if you liked it or left if you didn’t.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if busy {
+                    ProgressView(session.movies.isEmpty ? "Finding picks…" : "Updating your picks…")
+                } else if failed {
+                    Text("Couldn’t find fresh picks. Your ratings are saved.").foregroundStyle(.orange)
+                    Button("Try again") { Task { await refresh() } }.disabled(!pending.isEmpty)
+                } else {
+                    Text("\(session.progress) of 5 ratings toward your next update")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
-                .padding()
-            } else if let error {
-                ErrorRetryView(message: error) { Task { await load() } }
-            } else if movies.isEmpty {
-                ContentUnavailableView("No picks found", systemImage: "film",
-                                       description: Text("Try different favorites or another mood."))
-            } else {
-                List {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Seen it?").font(.headline)
-                        Text("Swipe right if you liked it or left if you didn’t. Each rating tunes the remaining picks.")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        if taste.count > 0 {
-                            Text("Rated \(taste.count) · Saved to \(member.name)’s history")
-                                .font(.caption).foregroundStyle(.green)
-                        }
-                    }
-                    ForEach(taste.ranked(movies, services: member.serviceIds)) { movie in
-                        ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
-                                  onServices: movie.streams(on: member.serviceIds),
-                                  pending: pending.contains(movie.id),
-                                  onToggleSave: { Task { await toggleSave(movie) } },
-                                  rate: { rate(movie, liked: $0) })
-                    }
-                    if taste.count > 0 {
-                        Button("Get fresh picks", systemImage: "arrow.clockwise") {
-                            Task { await load() }
-                        }
-                        .disabled(!pending.isEmpty)
-                    }
+            }
+            // Never show a cached list produced under another age limit.
+            if session.cap == member.effectiveMaxRating {
+                ForEach(session.taste.ranked(session.movies, services: member.serviceIds)) { movie in
+                    ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
+                              onServices: movie.streams(on: member.serviceIds),
+                              pending: pending.contains(movie.id),
+                              onToggleSave: { Task { await toggleSave(movie) } },
+                              rate: { rate(movie, liked: $0) })
                 }
-                .listStyle(.plain)
+            }
+            if !busy && !failed && session.taste.count > 0 {
+                Button("Get fresh picks", systemImage: "arrow.clockwise") {
+                    Task { await refresh() }
+                }
+                .disabled(!pending.isEmpty)
             }
         }
+        .listStyle(.plain)
         .navigationTitle("Picks for \(member.name)")
         .navigationBarTitleDisplayMode(.inline)
-        .task { if movies.isEmpty { await load() } }
+        .task {
+            if let entry = current, entry.movies.isEmpty || entry.needsRefresh || entry.cap != member.effectiveMaxRating {
+                await refresh()
+            }
+        }
+        .task {
+            if let saved = try? await store.call({ try await $0.savedPicks() }) {
+                savedIds = Set(saved.picks.filter { $0.kind == kind }.map(\.id))
+            }
+        }
         .alert("Rating wasn’t saved", isPresented: $ratingFailed) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -80,46 +70,46 @@ struct ResultsView: View {
     }
 
     private func rate(_ movie: Movie, liked: Bool) {
-        guard pending.insert(movie.id).inserted else { return }
+        guard history.beginRating(session.id, movie: movie) else { return }
         Task {
-            defer { pending.remove(movie.id) }
             do {
-                let category: String
-                switch source {
-                case .favorites: category = "for-you"
-                case .mood: category = "mood"
-                }
                 try await store.call {
-                    try await $0.rate(movie, liked: liked, memberId: member.id, kind: kind, category: category)
+                    try await $0.rate(movie, liked: liked, memberId: member.id, kind: kind, category: session.source.category)
                 }
-                withAnimation { taste.record(movie, liked: liked) }
+                withAnimation { history.finishRating(session.id, movie: movie, liked: liked) }
+                if let entry = current, entry.needsRefresh || entry.movies.isEmpty {
+                    await refresh()
+                }
             } catch {
+                history.finishRating(session.id, movie: movie, liked: nil)
                 ratingFailed = true
             }
         }
     }
 
-    private func load() async {
-        loading = true
-        error = nil
+    private func refresh() async {
+        guard let snapshot = history.beginRefresh(session.id) else { return }
+        let cap = member.effectiveMaxRating
         do {
-            async let saved = store.call { try await $0.savedPicks() }
             let response: RecommendationsResponse
-            switch source {
+            switch snapshot.source {
             case .favorites(let favorites, let genre):
                 response = try await store.call {
                     try await $0.recommendations(kind: kind, favorites: favorites, memberId: member.id,
-                                                 genre: genre, serviceIds: member.serviceIds)
+                                                 genre: genre, serviceIds: member.serviceIds,
+                                                 refreshOnly: snapshot.hasResults,
+                                                 shownIds: snapshot.movies.map(\.id))
                 }
             case .mood(let mood):
                 response = try await store.call { try await $0.moodPicks(mood: mood, kind: kind, memberId: member.id) }
             }
-            movies = response.movies
-            savedIds = Set((try? await saved.picks.filter { $0.kind == kind }.map(\.id)) ?? [])
+            history.finishRefresh(snapshot, results: response.movies, cap: cap)
+            if !history.failed.contains(snapshot.id), current?.needsRefresh == true {
+                await refresh()
+            }
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't get picks. Please try again."
+            history.finishRefresh(snapshot, results: nil, cap: cap)
         }
-        loading = false
     }
 
     private func toggleSave(_ movie: Movie) async {

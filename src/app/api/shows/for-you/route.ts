@@ -1,3 +1,4 @@
+import { isOwnMember } from "@/lib/session";
 import { recommendationResponse } from "@/lib/recommendation-response";
 import type { RecommendationStage } from "@/lib/recommendation-progress";
 import { getRequestWatchRegion } from "@/lib/server-watch-region";
@@ -16,7 +17,7 @@ export function POST(req: NextRequest) {
 }
 
 async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean) {
-  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
+  const { refreshOnly = false, movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, excludeIds: clientExcludeIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   progress(0);
   const picks: RatedMovie[] = Array.isArray(moviePicks) && moviePicks.length > 0
@@ -32,6 +33,9 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     return NextResponse.json({ error: "Need at least 3 show titles" }, { status: 400 });
   }
 
+  if (memberId && !(await isOwnMember(memberId))) {
+    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  }
   const region = await getRequestWatchRegion(req);
   const locale = req.cookies.get("locale")?.value;
 
@@ -131,7 +135,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   progress(2);
   const dbStarted = performance.now();
   if (memberId && !canceled()) {
-    for (const pick of picks) {
+    for (const pick of refreshOnly ? [] : picks) {
       await db.execute({
         sql: "INSERT INTO liked_movies (member_id, title, category, rating, content_type) VALUES (?, ?, ?, ?, 'show')",
         args: [memberId, pick.title, category, pick.rating],

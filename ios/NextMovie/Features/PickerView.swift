@@ -15,7 +15,9 @@ struct PickerView: View {
     @State private var page = 1
     @State private var loading = false
     @State private var error: String?
-    @State private var showResults = false
+    let history: PickHistory
+    let onOpen: (MediaKind, PickSource) -> Void
+    @State private var showMood = false
     @State private var editingServices = false
     @State private var lastKind: MediaKind = .movie
     @State private var loadToken = UUID()
@@ -23,12 +25,22 @@ struct PickerView: View {
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
     private let minimumPicks = 3
 
-    init(member: Member, onMemberChange: @escaping (Member) -> Void = { _ in }) {
+    init(member: Member, history: PickHistory, kind: MediaKind, genre: Genre?, showMood: Bool,
+         onOpen: @escaping (MediaKind, PickSource) -> Void, onMemberChange: @escaping (Member) -> Void) {
+        self.history = history
+        self.onOpen = onOpen
+        _kind = State(initialValue: kind)
+        _genre = State(initialValue: genre)
+        _showMood = State(initialValue: showMood)
         _member = State(initialValue: member)
         self.onMemberChange = onMemberChange
     }
 
     private var noun: String { kind == .show ? "shows" : "movies" }
+
+    private var existing: PickSession? {
+        history.find(kind: kind, source: .favorites([], genre))
+    }
 
     var body: some View {
         ScrollView {
@@ -67,66 +79,34 @@ struct PickerView: View {
                 }
                 .buttonStyle(.plain)
 
-                NavigationLink {
-                    MoodSearchView(member: member, kind: kind)
+                Button {
+                    showMood = true
                 } label: {
                     Label("Describe a mood instead", systemImage: "sparkles")
                         .font(.subheadline.weight(.semibold))
                 }
 
-                Text("Tap 3 or more \(noun) \(member.name) loves.")
-                    .font(.headline)
             }
             .padding(.horizontal)
-
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(movies) { movie in
-                    let isSelected = selected.contains(movie)
-                    Button {
-                        toggle(movie)
-                    } label: {
-                        PosterView(movie: movie, width: 185)
-                            .overlay(alignment: .topTrailing) {
-                                if isSelected {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .font(.title2)
-                                        .foregroundStyle(.white, Color.accentColor)
-                                        .padding(6)
-                                }
-                            }
-                            .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : .clear, lineWidth: 3))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-            .padding(.horizontal)
-
-            if let error {
-                ErrorRetryView(message: error) { Task { await loadPage() } }
-            } else if loading {
-                ProgressView().padding()
-            } else if !movies.isEmpty {
-                Button("Show more \(noun)") { Task { await loadPage() } }.padding()
+            if let existing {
+                Button("Continue " + existing.title) { onOpen(kind, existing.source) }
+                    .buttonStyle(.borderedProminent).padding()
+            } else {
+                newPicks
             }
         }
         .safeAreaInset(edge: .bottom) {
-            Button {
-                showResults = true
-            } label: {
-                Text(selected.count >= minimumPicks ? "Find my \(noun)" : "Pick \(minimumPicks - selected.count) more")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, minHeight: 50)
-            }
-            .buttonStyle(.borderedProminent)
-            .disabled(selected.count < minimumPicks)
-            .padding()
-            .background(.bar)
+            if existing == nil { findButton }
         }
         .navigationTitle("\(member.avatar ?? "") \(member.name)")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showResults) {
-            ResultsView(member: member, kind: kind, source: .favorites(selected, genre))
+        .sheet(isPresented: $showMood) {
+            NavigationStack {
+                MoodSearchView(member: member, kind: kind) { type, text in
+                    showMood = false
+                    onOpen(type, .mood(text))
+                }
+            }
         }
         .sheet(isPresented: $editingServices) {
             ServicesSheet(member: member) { updated in
@@ -135,7 +115,55 @@ struct PickerView: View {
             }
         }
         .task { await store.loadCountryIfNeeded() }
-        .task(id: "\(kind.rawValue)-\(genre?.id ?? 0)") { await reload() }
+        .task(id: "\(kind.rawValue)-\(genre?.id ?? 0)") { if existing == nil { await reload() } }
+    }
+
+    private var findButton: some View {
+        Button {
+            onOpen(kind, .favorites(selected, genre))
+        } label: {
+            Text(selected.count >= minimumPicks ? "Find my \(noun)" : "Pick \(minimumPicks - selected.count) more")
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 50)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(selected.count < minimumPicks)
+        .padding()
+        .background(.bar)
+    }
+
+    @ViewBuilder private var newPicks: some View {
+        Text("Tap 3 or more \(noun) \(member.name) loves.").font(.headline)
+        LazyVGrid(columns: columns, spacing: 10) {
+            ForEach(movies) { movie in
+                let isSelected = selected.contains(movie)
+                Button {
+                    toggle(movie)
+                } label: {
+                    PosterView(movie: movie, width: 185)
+                        .overlay(alignment: .topTrailing) {
+                            if isSelected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(.white, Color.accentColor)
+                                    .padding(6)
+                            }
+                        }
+                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : .clear, lineWidth: 3))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal)
+
+        if let error {
+            ErrorRetryView(message: error) { Task { await loadPage() } }
+        } else if loading {
+            ProgressView().padding()
+        } else if !movies.isEmpty {
+            Button("Show more \(noun)") { Task { await loadPage() } }.padding()
+        }
     }
 
     private var servicesSummary: String {

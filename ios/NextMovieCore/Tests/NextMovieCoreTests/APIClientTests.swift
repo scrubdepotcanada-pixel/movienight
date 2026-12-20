@@ -314,3 +314,23 @@ extension APIClientTests {
         XCTAssertEqual(taste.ranked(titles, services: [8]).map(\.id), [6,4,3,5])
     }
 }
+
+extension APIClientTests {
+    func testLegacyPicksAndRefreshRequest() async throws {
+        StubProtocol.replies["GET /api/mobile/picks"] = .init(status: 200, body: """
+        {"sessions":[{"kind":"movie","titles":["A","B","C"],"movies":[{"id":42,"title":"Pick"}]}]}
+        """)
+        let entries = try await client.previousPicks(member: Member(id: 7, name: "Oreo"))
+        guard case let .favorites(films, _) = entries.first?.source else { return XCTFail("Missing favorites") }
+        XCTAssertEqual(films.map(\.title), ["A","B","C"])
+        XCTAssertEqual(entries.first?.movies.first?.id, 42)
+        StubProtocol.replies["POST /api/movies/for-you"] = .init(status: 200, body: #"{"movies":[]}"#)
+        _ = try await client.recommendations(favorites: films, memberId: 7, genre: Genre(id: 35, name: "Comedy"),
+                                             serviceIds: [8], refreshOnly: true, shownIds: [42])
+        let body = try json(1)
+        XCTAssertEqual(body["category"] as? String, "35")
+        XCTAssertEqual(body["refreshOnly"] as? Bool, true)
+        XCTAssertEqual(body["shownIds"] as? [Int], [42])
+        XCTAssertNil((body["moviePicks"] as? [[String: Any]])?.first?["tmdbId"])
+    }
+}

@@ -1,7 +1,7 @@
 import Foundation
 
 /// A TMDB genre; ids and names match the website's GENRE_MAP / TV_GENRE_MAP.
-public struct Genre: Hashable, Identifiable, Sendable {
+public struct Genre: Codable, Hashable, Identifiable, Sendable {
     public let id: Int
     public let name: String
 

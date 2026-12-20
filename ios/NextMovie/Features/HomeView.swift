@@ -48,7 +48,7 @@ struct HomeView: View {
             }
             .navigationTitle("Next Movie")
             .navigationDestination(for: Member.self) { member in
-                PickerView(member: member) { updated in
+                ProfilePicks(member: member, history: store.history(for: member)) { updated in
                     if let index = members.firstIndex(where: { $0.id == updated.id }) { members[index] = updated }
                 }
             }
@@ -150,6 +150,120 @@ struct NewProfileView: View {
             dismiss()
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't save the profile."
+        }
+    }
+}
+
+/// Picker and results occupy the same navigation level. Back always returns to profiles.
+struct ProfilePicks: View {
+    @Environment(SessionStore.self) private var store
+    @State var member: Member
+    let history: PickHistory
+    let onMemberChange: (Member) -> Void
+    @State private var choosing = false
+    @State private var reset = false
+    @State private var editingServices = false
+    @State private var importFailed = false
+    @State private var initialKind: MediaKind = .movie
+    @State private var initialGenre: Genre?
+    @State private var initialMood = false
+
+    var body: some View {
+        Group {
+            if history.needsImport {
+                if importFailed {
+                    VStack(spacing: 16) {
+                        ErrorRetryView(message: "Couldn’t restore picks.") { Task { await restore() } }
+                        Button("Continue without importing older picks") { history.importOnce([]) }
+                    }
+                } else {
+                    ProgressView("Checking saved picks…")
+                }
+            } else if let current = history.sessions.first, !choosing {
+                ResultsView(member: member, session: current, history: history)
+                    .id(current.id)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Menu {
+                                Section("Saved categories") {
+                                    ForEach(history.sessions) { entry in
+                                        Button(entry.title) { open(entry.kind, entry.source) }
+                                    }
+                                }
+                                Button("New category", systemImage: "plus") {
+                                    initialKind = current.kind
+                                    initialGenre = nil
+                                    initialMood = false
+                                    choosing = true
+                                }
+                                Button("Streaming services", systemImage: "tv") { editingServices = true }
+                                Button("Start over", role: .destructive) { reset = true }
+                                    .disabled(history.refreshing.contains(current.id) || !(history.pending[current.id] ?? []).isEmpty)
+                            } label: {
+                                Label("Categories", systemImage: "list.bullet").labelStyle(.titleOnly)
+                            }
+                        }
+                    }
+                    .confirmationDialog("Start over with \(current.title)?", isPresented: $reset, titleVisibility: .visible) {
+                        Button("Delete these picks and start over", role: .destructive) {
+                            initialKind = current.kind
+                            switch current.source {
+                            case .favorites(_, let genre):
+                                initialGenre = genre
+                                initialMood = false
+                            case .mood:
+                                initialGenre = nil
+                                initialMood = true
+                            }
+                            choosing = true
+                            history.startOver(current.id)
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Removes this category’s starting picks and results from this device. Your other categories, ratings and heart saves stay.")
+                    }
+            } else {
+                PickerView(member: member, history: history, kind: initialKind, genre: initialGenre,
+                           showMood: initialMood, onOpen: open, onMemberChange: update)
+                    .toolbar {
+                        if let last = history.sessions.first {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Resume picks") { open(last.kind, last.source) }
+                            }
+                        }
+                    }
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if history.storageError {
+                Text("Couldn’t save picks on this device.").font(.caption).foregroundStyle(.orange)
+            }
+        }
+        .sheet(isPresented: $editingServices) {
+            ServicesSheet(member: member, onSave: update)
+        }
+        .task { await restore() }
+    }
+
+    private func update(_ updated: Member) {
+        member = updated
+        onMemberChange(updated)
+    }
+
+    private func open(_ kind: MediaKind, _ source: PickSource) {
+        history.open(kind: kind, source: source, cap: member.effectiveMaxRating)
+        choosing = false
+    }
+
+    private func restore() async {
+        await store.loadCountryIfNeeded()
+        guard history.needsImport else { return }
+        importFailed = false
+        do {
+            let previous = try await store.call { try await $0.previousPicks(member: member) }
+            history.importOnce(previous)
+        } catch {
+            if !Task.isCancelled { importFailed = true }
         }
     }
 }

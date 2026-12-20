@@ -71,15 +71,34 @@ public struct APIClient: Sendable {
         return response.movies
     }
 
+    public func previousPicks(member: Member) async throws -> [PickSession] {
+        struct Entry: Decodable {
+            let kind: MediaKind
+            let titles: [String]
+            let movies: [Movie]
+        }
+        struct Previous: Decodable { let sessions: [Entry] }
+        let result: Previous = try await send("GET", "/api/mobile/picks",
+                                              query: [URLQueryItem(name: "memberId", value: String(member.id))])
+        return result.sessions.map { entry in
+            let favorites = entry.titles.enumerated().map { Movie(id: -1 - $0.offset, title: $0.element) }
+            return PickSession(kind: entry.kind, source: .favorites(favorites, nil),
+                               cap: member.effectiveMaxRating, movies: entry.movies)
+        }
+    }
+
     /// AI picks seeded by at least 3 favorites; the server applies the profile's age cap
     /// and ranks titles on the profile's streaming services higher.
     public func recommendations(kind: MediaKind = .movie, favorites: [Movie], memberId: Int?,
-                                genre: Genre? = nil, serviceIds: [Int] = []) async throws -> RecommendationsResponse {
-        struct Pick: Encodable { let title: String; let tmdbId: Int }
+                                genre: Genre? = nil, serviceIds: [Int] = [],
+                                refreshOnly: Bool = false, shownIds: [Int] = []) async throws -> RecommendationsResponse {
+        struct Pick: Encodable { let title: String; let tmdbId: Int? }
         struct Body: Encodable {
+            let category: String; let refreshOnly: Bool; let shownIds: [Int]
             let moviePicks: [Pick]; let memberId: Int?; let genreName: String?; let preferredProviderIds: [Int]?
         }
-        let body = Body(moviePicks: favorites.map { Pick(title: $0.title, tmdbId: $0.id) }, memberId: memberId,
+        let body = Body(category: genre.map { String($0.id) } ?? "for-you", refreshOnly: refreshOnly, shownIds: shownIds,
+                        moviePicks: favorites.map { Pick(title: $0.title, tmdbId: $0.id > 0 ? $0.id : nil) }, memberId: memberId,
                         genreName: genre?.name, preferredProviderIds: serviceIds.isEmpty ? nil : serviceIds)
         return try await send("POST", Self.base(kind) + "/for-you", body: body, timeout: 120)
     }

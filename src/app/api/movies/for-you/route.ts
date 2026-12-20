@@ -24,7 +24,7 @@ export function POST(req: NextRequest) {
 }
 
 async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean) {
-  const { movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, preferredProviderIds, excludeIds: clientExcludeIds, shownIds: clientShownIds, excludeTitles: clientExcludeTitles } = await req.json();
+  const { refreshOnly = false, movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, preferredProviderIds, excludeIds: clientExcludeIds, shownIds: clientShownIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   progress(0);
   const picks: MovieSeed[] = Array.isArray(moviePicks) && moviePicks.length > 0
@@ -246,7 +246,7 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const dbStarted = performance.now();
   if (memberId && !canceled()) {
     await db.batch([
-      ...picks.map((pick) => ({
+      ...(refreshOnly ? [] : picks).map((pick) => ({
         sql: "INSERT INTO liked_movies (member_id, title, category, rating, content_type) VALUES (?, ?, ?, ?, 'movie')",
         args: [memberId, pick.title, category, pick.rating],
       })),

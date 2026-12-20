@@ -7,13 +7,14 @@ struct MoodSearchView: View {
     @State var kind: MediaKind
 
     @State private var mood = ""
-    @State private var submitted: String?
+    let onSubmit: (MediaKind, String) -> Void
     @FocusState private var focused: Bool
 
     private let examples = ["Funny but not dumb", "Cozy rainy day", "Edge-of-your-seat thriller",
                             "Feel-good family adventure", "Mind-bending sci-fi"]
 
-    init(member: Member, kind: MediaKind) {
+    init(member: Member, kind: MediaKind, onSubmit: @escaping (MediaKind, String) -> Void) {
+        self.onSubmit = onSubmit
         self.member = member
         _kind = State(initialValue: kind)
     }
@@ -51,9 +52,6 @@ struct MoodSearchView: View {
             .padding()
             .background(.bar)
         }
-        .navigationDestination(item: $submitted) { text in
-            ResultsView(member: member, kind: kind, source: .mood(text))
-        }
         .onAppear { focused = true }
     }
 
@@ -62,6 +60,6 @@ struct MoodSearchView: View {
     private func search() {
         guard !trimmed.isEmpty else { return }
         focused = false
-        submitted = String(trimmed.prefix(200))
+        onSubmit(kind, String(trimmed.prefix(200)))
     }
 }

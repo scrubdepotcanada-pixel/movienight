@@ -29,8 +29,8 @@ extension Movie {
     }
 }
 
-/// Local to a single results screen. Always start from server order so ties stay stable.
-public struct TasteRanking {
+/// Scoped to one saved category. Always start from server order so ties stay stable.
+public struct TasteRanking: Codable, Sendable {
     public init() {}
     private var weights: [Int: Int] = [:]
     private var seen = Set<Int>()
