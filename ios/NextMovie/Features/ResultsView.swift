@@ -1,5 +1,8 @@
 import NextMovieCore
 import SwiftUI
+import GoogleMobileAds
+import UserMessagingPlatform
+import Observation
 
 struct ResultsView: View {
     @Environment(SessionStore.self) private var store
@@ -15,6 +18,31 @@ struct ResultsView: View {
     private var failed: Bool { history.failed.contains(session.id) }
     private var pending: Set<Int> { history.pending[session.id] ?? [] }
     private var current: PickSession? { history.sessions.first { $0.id == session.id } }
+
+    @State private var showFilters = false
+    @State private var rewards = FilterRewards()
+    @State private var filters = PickRefinements()
+    @State private var metadata: [Int: TitleDetails] = [:]
+    @State private var loadingDetails = false
+    @Environment(\.scenePhase) private var phase
+
+    private var premium: Bool { store.membership?.isPremium == true }
+    private var eligible: Bool { ResultsAds.eligible(member: member, status: store.membership) }
+    private var access: Set<PickFilter> {
+        if premium { return Set(PickFilter.allCases) }
+        guard eligible, let state = rewards.state, state.current else { return [] }
+        return Set(state.unlocked)
+    }
+    private var visible: [Movie] {
+        session.taste.ranked(session.movies, services: member.serviceIds).filter {
+            filters.includes($0, details: metadata[$0.id], access: access)
+        }
+    }
+    private var needsDetails: Bool {
+        (access.contains(.language) && !filters.language.isEmpty) ||
+        (access.contains(.runtime) && filters.minutes > 0) ||
+        (access.contains(.person) && !filters.person.isEmpty)
+    }
 
     var body: some View {
         List {
@@ -34,7 +62,24 @@ struct ResultsView: View {
             }
             // Never show a cached list produced under another age limit.
             if session.cap == member.effectiveMaxRating {
-                ForEach(session.taste.ranked(session.movies, services: member.serviceIds)) { movie in
+                if (eligible || premium) && !session.movies.isEmpty {
+                    HStack {
+                        Button("Refine picks", systemImage: "slider.horizontal.3") { showFilters = true }
+                        Spacer()
+                        if loadingDetails {
+                            ProgressView()
+                        } else if needsDetails || (access.contains(.rating) && filters.minimum > 0) {
+                            Text("\(visible.count) of \(session.movies.count)").foregroundStyle(.secondary)
+                            Button("Clear") { filters = PickRefinements() }
+                        }
+                    }.buttonStyle(.borderless)
+                    if needsDetails && !loadingDetails && session.movies.contains(where: { metadata[$0.id] == nil }) {
+                        Text("Some titles lack details and may be hidden. Clear filters to show all.")
+                    } else if !loadingDetails && visible.isEmpty {
+                        Text("No matches in these picks. Try a different filter.")
+                    }
+                }
+                ForEach(visible) { movie in
                     ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
                               onServices: movie.streams(on: member.serviceIds),
                               pending: pending.contains(movie.id),
@@ -50,6 +95,33 @@ struct ResultsView: View {
             }
         }
         .listStyle(.plain)
+        .sheet(isPresented: $showFilters) {
+            RefineSheet(member: member, sessionID: session.id, rewards: rewards,
+                        filters: $filters, access: access)
+        }
+        .task(id: "\(phase)-\(rewards.state?.day ?? "")") {
+            guard phase == .active else { return }
+            while let state = rewards.state, state.current {
+                do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            }
+            if rewards.state?.current == false { rewards.state = nil; filters = PickRefinements() }
+        }
+        .task(id: needsDetails ? session.movies.map(\.id) : []) {
+            loadingDetails = needsDetails
+            guard needsDetails else { return }
+            let client = store.client, media = kind
+            let ids = session.movies.map(\.id).filter { metadata[$0] == nil }
+            for start in stride(from: 0, to: ids.count, by: 4) {
+                guard !Task.isCancelled else { return }
+                await withTaskGroup(of: (Int, TitleDetails?).self) { group in
+                    for id in ids[start...].prefix(4) {
+                        group.addTask { (id, try? await client.details(for: id, kind: media)) }
+                    }
+                    for await (id, info) in group { metadata[id] = info }
+                }
+            }
+            if !Task.isCancelled { loadingDetails = false }
+        }
         .navigationTitle("Picks for \(member.name)")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -73,8 +145,10 @@ struct ResultsView: View {
         guard history.beginRating(session.id, movie: movie) else { return }
         Task {
             do {
-                try await store.call {
-                    try await $0.rate(movie, liked: liked, memberId: member.id, kind: kind, category: session.source.category)
+                if !member.isWholeFamily {
+                    try await store.call {
+                        try await $0.rate(movie, liked: liked, memberId: member.id, kind: kind, category: session.source.category)
+                    }
                 }
                 withAnimation { history.finishRating(session.id, movie: movie, liked: liked) }
                 if let entry = current, entry.needsRefresh || entry.movies.isEmpty {
@@ -90,18 +164,22 @@ struct ResultsView: View {
     private func refresh() async {
         guard let snapshot = history.beginRefresh(session.id) else { return }
         let cap = member.effectiveMaxRating
+        let profile = member.isWholeFamily ? nil : member.id
+        let familyCap = member.isWholeFamily ? cap : nil
         do {
             let response: RecommendationsResponse
             switch snapshot.source {
             case .favorites(let favorites, let genre):
                 response = try await store.call {
-                    try await $0.recommendations(kind: kind, favorites: favorites, memberId: member.id,
+                    try await $0.recommendations(kind: kind, favorites: favorites, memberId: profile,
                                                  genre: genre, serviceIds: member.serviceIds,
                                                  refreshOnly: snapshot.hasResults,
-                                                 shownIds: snapshot.movies.map(\.id))
+                                                 shownIds: snapshot.movies.map(\.id), familyCap: familyCap,
+                                                 excludeIds: snapshot.taste.excludedIDs)
                 }
             case .mood(let mood):
-                response = try await store.call { try await $0.moodPicks(mood: mood, kind: kind, memberId: member.id) }
+                response = try await store.call { try await $0.moodPicks(mood: mood, kind: kind, memberId: profile,
+                                                                          familyCap: familyCap, excludeIds: snapshot.taste.excludedIDs) }
             }
             history.finishRefresh(snapshot, results: response.movies, cap: cap)
             if !history.failed.contains(snapshot.id), current?.needsRefresh == true {
@@ -269,5 +347,194 @@ struct ResultRow: View {
         } else {
             ProgressView("Loading details…")
         }
+    }
+}
+
+private struct RefineSheet: View {
+    @Environment(SessionStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let member: Member
+    let sessionID: UUID
+    let rewards: FilterRewards
+    @Binding var filters: PickRefinements
+    let access: Set<PickFilter>
+    @State private var plans = false
+    private var eligible: Bool { ResultsAds.eligible(member: member, status: store.membership) }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if eligible {
+                    Section {
+                        Text("Watch one test ad per filter to use it in these picks until midnight UTC. Each filter gets one unlock per account each day. Skip ads and keep all your free picks.")
+                            .font(.subheadline)
+                        if rewards.busy { ProgressView("Checking unlocks…") }
+                        if let issue = rewards.issue {
+                            Text(issue).foregroundStyle(.secondary)
+                            Button(rewards.earned == nil ? "Check availability" : "Retry unlock without another ad") {
+                                Task { await rewards.sync(store, member, sessionID) }
+                            }.disabled(rewards.busy)
+                        }
+                    }
+                }
+                ForEach(PickFilter.allCases) { feature in
+                    if access.contains(feature) {
+                        Section(feature.label) { control(feature) }
+                    } else if eligible {
+                        if rewards.state?.used.contains(feature) == true {
+                            LabeledContent(feature.label, value: "Used today in other picks")
+                        } else {
+                            Button("Watch test ad · Unlock \(feature.label)", systemImage: "play.rectangle") {
+                                Task { await rewards.watch(feature, store, member, sessionID) }
+                            }
+                            .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
+                        }
+                    }
+                }
+                if eligible && store.offersCheckout {
+                    Button("Use all filters without ads · Premium") { plans = true }
+                }
+                if !access.isEmpty { Button("Clear filters") { filters = PickRefinements() } }
+            }
+            .navigationTitle("Refine these picks")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() }.disabled(rewards.busy) }
+            .interactiveDismissDisabled(rewards.busy)
+            .sheet(isPresented: $plans) { PremiumPlansView() }
+            .task(id: eligible) { if eligible { await rewards.sync(store, member, sessionID) } }
+            .onChange(of: rewards.state?.day) { _, day in
+                if day == nil && eligible { Task { await rewards.sync(store, member, sessionID) } }
+            }
+        }
+    }
+
+    @ViewBuilder private func control(_ feature: PickFilter) -> some View {
+        switch feature {
+        case .runtime:
+            Picker("Maximum", selection: $filters.minutes) {
+                Text("Any length").tag(0)
+                ForEach([90, 105, 120, 150], id: \.self) { Text("\($0) min").tag($0) }
+            }
+        case .rating:
+            Picker("Score", selection: $filters.minimum) {
+                Text("Any").tag(0)
+                ForEach(6...9, id: \.self) { Text("\($0)+").tag($0) }
+            }
+        case .language:
+            Picker("Original language", selection: $filters.language) {
+                Text("Any").tag("")
+                ForEach(Self.languages, id: \.self) { code in
+                    Text(Locale.current.localizedString(forLanguageCode: code) ?? code).tag(code)
+                }
+            }
+        case .person:
+            TextField("Top cast or director name", text: $filters.person).autocorrectionDisabled()
+        }
+    }
+
+    private static let languages = Locale.LanguageCode.isoLanguageCodes.map(\.identifier)
+        .filter { $0.count == 2 }.sorted {
+            (Locale.current.localizedString(forLanguageCode: $0) ?? $0)
+                .localizedStandardCompare(Locale.current.localizedString(forLanguageCode: $1) ?? $1) == .orderedAscending
+        }
+}
+
+@Observable @MainActor
+private final class FilterRewards: NSObject, FullScreenContentDelegate {
+    var state: RewardAccess?
+    var busy = false
+    var issue: String?
+    var earned: PickFilter?
+    private var ad: RewardedAd?
+
+    func sync(_ store: SessionStore, _ member: Member, _ session: UUID) async {
+        guard !busy, ResultsAds.eligible(member: member, status: store.membership) else { return }
+        busy = true
+        defer { busy = false }
+        issue = nil
+        do {
+            let feature = earned
+            let result = try await store.call {
+                try await $0.rewards(member: member.id, sessionID: session, earned: feature)
+            }
+            state = result
+            earned = nil
+            if let feature, !result.unlocked.contains(feature) {
+                issue = "This filter was already unlocked in another set of picks today."
+            }
+        } catch {
+            issue = earned == nil ? "Couldn’t verify daily unlocks." : "Couldn’t save this unlock. Try again here."
+        }
+    }
+
+    func watch(_ feature: PickFilter, _ store: SessionStore, _ member: Member, _ session: UUID) async {
+        guard !busy, earned == nil else { return }
+        await sync(store, member, session)
+        guard issue == nil, !busy, let state, state.current,
+              !state.used.contains(feature), !state.unlocked.contains(feature),
+              ResultsAds.eligible(member: member, status: store.membership) else { return }
+        busy = true
+        let config = MobileAds.shared.requestConfiguration
+        config.publisherPrivacyPersonalizationState = .disabled
+        config.maxAdContentRating = .general
+        config.coarseLocationCollectionEnabled = false
+        config.ageRestrictedTreatment = member.isWholeFamily ? .child : .unspecified
+        do {
+            let updated: Bool = await withCheckedContinuation { continuation in
+                ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
+                    continuation.resume(returning: error == nil)
+                }
+            }
+            guard updated else { unavailable(); return }
+            try await ConsentForm.loadAndPresentIfRequired(from: nil)
+            guard ConsentInformation.shared.canRequestAds,
+                  ResultsAds.eligible(member: member, status: store.membership) else { unavailable(); return }
+            let loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request())
+            guard ResultsAds.eligible(member: member, status: store.membership), state.current else {
+                unavailable(); return
+            }
+            ad = loaded
+            loaded.fullScreenContentDelegate = self
+            // Only Google's earned-reward callback authorizes a claim. Dismissal alone never does.
+            loaded.present(from: nil) { [weak self] in
+                guard let self else { return }
+                self.earned = feature
+                self.busy = false
+                Task { await self.sync(store, member, session) }
+            }
+        } catch { unavailable() }
+    }
+
+    private func unavailable() {
+        issue = "Test ad unavailable. Your picks and daily unlocks are unchanged."
+        ad = nil
+        busy = false
+    }
+
+    func adDidDismissFullScreenContent(_ ad: FullScreenPresentingAd) {
+        self.ad = nil
+        if earned == nil { busy = false }
+    }
+
+    func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
+        unavailable()
+    }
+}
+
+struct AdPrivacyOptions: View {
+    @State private var required = false
+    @State private var failed = false
+    var body: some View {
+        Section {
+            if required {
+                Button("Ad privacy choices") {
+                    Task {
+                        do { try await ConsentForm.presentPrivacyOptionsForm(from: nil) }
+                        catch { failed = true }
+                    }
+                }
+                if failed { Text("Privacy options unavailable. Please try again.") }
+            }
+        }.onAppear { required = ConsentInformation.shared.privacyOptionsRequirementStatus == .required }
     }
 }

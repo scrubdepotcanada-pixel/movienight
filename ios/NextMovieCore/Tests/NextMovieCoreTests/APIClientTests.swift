@@ -367,3 +367,75 @@ extension APIClientTests {
         XCTAssertEqual(show.seasons, 4)
     }
 }
+
+extension APIClientTests {
+    func testAdvertisingRequiresEligibleFreeResults() throws {
+        let free = try APIClient.decoder.decode(PremiumStatus.self, from: Data(#"{"isPremium":false}"#.utf8))
+        let paid = try APIClient.decoder.decode(PremiumStatus.self, from: Data(#"{"isPremium":true}"#.utf8))
+        let adult = Member(id: 42, name: "Test", age: 24)
+        XCTAssertTrue(ResultsAds.eligible(member: adult, status: free))
+        XCTAssertFalse(ResultsAds.eligible(member: adult, status: paid))
+        XCTAssertFalse(ResultsAds.eligible(member: adult, status: nil))
+        XCTAssertTrue(ResultsAds.eligible(member: .wholeFamily([]), status: free))
+        XCTAssertFalse(ResultsAds.eligible(member: .wholeFamily([]), status: paid))
+        XCTAssertFalse(ResultsAds.eligible(member: Member(id: 1, name: "Kid", age: 12, maxRating: "ALL"), status: free))
+        XCTAssertFalse(ResultsAds.eligible(member: Member(id: 1, name: "Family", maxRating: "PG"), status: free))
+        for market in ["USA","CAN","GBR",nil] {
+            XCTAssertEqual(ResultsAds.canOfferCheckout(storefront: market, status: free, email: "a@example.com"), market == "USA")
+            XCTAssertFalse(ResultsAds.canOfferCheckout(storefront: market, status: paid, email: "a@example.com"))
+        }
+    }
+
+    func testIndividualFilterClaimsAndAccess() async throws {
+        let session = UUID()
+        let path = "/api/mobile/rewards"
+        let response = #"{"day":"2026-12-20","used":["person"],"unlocked":["rating"]}"#
+        StubProtocol.replies["GET " + path] = .init(status: 200, body: response)
+        StubProtocol.replies["POST " + path] = .init(status: 200, body: response)
+        let access = try await client.rewards(member: 0, sessionID: session)
+        XCTAssertEqual(access.used, [.person])
+        XCTAssertEqual(access.unlocked, [.rating])
+        for (index, feature) in PickFilter.allCases.enumerated() {
+            _ = try await client.rewards(member: 0, sessionID: session, earned: feature)
+            let claim = try json(index + 1)
+            XCTAssertEqual(claim["feature"] as? String, feature.rawValue)
+            XCTAssertEqual(claim["sessionId"] as? String, session.uuidString)
+            XCTAssertEqual(claim["mode"] as? String, "test")
+        }
+        let details = try APIClient.decoder.decode(TitleDetails.self, from: Data(
+            #"{"runtime":106,"director":"Mira Nair","original_language":"hi"}"#.utf8))
+        var filters = PickRefinements()
+        let film = Movie(id: 1, title: "Test", voteAverage: 7.5)
+        filters.minutes = 90
+        filters.minimum = 8
+        filters.language = "en"
+        filters.person = "Other"
+        XCTAssertTrue(filters.includes(film, details: details, access: []))
+        for feature in PickFilter.allCases {
+            XCTAssertFalse(filters.includes(film, details: details, access: [feature]))
+        }
+        filters.minutes = 120
+        filters.minimum = 7
+        filters.language = "hi"
+        filters.person = "nair"
+        XCTAssertTrue(filters.includes(film, details: details, access: Set(PickFilter.allCases)))
+        XCTAssertEqual(Member.wholeFamily([Member(id: 1, name: "Kid", age: 5)]).effectiveMaxRating, .g)
+    }
+
+    func testStripePlanRequestsAndPortal() async throws {
+        StubProtocol.replies["POST /api/stripe/checkout"] = .init(status: 200, body: #"{"url":"https://checkout.stripe.com/c/pay/test"}"#)
+        StubProtocol.replies["POST /api/stripe/portal"] = .init(status: 200, body: #"{"url":"https://billing.stripe.com/p/session/test"}"#)
+        for (i, plan) in PaidPlan.allCases.enumerated() {
+            let url = try await client.stripeURL(plan: plan)
+            XCTAssertEqual(url.host, "checkout.stripe.com")
+            XCTAssertEqual(try json(i)["email"] as? String, "a@example.com")
+            XCTAssertEqual(try json(i)["source"] as? String, "ios")
+            XCTAssertEqual(try json(i)["plan"] as? String, plan.rawValue)
+        }
+        let portal = try await client.stripeURL(plan: nil)
+        XCTAssertEqual(portal.host, "billing.stripe.com")
+        StubProtocol.replies["POST /api/stripe/checkout"] = .init(status: 200, body: #"{"url":"https://example.test/"}"#)
+        do { _ = try await client.stripeURL(plan: .monthly); XCTFail("Unexpected host accepted") }
+        catch APIError.invalidResponse {}
+    }
+}

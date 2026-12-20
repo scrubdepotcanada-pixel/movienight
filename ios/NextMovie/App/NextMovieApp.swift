@@ -30,6 +30,8 @@ struct RootView: View {
 }
 
 struct MainTabView: View {
+    @Environment(SessionStore.self) private var store
+    @Environment(\.scenePhase) private var phase
     var body: some View {
         TabView {
             HomeView()
@@ -38,6 +40,9 @@ struct MainTabView: View {
                 .tabItem { Label("Saved", systemImage: "heart") }
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+        }
+        .task(id: phase) {
+            if phase == .active { await store.refreshMembership() }
         }
     }
 }

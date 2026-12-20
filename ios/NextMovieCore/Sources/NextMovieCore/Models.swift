@@ -162,6 +162,7 @@ public struct SavedPicksResponse: Decodable, Sendable {
 }
 
 public struct PremiumStatus: Decodable, Sendable {
+    public let canManage: Bool?
     public let isPremium: Bool
     public let plan: String?
     public let expiresAt: String?

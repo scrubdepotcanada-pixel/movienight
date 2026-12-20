@@ -5,6 +5,7 @@ public struct TitleDetails: Decodable, Sendable {
         public let name: String
         public let character: String?
     }
+    public let originalLanguage: String?
     public let posterPath: String?
     public let releaseDate: String?
     public let certification: String?
@@ -38,6 +39,7 @@ public struct TasteRanking: Codable, Sendable {
     public init() {}
     private var weights: [Int: Int] = [:]
     private var seen = Set<Int>()
+    public var excludedIDs: [Int] { Array(seen) }
     public var count: Int { seen.count }
 
     public mutating func record(_ movie: Movie, liked: Bool) {

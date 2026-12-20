@@ -21,6 +21,7 @@
 		B4DDDC1F2403921ACC77D3A7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4B7E42F33391CA0D031BBD /* SettingsView.swift */; };
 		E334936978C4834D938CEB36 /* SavedPicksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCE9A7977C7BEDDF58768BA /* SavedPicksView.swift */; };
 		F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C779BB132032D5BC89D0E6C9 /* HomeView.swift */; };
+		A14142C05DEF4BE18E90A012 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = A14142C05DEF4BE18E90A011 /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -50,6 +51,7 @@
 			files = (
 				6BD19097925F2A9C65380661 /* NextMovieCore in Frameworks */,
 				6B5489181DE417BFA255BBE1 /* GoogleSignIn in Frameworks */,
+				A14142C05DEF4BE18E90A012 /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -162,6 +164,7 @@
 			packageProductDependencies = (
 				84AC852A163769002E317773 /* NextMovieCore */,
 				B60AD5C809B9BB863975CD62 /* GoogleSignIn */,
+				A14142C05DEF4BE18E90A011 /* GoogleMobileAds */,
 			);
 			productName = NextMovie;
 			productReference = 2CB1E6A43D50103EB0F10A4E /* NextMovie.app */;
@@ -194,6 +197,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				3E05A1FFF4F08C5AD9A0DB5E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
+				A14142C05DEF4BE18E90A010 /* GoogleMobileAds */,
 				712814B0AFD32F8AF34522C8 /* XCLocalSwiftPackageReference "NextMovieCore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -444,6 +448,11 @@
 				minimumVersion = 8.0.0;
 			};
 		};
+		A14142C05DEF4BE18E90A010 /* GoogleMobileAds */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = { kind = exactVersion; version = 13.13.0; };
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -456,6 +465,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 3E05A1FFF4F08C5AD9A0DB5E /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
 			productName = GoogleSignIn;
+		};
+		A14142C05DEF4BE18E90A011 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A14142C05DEF4BE18E90A010 /* GoogleMobileAds */;
+			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

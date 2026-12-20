@@ -263,7 +263,7 @@ struct ServicesSheet: View {
                         .accessibilityAddTraits(chosen.contains(service.id) ? .isSelected : [])
                     }
                 } footer: {
-                    Text("Picks you can watch tonight on these services show first. Also used on nextmovie.app.")
+                    Text(member.isWholeFamily ? "These services come first for this visit." : "Picks you can watch tonight on these services show first. Also used on nextmovie.app.")
                 }
                 if let error {
                     Text(error).foregroundStyle(.red)
@@ -286,7 +286,9 @@ struct ServicesSheet: View {
         defer { saving = false }
         let ids = StreamingService.available(in: store.country).map(\.id).filter { chosen.contains($0) }
         do {
-            try await store.call { try await $0.updateServices(memberId: member.id, serviceIds: ids) }
+            if !member.isWholeFamily {
+                try await store.call { try await $0.updateServices(memberId: member.id, serviceIds: ids) }
+            }
             onSave(member.withServices(ids))
             dismiss()
         } catch {

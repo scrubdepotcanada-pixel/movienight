@@ -1,0 +1,77 @@
+import Foundation
+
+public enum ResultsAds {
+    // Google's dedicated iOS rewarded demo unit. No live fallback, including Release.
+    public static let testUnit = "ca-app-pub-3940256099942544/1712485313"
+    public static func eligible(member: Member, status: PremiumStatus?) -> Bool {
+        guard let status, !status.isPremium else { return false }
+        if member.isWholeFamily { return true }
+        guard member.age.map({ $0 >= 18 }) ?? true else { return false }
+        return [.r, .nc17, .all].contains(member.effectiveMaxRating)
+    }
+
+    public static func canOfferCheckout(storefront: String?, status: PremiumStatus?, email: String?) -> Bool {
+        storefront == "USA" && status?.isPremium == false && email?.isEmpty == false
+    }
+}
+
+public enum PaidPlan: String, CaseIterable, Identifiable, Sendable {
+    case monthly, yearly, lifetime
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .monthly: return "Monthly · US$4.99/month"
+        case .yearly: return "Yearly · US$49.99/year"
+        case .lifetime: return "Lifetime · US$99.99 once"
+        }
+    }
+}
+
+extension Member {
+    public var isWholeFamily: Bool { id == 0 }
+
+    public static func wholeFamily(_ members: [Member]) -> Member {
+        let cap: MaxRating = members.contains { $0.effectiveMaxRating == .g || ($0.age ?? 18) < 7 } ? .g : .pg
+        return Member(id: 0, name: "Whole Family", avatar: "🏡", maxRating: cap.rawValue,
+                      serviceIds: Set(members.flatMap(\.serviceIds)).sorted())
+    }
+}
+
+public enum PickFilter: String, Codable, CaseIterable, Identifiable, Sendable {
+    case runtime, rating, language, person
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .runtime: return "Runtime"
+        case .rating: return "Rating"
+        case .language: return "Language"
+        case .person: return "Actor / Director"
+        }
+    }
+}
+
+public struct RewardAccess: Decodable, Sendable {
+    public let day: String
+    public let unlocked: [PickFilter]
+    public let used: [PickFilter]
+    public var current: Bool { day == String(ISO8601DateFormatter().string(from: Date()).prefix(10)) }
+}
+
+public struct PickRefinements {
+    public init() {}
+    public var minutes = 0
+    public var minimum = 0
+    public var language = ""
+    public var person = ""
+
+    public func includes(_ movie: Movie, details: TitleDetails?, access: Set<PickFilter>) -> Bool {
+        if access.contains(.rating), minimum > 0, (movie.voteAverage ?? 0) < Double(minimum) { return false }
+        if access.contains(.runtime), minutes > 0, (details?.runtime ?? Int.max) > minutes { return false }
+        if access.contains(.language), !language.isEmpty, details?.originalLanguage != language { return false }
+        if access.contains(.person), !person.isEmpty {
+            let names = (details?.cast ?? []).map(\.name) + [details?.director ?? ""]
+            if !names.contains(where: { $0.localizedStandardContains(person) }) { return false }
+        }
+        return true
+    }
+}

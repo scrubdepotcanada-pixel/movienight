@@ -3,6 +3,7 @@ import Stripe from "stripe";
 import { auth } from "@/auth";
 import { getStripe } from "@/lib/stripe";
 import db from "@/lib/db";
+import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getOrCreateFamily } from "@/lib/session";
 
 const plans = {
@@ -65,6 +66,10 @@ export async function POST(req: NextRequest) {
     });
     if (family.rows.length === 0) throw new Error("No signed-in family record");
 
+    const current = await getFamilyPremiumStatus(familyId);
+    if (current.isPremium && current.plan !== "trial") {
+      return NextResponse.json({ error: "Premium is already active on this account." }, { status: 409 });
+    }
     let customerId = family.rows[0].stripe_customer_id as string | null;
     if (!customerId) {
       step = "create_customer";
@@ -90,8 +95,8 @@ export async function POST(req: NextRequest) {
       customer: customerId,
       mode: plan === "lifetime" ? "payment" : "subscription",
       line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${baseUrl}/?upgraded=true`,
-      cancel_url: `${baseUrl}/premium`,
+      success_url: body.source === "ios" ? `${baseUrl}/mobile/return` : `${baseUrl}/?upgraded=true`,
+      cancel_url: body.source === "ios" ? `${baseUrl}/mobile/return?cancel=1` : `${baseUrl}/premium`,
       metadata: { familyId, plan },
       integration_identifier: "nextmovie_premium_mqkzbvnt",
     });

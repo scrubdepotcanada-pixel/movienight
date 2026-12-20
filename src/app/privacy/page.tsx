@@ -9,7 +9,7 @@ export const metadata = pageMetadata({
 });
 
 export default function PrivacyPage() {
-  const updated = "December 15, 2026";
+  const updated = "December 20, 2026";
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
                 <h3 className="font-semibold text-white mb-1">When you use the app as a guest</h3>
                 <ul className="list-disc list-inside space-y-1 text-gray-400">
                   <li>Your IP address (to group your sessions and remember your name)</li>
-                  <li>Member names you enter (e.g. "Dad", "Emma")</li>
+                  <li>Member names you enter (e.g. “Dad”, “Emma”)</li>
                   <li>Movies you liked, disliked, or saved</li>
                   <li>Guest recommendations can be resumed for 30 days in this browser. Guest saves stay on this device until removed or browser data is cleared. Resetting your picker keeps these saves.</li>
                   <li>Your email and chosen feature if you request a launch update</li>
@@ -98,8 +98,8 @@ export default function PrivacyPage() {
                   <tr><td className="py-2 pr-4">TMDB</td><td className="py-2 pr-4">Movie data</td><td className="py-2"><a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">themoviedb.org</a></td></tr>
                   <tr><td className="py-2 pr-4">Stripe</td><td className="py-2 pr-4">Payments</td><td className="py-2"><a href="https://stripe.com/privacy" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">stripe.com</a></td></tr>
                   <tr>
-                    <td className="py-2 pr-4">Google AdSense / Google Ad Manager</td>
-                    <td className="py-2 pr-4">Advertising on public pages, when enabled</td>
+                    <td className="py-2 pr-4">Google AdSense, Ad Manager and AdMob</td>
+                    <td className="py-2 pr-4">Optional rewarded ads in the iPhone app and website advertising, when enabled</td>
                     <td className="py-2"><a href="https://policies.google.com/technologies/ads" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com</a></td>
                   </tr>
                   <tr><td className="py-2 pr-4">Resend</td><td className="py-2 pr-4">Email delivery</td><td className="py-2"><a href="https://resend.com/legal/privacy-policy" className="text-purple-400 hover:underline">resend.com</a></td></tr>
@@ -117,7 +117,14 @@ export default function PrivacyPage() {
               aggregate usage.
             </p>
             <p className="mt-3 text-gray-400">
-              When advertising is enabled, third-party vendors, including Google, may use advertising cookies to
+              On iPhone, free users can choose to watch a rewarded ad to unlock an individual filter.
+              We record the filter, category session identifier, profile, account and UTC day to enforce the daily limit.
+              Ads are never required for basic picks. Premium and individual child profiles do not receive ad offers.
+              When ads are enabled, Next Movie requests non-personalized ads. Google may process IP addresses, device information,
+              cookies or similar identifiers to deliver and measure ads, limit frequency and prevent fraud.
+              The iPhone app offers ad privacy options in Settings where required. Premium removes Next Movie ads,
+              including on other profiles in your account. Ads on third-party streaming services and YouTube are separate.
+              For other services, third-party vendors, including Google, may use advertising cookies to
               serve ads based on your prior visits to this site or other websites. You can opt out of personalized
               Google ads at{" "}
               <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" className="text-purple-400 hover:underline">google.com/settings/ads</a>.
@@ -152,14 +159,14 @@ export default function PrivacyPage() {
             <h2 className="text-xl font-semibold text-white mb-3">8. Children&apos;s Privacy</h2>
             <p className="text-gray-400">
               Next Movie is not directed at children under 13. We do not knowingly collect personal data from children under 13.
-              Family member profiles (e.g. "Emma, age 8") are created and managed by adult account holders.
+              Family member profiles (e.g. “Emma, age 8”) are created and managed by adult account holders.
             </p>
           </section>
 
           <section>
             <h2 className="text-xl font-semibold text-white mb-3">9. Changes to This Policy</h2>
             <p className="text-gray-400">
-              We may update this policy from time to time. The "Last updated" date at the top of this page will reflect the
+              We may update this policy from time to time. The “Last updated” date at the top of this page will reflect the
               most recent revision. Continued use of the service after changes constitutes acceptance.
             </p>
           </section>

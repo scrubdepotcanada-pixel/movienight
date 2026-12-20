@@ -26,11 +26,13 @@ struct HomeView: View {
                     } description: {
                         Text("Create a profile for each family member so picks fit their age.")
                     } actions: {
+                        familyLink
                         Button("Create a profile") { showingNewProfile = true }.buttonStyle(.borderedProminent)
                     }
                 } else {
                     List {
                         Section("Who's watching?") {
+                            familyLink
                             ForEach(members) { member in
                                 NavigationLink(value: member) {
                                     HStack(spacing: 12) {
@@ -90,6 +92,12 @@ struct HomeView: View {
             }
             .task { await load() }
             .refreshable { await load() }
+        }
+    }
+
+    private var familyLink: some View {
+        NavigationLink(value: Member.wholeFamily(members)) {
+            Label("Whole Family", systemImage: "person.3.fill").font(.headline)
         }
     }
 
@@ -308,6 +316,7 @@ struct ProfilePicks: View {
     private func restore() async {
         await store.loadCountryIfNeeded()
         guard history.needsImport else { return }
+        if member.isWholeFamily { history.importOnce([]); return }
         importFailed = false
         do {
             let previous = try await store.call { try await $0.previousPicks(member: member) }

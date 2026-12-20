@@ -23,6 +23,14 @@ export async function initDB() {
       avatar TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     )`,
+    `CREATE TABLE IF NOT EXISTS mobile_filter_rewards (
+      family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+      feature TEXT NOT NULL,
+      day TEXT NOT NULL,
+      member_id INTEGER NOT NULL,
+      session_id TEXT NOT NULL,
+      PRIMARY KEY (family_id, feature)
+    )`,
     `CREATE TABLE IF NOT EXISTS premium_trials (
       account_id TEXT PRIMARY KEY,
       family_id TEXT UNIQUE NOT NULL,

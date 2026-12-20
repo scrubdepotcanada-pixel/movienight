@@ -11,6 +11,9 @@ configFiles:
   Debug: Config/App.xcconfig
   Release: Config/App.xcconfig
 packages:
+  GoogleMobileAds:
+    url: https://github.com/googleads/swift-package-manager-google-mobile-ads.git
+    exactVersion: 13.13.0
   NextMovieCore:
     path: NextMovieCore
   GoogleSignIn:
@@ -24,6 +27,7 @@ targets:
     sources:
       - path: NextMovie
     dependencies:
+      - package: GoogleMobileAds
       - package: NextMovieCore
       - package: GoogleSignIn
         product: GoogleSignIn
@@ -41,6 +45,9 @@ targets:
           UIColorName: Background
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        GADApplicationIdentifier: $(ADMOB_APP_ID)
+        NextMovieRewardedUnit: $(ADMOB_REWARDED_UNIT)
+        GADDelayAppMeasurementInit: true
         GIDClientID: $(GOOGLE_IOS_CLIENT_ID)
         CFBundleURLTypes:
           - CFBundleURLSchemes: [$(GOOGLE_REVERSED_CLIENT_ID)]

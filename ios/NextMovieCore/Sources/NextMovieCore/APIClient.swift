@@ -98,22 +98,25 @@ public struct APIClient: Sendable {
     /// and ranks titles on the profile's streaming services higher.
     public func recommendations(kind: MediaKind = .movie, favorites: [Movie], memberId: Int?,
                                 genre: Genre? = nil, serviceIds: [Int] = [],
-                                refreshOnly: Bool = false, shownIds: [Int] = []) async throws -> RecommendationsResponse {
+                                refreshOnly: Bool = false, shownIds: [Int] = [],
+                                familyCap: MaxRating? = nil, excludeIds: [Int] = []) async throws -> RecommendationsResponse {
         struct Pick: Encodable { let title: String; let tmdbId: Int? }
         struct Body: Encodable {
+            let guestMaxRating: MaxRating?; let excludeIds: [Int]
             let category: String; let refreshOnly: Bool; let shownIds: [Int]
             let moviePicks: [Pick]; let memberId: Int?; let genreName: String?; let preferredProviderIds: [Int]?
         }
-        let body = Body(category: genre.map { String($0.id) } ?? "for-you", refreshOnly: refreshOnly, shownIds: shownIds,
+        let body = Body(guestMaxRating: familyCap, excludeIds: excludeIds, category: genre.map { String($0.id) } ?? "for-you", refreshOnly: refreshOnly, shownIds: shownIds,
                         moviePicks: favorites.map { Pick(title: $0.title, tmdbId: $0.id > 0 ? $0.id : nil) }, memberId: memberId,
                         genreName: genre?.name, preferredProviderIds: serviceIds.isEmpty ? nil : serviceIds)
         return try await send("POST", Self.base(kind) + "/for-you", body: body, timeout: 120)
     }
 
     /// Picks from a free-text mood ("funny but not dumb") instead of favorites.
-    public func moodPicks(mood: String, kind: MediaKind = .movie, memberId: Int?) async throws -> RecommendationsResponse {
-        struct Body: Encodable { let mood: String; let contentType: MediaKind; let memberId: Int? }
-        return try await send("POST", "/api/movies/mood", body: Body(mood: mood, contentType: kind, memberId: memberId), timeout: 120)
+    public func moodPicks(mood: String, kind: MediaKind = .movie, memberId: Int?,
+                          familyCap: MaxRating? = nil, excludeIds: [Int] = []) async throws -> RecommendationsResponse {
+        struct Body: Encodable { let mood: String; let contentType: MediaKind; let memberId: Int?; let guestMaxRating: MaxRating?; let excludeIds: [Int] }
+        return try await send("POST", "/api/movies/mood", body: Body(mood: mood, contentType: kind, memberId: memberId, guestMaxRating: familyCap, excludeIds: excludeIds), timeout: 120)
     }
 
     /// Saves a profile's streaming services (the same field the website uses).
@@ -142,8 +145,41 @@ public struct APIClient: Sendable {
         let _: EmptyResponse = try await send("DELETE", "/api/saved-picks", body: Body(id: pick.id, kind: pick.kind))
     }
 
-    public func premium() async throws -> PremiumStatus {
-        try await send("GET", "/api/premium")
+    public func rewards(member: Int, sessionID: UUID, earned: PickFilter? = nil) async throws -> RewardAccess {
+        if let earned {
+            struct Claim: Encodable {
+                let memberId: Int
+                let sessionId: UUID
+                let feature: PickFilter
+                let mode = "test"
+            }
+            return try await send("POST", "/api/mobile/rewards",
+                                  body: Claim(memberId: member, sessionId: sessionID, feature: earned))
+        }
+        return try await send("GET", "/api/mobile/rewards", query: [
+            URLQueryItem(name: "memberId", value: String(member)),
+            URLQueryItem(name: "sessionId", value: sessionID.uuidString)
+        ])
+    }
+
+    public func stripeURL(plan: PaidPlan?) async throws -> URL {
+        struct Destination: Decodable { let url: URL }
+        struct Checkout: Encodable { let email: String; let plan: String; let source = "ios" }
+        guard let email = session?.user.email, !email.isEmpty else { throw APIError.unauthorized }
+        let target: Destination
+        if let plan {
+            target = try await send("POST", "/api/stripe/checkout",
+                                    body: Checkout(email: email, plan: plan.rawValue))
+        } else {
+            target = try await send("POST", "/api/stripe/portal")
+        }
+        guard target.url.scheme == "https", target.url.host == (plan == nil ? "billing.stripe.com" : "checkout.stripe.com")
+        else { throw APIError.invalidResponse }
+        return target.url
+    }
+
+    public func premium(billing: Bool = false) async throws -> PremiumStatus {
+        try await send("GET", "/api/premium", query: billing ? [URLQueryItem(name: "billing", value: "1")] : [])
     }
 
     /// Permanently deletes the account (App Store requirement).
