@@ -355,24 +355,12 @@ struct ResultRow: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Already watched it?").font(.subheadline.weight(.semibold))
-                    // One row when it fits; on narrow phones "Not interested" drops below.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 8) {
-                            reaction(true)
-                            reaction(false)
-                            Spacer(minLength: 0)
-                            notInterested
-                        }
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                reaction(true)
-                                reaction(false)
-                            }
-                            notInterested
-                        }
+                    HStack(spacing: 8) {
+                        ChoiceTile(title: "Liked", icon: "hand.thumbsup.fill", color: .green) { rate(true) }
+                        ChoiceTile(title: "Didn’t like", icon: "hand.thumbsdown.fill", color: .red) { rate(false) }
+                        ChoiceTile(title: "Not interested", icon: "eye.slash.fill", color: .gray, action: pass)
+                            .accessibilityHint("Hides it from these picks.")
                     }
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
                 }
             }
         }
@@ -396,14 +384,6 @@ struct ResultRow: View {
                 if !Task.isCancelled { unavailable = true }
             }
         }
-    }
-
-    private var notInterested: some View {
-        Button(action: pass) {
-            Label("Not interested", systemImage: "eye.slash")
-        }
-        .tint(.gray)
-        .accessibilityHint("Hides it from these picks.")
     }
 
     private func reaction(_ liked: Bool) -> some View {
@@ -688,5 +668,31 @@ struct AdPrivacyOptions: View {
                 if failed { Text("Privacy options unavailable. Please try again.") }
             }
         }.onAppear { required = ConsentInformation.shared.privacyOptionsRequirementStatus == .required }
+    }
+}
+
+/// Equal-size choice under a pick: icon over a one-line label, tinted by meaning.
+private struct ChoiceTile: View {
+    let title: LocalizedStringKey
+    let icon: String
+    let color: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 5) {
+                Image(systemName: icon).font(.title3)
+                Text(title)
+                    .font(.footnote.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.65)
+            }
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .padding(.horizontal, 4)
+            .background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 14))
+            .contentShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .buttonStyle(.plain)
     }
 }
