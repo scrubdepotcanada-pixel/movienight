@@ -147,13 +147,19 @@ struct ResultsView: View {
                         Text("No matches in these picks. Try a different filter.")
                     }
                 }
-                ForEach(visible) { movie in
-                    ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
-                              onServices: movie.streams(on: member.serviceIds),
-                              pending: pending.contains(movie.id),
-                              onToggleSave: { Task { await toggleSave(movie) } },
-                              rate: { rate(movie, liked: $0) },
-                              pass: { pass(movie) })
+                if let top = visible.first {
+                    row(top, featured: true)
+                        .listRowSeparator(.hidden)
+                        .id("top-\(top.id)")
+                }
+                if visible.count > 1 {
+                    Text("More picks for you")
+                        .font(.headline)
+                        .padding(.top, 8)
+                        .listRowSeparator(.hidden)
+                    ForEach(visible.dropFirst()) { movie in
+                        row(movie, featured: false)
+                    }
                 }
             }
             if !busy && !failed && session.taste.count > 0 {
@@ -225,6 +231,16 @@ struct ResultsView: View {
         }
     }
 
+    private func row(_ movie: Movie, featured: Bool) -> some View {
+        ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
+                  onServices: movie.streams(on: member.serviceIds),
+                  pending: pending.contains(movie.id),
+                  onToggleSave: { Task { await toggleSave(movie) } },
+                  rate: { rate(movie, liked: $0) },
+                  pass: { pass(movie) },
+                  featured: featured)
+    }
+
     private func pass(_ movie: Movie) {
         withAnimation { history.pass(session.id, movie: movie) }
         if current?.movies.isEmpty == true { Task { await refresh() } }
@@ -282,6 +298,8 @@ struct ResultRow: View {
     let onToggleSave: () -> Void
     let rate: (Bool) -> Void
     let pass: () -> Void
+    /// The top pick: large poster, "Your next watch" badge and a highlighted card.
+    var featured = false
     @Environment(SessionStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
@@ -353,6 +371,15 @@ struct ResultRow: View {
                 }
             }
         }
+        .padding(featured ? 16 : 0)
+        .background {
+            if featured {
+                RoundedRectangle(cornerRadius: 22)
+                    .fill(Color(white: 0.11))
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.accentColor.opacity(0.7), lineWidth: 1.5))
+                    .shadow(color: Color.accentColor.opacity(0.35), radius: 16)
+            }
+        }
         .padding(.vertical, 6)
         .swipeActions(edge: .leading, allowsFullSwipe: true) { if !pending { reaction(true) } }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) { if !pending { reaction(false) } }
@@ -386,7 +413,40 @@ struct ResultRow: View {
         }
     }
 
-    private var front: some View {
+    @ViewBuilder private var front: some View {
+        if featured { featuredFront } else { compactFront }
+    }
+
+    private var facts: String {
+        [movie.year, movie.certification, details?.runtime.map { "\($0) min" },
+         movie.voteAverage.map { String(format: "★ %.1f", $0) }]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var featuredFront: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Your next watch", systemImage: "star.fill")
+                .font(.subheadline.weight(.bold))
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Color.accentColor, in: Capsule())
+                .foregroundStyle(.black)
+            PosterView(movie: movie, width: 500)
+                .frame(maxWidth: 260)
+                .frame(maxWidth: .infinity)
+                .shadow(color: .black.opacity(0.5), radius: 10, y: 6)
+            Text(movie.title).font(.title2.bold())
+            Text(facts).font(.subheadline).foregroundStyle(.secondary)
+            if onServices {
+                Label("On your services — watch tonight", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.green)
+            }
+            if let reason = movie.reason {
+                Text(reason).font(.body)
+            }
+        }
+    }
+
+    private var compactFront: some View {
         HStack(alignment: .top, spacing: 12) {
             PosterView(movie: movie, width: 185).frame(width: 90)
             VStack(alignment: .leading, spacing: 6) {
