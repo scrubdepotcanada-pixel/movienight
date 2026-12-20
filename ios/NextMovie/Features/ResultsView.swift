@@ -356,15 +356,21 @@ struct ResultRow: View {
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Already watched it?").font(.subheadline.weight(.semibold))
-                    HStack(spacing: 8) {
-                        reaction(true)
-                        reaction(false)
-                        Spacer(minLength: 0)
-                        Button(action: pass) {
-                            Label("Pass", systemImage: "forward.fill")
+                    // One row when it fits; on narrow phones "Not interested" drops below.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            reaction(true)
+                            reaction(false)
+                            Spacer(minLength: 0)
+                            notInterested
                         }
-                        .tint(.gray)
-                        .accessibilityHint("Not interested. Hides it from these picks.")
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                reaction(true)
+                                reaction(false)
+                            }
+                            notInterested
+                        }
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
@@ -391,6 +397,14 @@ struct ResultRow: View {
                 if !Task.isCancelled { unavailable = true }
             }
         }
+    }
+
+    private var notInterested: some View {
+        Button(action: pass) {
+            Label("Not interested", systemImage: "eye.slash")
+        }
+        .tint(.gray)
+        .accessibilityHint("Hides it from these picks.")
     }
 
     private func reaction(_ liked: Bool) -> some View {
