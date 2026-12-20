@@ -69,3 +69,28 @@ final class PickHistoryTests: XCTestCase {
         XCTAssertEqual(history().sessions.first?.progress, 0)
     }
 }
+
+final class PassTests: XCTestCase {
+    @MainActor func testPassHidesTitleWithoutRatingAndOldHistoriesStillLoad() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let a = Movie(id: 1, title: "A", genreIds: [28]), b = Movie(id: 2, title: "B", genreIds: [35])
+        let history = PickHistory(account: "acct", member: 7, directory: dir)
+        history.importOnce([PickSession(kind: .movie, source: .mood("cozy"), cap: .pg, movies: [a, b])])
+        let id = try XCTUnwrap(history.sessions.first?.id)
+
+        history.pass(id, movie: a)
+        let session = try XCTUnwrap(history.sessions.first)
+        XCTAssertEqual(session.movies.map(\.id), [2], "passed title leaves the list")
+        XCTAssertEqual(session.taste.count, 0, "a pass is not a rating")
+        XCTAssertEqual(session.taste.excludedIDs, [1], "and stays out of future refreshes")
+        XCTAssertEqual(session.taste.ranked([a, b], services: []).map(\.id), [2])
+
+        let reloaded = PickHistory(account: "acct", member: 7, directory: dir)
+        XCTAssertEqual(reloaded.sessions.first?.taste.excludedIDs, [1], "persists across launches")
+
+        // A history file written before Pass existed (no "passed" key) still decodes.
+        let legacy = #"{"weights":{},"seen":[5]}"#
+        let decoded = try JSONDecoder().decode(TasteRanking.self, from: Data(legacy.utf8))
+        XCTAssertEqual(decoded.excludedIDs, [5])
+    }
+}

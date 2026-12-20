@@ -39,8 +39,17 @@ public struct TasteRanking: Codable, Sendable {
     public init() {}
     private var weights: [Int: Int] = [:]
     private var seen = Set<Int>()
-    public var excludedIDs: [Int] { Array(seen) }
+    /// Titles skipped without rating. Optional so histories saved before Pass existed still decode.
+    private var passed: Set<Int>?
+    public var excludedIDs: [Int] { Array(seen.union(passed ?? [])) }
+    /// Ratings only; passes don't count toward the next refresh.
     public var count: Int { seen.count }
+
+    /// Not interested: hide it from these picks and future refreshes without affecting taste.
+    public mutating func pass(_ movie: Movie) {
+        guard !seen.contains(movie.id) else { return }
+        passed = (passed ?? []).union([movie.id])
+    }
 
     public mutating func record(_ movie: Movie, liked: Bool) {
         guard seen.insert(movie.id).inserted else { return }
@@ -53,7 +62,8 @@ public struct TasteRanking: Codable, Sendable {
         func score(_ movie: Movie) -> Int {
             (movie.genreIds ?? []).reduce(0) { $0 + weights[$1, default: 0] }
         }
-        let remaining = movies.filter { !seen.contains($0.id) }
+        let hidden = seen.union(passed ?? [])
+        let remaining = movies.filter { !hidden.contains($0.id) }
         return watchableFirst(remaining.sorted { score($0) > score($1) }, serviceIds: services)
     }
 }

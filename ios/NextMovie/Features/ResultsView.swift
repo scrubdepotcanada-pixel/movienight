@@ -152,7 +152,8 @@ struct ResultsView: View {
                               onServices: movie.streams(on: member.serviceIds),
                               pending: pending.contains(movie.id),
                               onToggleSave: { Task { await toggleSave(movie) } },
-                              rate: { rate(movie, liked: $0) })
+                              rate: { rate(movie, liked: $0) },
+                              pass: { pass(movie) })
                 }
             }
             if !busy && !failed && session.taste.count > 0 {
@@ -224,6 +225,11 @@ struct ResultsView: View {
         }
     }
 
+    private func pass(_ movie: Movie) {
+        withAnimation { history.pass(session.id, movie: movie) }
+        if current?.movies.isEmpty == true { Task { await refresh() } }
+    }
+
     private func refresh() async {
         guard let snapshot = history.beginRefresh(session.id) else { return }
         let cap = member.effectiveMaxRating
@@ -275,6 +281,7 @@ struct ResultRow: View {
     let pending: Bool
     let onToggleSave: () -> Void
     let rate: (Bool) -> Void
+    let pass: () -> Void
     @Environment(SessionStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expanded = false
@@ -329,12 +336,17 @@ struct ResultRow: View {
             if pending {
                 ProgressView("Saving rating…")
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Already watched it?").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Already watched it?").font(.subheadline.weight(.semibold))
+                    HStack(spacing: 8) {
                         reaction(true)
                         reaction(false)
                         Spacer(minLength: 0)
+                        Button(action: pass) {
+                            Label("Pass", systemImage: "forward.fill")
+                        }
+                        .tint(.gray)
+                        .accessibilityHint("Not interested. Hides it from these picks.")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.small)

@@ -55,6 +55,11 @@ public struct PickSession: Codable, Identifiable, Sendable {
         if let reaction { taste.record(movie, liked: reaction) }
     }
 
+    fileprivate mutating func pass(_ movie: Movie) {
+        movies.removeAll { $0.id == movie.id }
+        taste.pass(movie)
+    }
+
     fileprivate mutating func replace(_ results: [Movie], through: Int, cap: MaxRating) {
         hasResults = true
         movies = results
@@ -136,6 +141,14 @@ public final class PickHistory {
         for i in sessions.indices where sessions[i].kind == kind {
             sessions[i].remove(movie, reaction: sessions[i].id == id ? liked : nil)
         }
+        save()
+    }
+
+    /// Skips a title in this category only; it isn't rated or sent to the server.
+    public func pass(_ id: UUID, movie: Movie) {
+        guard pending[id]?.contains(movie.id) != true,
+              let i = sessions.firstIndex(where: { $0.id == id }) else { return }
+        sessions[i].pass(movie)
         save()
     }
 
