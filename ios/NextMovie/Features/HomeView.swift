@@ -8,6 +8,8 @@ struct HomeView: View {
     @State private var loading = true
     @State private var error: String?
     @State private var showingNewProfile = false
+    @State private var showingLimit = false
+    @State private var showingPlans = false
     @State private var selectedForDeletion: Member?
     @State private var deletingID: Int?
     @State private var deletionFailed = false
@@ -27,7 +29,7 @@ struct HomeView: View {
                         Text("Create a profile for each family member so picks fit their age.")
                     } actions: {
                         familyLink
-                        Button("Create a profile") { showingNewProfile = true }.buttonStyle(.borderedProminent)
+                        Button("Create a profile") { addProfile() }.buttonStyle(.borderedProminent)
                     }
                 } else {
                     List {
@@ -60,7 +62,7 @@ struct HomeView: View {
                             }
                         }
                         Section {
-                            Button("Add a profile", systemImage: "plus") { showingNewProfile = true }
+                            Button("Add a profile", systemImage: "plus") { addProfile() }
                         }
                     }
                 }
@@ -90,8 +92,19 @@ struct HomeView: View {
                     members.append(created)
                 }
             }
+            .profileLimitAlert(isPresented: $showingLimit, showingPlans: $showingPlans)
+            .sheet(isPresented: $showingPlans) { PremiumPlansView() }
             .task { await load() }
             .refreshable { await load() }
+        }
+    }
+
+    /// Free accounts have a profile limit; explain it up front instead of letting the form fail.
+    private func addProfile() {
+        if let limit = store.membership?.memberLimit, members.count >= limit {
+            showingLimit = true
+        } else {
+            showingNewProfile = true
         }
     }
 
@@ -144,6 +157,8 @@ struct NewProfileView: View {
     @State private var ratingTouched = false
     @State private var saving = false
     @State private var error: String?
+    @State private var limitReached = false
+    @State private var showingPlans = false
 
     private let avatars = ["🦊", "🐼", "🐸", "🦁", "🐨", "🐙", "🦄", "🐶", "🐱", "🐯"]
 
@@ -184,6 +199,8 @@ struct NewProfileView: View {
                     Text(error).foregroundStyle(.red)
                 }
             }
+            .profileLimitAlert(isPresented: $limitReached, showingPlans: $showingPlans) { dismiss() }
+            .sheet(isPresented: $showingPlans) { PremiumPlansView() }
             .navigationTitle("New profile")
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: age) { if !ratingTouched { rating = MaxRating.default(forAge: age) } }
@@ -206,6 +223,8 @@ struct NewProfileView: View {
             let created = try await store.call { try await $0.addMember(member) }
             onCreate(created)
             dismiss()
+        } catch APIError.premiumRequired {
+            limitReached = true
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't save the profile."
         }
@@ -447,5 +466,31 @@ private struct CategoryCard: View {
         .contentShape(RoundedRectangle(cornerRadius: 16))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Continue this category")
+    }
+}
+
+private extension View {
+    /// "Free accounts include 2 profiles", with Premium when checkout is available here.
+    func profileLimitAlert(isPresented: Binding<Bool>, showingPlans: Binding<Bool>,
+                           onClose: @escaping () -> Void = {}) -> some View {
+        modifier(ProfileLimitAlert(isPresented: isPresented, showingPlans: showingPlans, onClose: onClose))
+    }
+}
+
+private struct ProfileLimitAlert: ViewModifier {
+    @Environment(SessionStore.self) private var store
+    @Binding var isPresented: Bool
+    @Binding var showingPlans: Bool
+    let onClose: () -> Void
+
+    func body(content: Content) -> some View {
+        content.alert("You’ve reached 2 profiles", isPresented: $isPresented) {
+            if store.offersCheckout {
+                Button("See Premium") { showingPlans = true }
+            }
+            Button("OK", role: .cancel) { onClose() }
+        } message: {
+            Text("Free accounts include 2 family profiles. Premium adds unlimited profiles, each with its own age limit and picks.")
+        }
     }
 }
