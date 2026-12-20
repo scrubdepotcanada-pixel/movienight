@@ -1,3 +1,4 @@
+import { youtubeTrailer } from "@/lib/trailer";
 import { getMovieCertification } from "@/lib/tmdb";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -15,11 +16,12 @@ export async function GET(req: NextRequest) {
   if (!movieId) return NextResponse.json({ error: "movieId required" }, { status: 400 });
 
   const [detailsRes, creditsRes, certification] = await Promise.all([
-    fetch(`${TMDB_BASE}/movie/${movieId}?language=en-US`, { headers: headers() }),
+    fetch(`${TMDB_BASE}/movie/${movieId}?language=en-US&append_to_response=videos`, { headers: headers() }),
     fetch(`${TMDB_BASE}/movie/${movieId}/credits`, { headers: headers() }),
     getMovieCertification(Number(movieId)),
   ]);
 
+  if (!detailsRes.ok) return NextResponse.json({ error: "Details unavailable" }, { status: 502 });
   const details = await detailsRes.json();
   const credits = await creditsRes.json();
 
@@ -31,6 +33,7 @@ export async function GET(req: NextRequest) {
   const genres = (details.genres || []).map((g: Record<string, unknown>) => String(g.name));
 
   return NextResponse.json({
+    trailerKey: youtubeTrailer(details.videos?.results),
     id: details.id,
     title: details.title,
     original_language: details.original_language,

@@ -193,7 +193,8 @@ export async function getMoodRecommendationsAI(
   contentType: "movie" | "show",
   watchedTitles: string[],
   dislikedTitles: string[],
-  maxRating: MaxRating | null = null
+  maxRating: MaxRating | null = null,
+  recentLikes: string[] = []
 ): Promise<MovieSuggestion[]> {
   const excludeBlock = buildExcludeBlock(watchedTitles, dislikedTitles);
   const ratingBlock = ratingRestrictionPrompt(maxRating);
@@ -201,7 +202,11 @@ export async function getMoodRecommendationsAI(
   const type = contentType === "show" ? "TV shows (series)" : "movies";
   const typeNote = contentType === "show" ? "Only suggest TV series, NOT movies." : "Only suggest movies, NOT TV shows.";
 
+  const taste = recentLikes.length
+    ? `When several titles match the mood, favor themes and styles from these recently liked titles without repeating them: ${JSON.stringify(recentLikes)}.`
+    : "";
   const prompt = `The user is in this mood and wants ${type}: "${mood}"
+${taste}
 
 Suggest ${count} ${type} that perfectly match this vibe/mood/description. Be creative — think about tone, themes, setting, and emotional feel. ${typeNote}${excludeBlock}${ratingBlock}
 

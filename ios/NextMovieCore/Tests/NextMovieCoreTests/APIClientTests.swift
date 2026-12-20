@@ -253,3 +253,64 @@ final class FiltersTests: XCTestCase {
         XCTAssertEqual(StreamingService.names(for: [8, 230], region: "US"), ["Netflix", "Crave"])
     }
 }
+
+extension APIClientTests {
+    func testMovieAndShowReactions() async throws {
+        for path in ["watched", "dislike"] {
+            StubProtocol.replies["POST /api/movies/\(path)"] = .init(status: 200, body: #"{"ok":true}"#)
+        }
+        let film = Movie(id: 12, title: "Finding Nemo", posterPath: "/a.jpg", voteAverage: 8)
+        try await client.rate(film, liked: true, memberId: 42, kind: .movie, category: "for-you")
+        try await client.rate(Movie(id: 17, title: "Series"), liked: false, memberId: 42, kind: .show, category: "mood")
+        XCTAssertEqual(StubProtocol.requests.map { $0.url!.path }, ["/api/movies/watched", "/api/movies/dislike"])
+        XCTAssertEqual(try json()["memberId"] as? Int, 42)
+        XCTAssertEqual(try json()["contentType"] as? String, "movie")
+        XCTAssertEqual((try json()["movie"] as? [String: Any])?["poster_path"] as? String, "/a.jpg")
+        XCTAssertEqual(try json(1)["contentType"] as? String, "show")
+        XCTAssertEqual(try json(1)["category"] as? String, "mood")
+    }
+
+    func testRatingFailurePropagates() async {
+        StubProtocol.replies["POST /api/movies/watched"] = .init(status: 500, body: "{}")
+        do {
+            try await client.rate(Movie(id: 1, title: "A"), liked: true, memberId: 2, kind: .movie, category: "mood")
+            XCTFail("Failed writes must not acknowledge a rating")
+        } catch { XCTAssertTrue(error is APIError) }
+    }
+
+    func testDetailsAndTrailer() async throws {
+        StubProtocol.replies["GET /api/movies/details"] = .init(status: 200, body: """
+        {"overview":"A story","runtime":89,"cast":[{"name":"Actor"}],"trailerKey":"Abc-DEF_123"}
+        """)
+        StubProtocol.replies["GET /api/shows/details"] = .init(status: 200, body: #"{"seasons":3,"trailerKey":"../bad"}"#)
+        let film = try await client.details(for: 82, kind: .movie)
+        let show = try await client.details(for: 93, kind: .show)
+        XCTAssertEqual(StubProtocol.requests.map { $0.url!.query! }, ["movieId=82", "showId=93"])
+        XCTAssertEqual(film.trailerURL?.absoluteString, "https://www.youtube.com/watch?v=Abc-DEF_123")
+        XCTAssertEqual(film.cast?.first?.name, "Actor")
+        XCTAssertEqual(show.seasons, 3)
+        XCTAssertNil(show.trailerURL)
+        let search = Movie(id: 1, title: "A & B", releaseDate: "2021-01-01").trailerSearch(kind: .show)
+        XCTAssertEqual(URLComponents(url: search, resolvingAgainstBaseURL: false)?.queryItems?.first?.value,
+                       "A & B 2021 TV series official trailer")
+    }
+
+    func testTasteUpdatesAfterEachSwipeWithoutDroppingServicePriority() {
+        var taste = TasteRanking()
+        let onService = WatchProviders(flatrate: [Provider(providerId: 8, providerName: "Netflix")])
+        let titles = [
+            Movie(id: 1, title: "First", genreIds: [1]),
+            Movie(id: 2, title: "Second", genreIds: [2]),
+            Movie(id: 3, title: "Third", genreIds: [3]),
+            Movie(id: 4, title: "Fourth", genreIds: [1]),
+            Movie(id: 5, title: "Fifth", genreIds: [2]),
+            Movie(id: 6, title: "Sixth", providers: onService)
+        ]
+        taste.record(titles[0], liked: true)
+        XCTAssertEqual(taste.ranked(titles, services: [8]).map(\.id), [6,4,2,3,5])
+        taste.record(titles[1], liked: false)
+        taste.record(titles[1], liked: false)
+        XCTAssertEqual(taste.count, 2)
+        XCTAssertEqual(taste.ranked(titles, services: [8]).map(\.id), [6,4,3,5])
+    }
+}

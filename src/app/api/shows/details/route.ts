@@ -1,3 +1,4 @@
+import { youtubeTrailer } from "@/lib/trailer";
 import { NextRequest, NextResponse } from "next/server";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -14,10 +15,11 @@ export async function GET(req: NextRequest) {
   if (!showId) return NextResponse.json({ error: "showId required" }, { status: 400 });
 
   const [detailsRes, creditsRes] = await Promise.all([
-    fetch(`${TMDB_BASE}/tv/${showId}?language=en-US`, { headers: headers() }),
+    fetch(`${TMDB_BASE}/tv/${showId}?language=en-US&append_to_response=videos`, { headers: headers() }),
     fetch(`${TMDB_BASE}/tv/${showId}/credits`, { headers: headers() }),
   ]);
 
+  if (!detailsRes.ok) return NextResponse.json({ error: "Details unavailable" }, { status: 502 });
   const details = await detailsRes.json();
   const credits = await creditsRes.json();
 
@@ -31,6 +33,8 @@ export async function GET(req: NextRequest) {
   const avgRuntime = runtimes.length > 0 ? Math.round(runtimes.reduce((a, b) => a + b, 0) / runtimes.length) : null;
 
   return NextResponse.json({
+    trailerKey: youtubeTrailer(details.videos?.results),
+    overview: details.overview,
     runtime: avgRuntime,
     genres,
     director: creators.length > 0 ? creators.join(", ") : null,

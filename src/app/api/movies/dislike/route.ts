@@ -1,3 +1,4 @@
+import { isOwnMember } from "@/lib/session";
 import { NextRequest, NextResponse } from "next/server";
 import db from "@/lib/db";
 
@@ -15,29 +16,34 @@ export async function POST(req: NextRequest) {
   if (!memberId || !movie) {
     return NextResponse.json({ error: "Missing memberId or movie" }, { status: 400 });
   }
+  if (!(await isOwnMember(memberId))) {
+    return NextResponse.json({ error: "Profile not found" }, { status: 404 });
+  }
 
   const isAlreadyWatched = action === "already_watched";
 
+  const changes = [];
   if (!isAlreadyWatched) {
     const ft = VALID_FEEDBACK_TYPES.has(feedbackType) ? feedbackType : "disliked";
-    await db.execute({
+    changes.push({
       sql: "INSERT OR IGNORE INTO disliked_movies (member_id, tmdb_id, title, category, content_type, feedback_type) VALUES (?, ?, ?, ?, ?, ?)",
       args: [memberId, movie.id, movie.title, category, contentType, ft],
     });
   }
 
   // Exclude from future recommendations either way
-  await db.execute({
+  changes.push({
     sql: `INSERT OR IGNORE INTO watched_movies (member_id, tmdb_id, title, poster_path, vote_average, certification, content_type, feedback_type)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    args: [memberId, movie.id, movie.title, movie.poster_path, movie.vote_average, movie.certification || "NR", contentType, isAlreadyWatched ? "already_watched" : "watched"],
+    args: [memberId, movie.id, movie.title, movie.poster_path ?? null, movie.vote_average ?? null, movie.certification || "NR", contentType, isAlreadyWatched ? "already_watched" : "watched"],
   });
 
-  await db.execute({
+  changes.push({
     sql: "UPDATE recommendations SET is_active = 0 WHERE member_id = ? AND tmdb_id = ? AND content_type = ?",
     args: [memberId, movie.id, contentType],
   });
 
+  await db.batch(changes, "write");
   return NextResponse.json({ ok: true });
 }
 

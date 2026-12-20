@@ -126,6 +126,33 @@ public struct APIClient: Sendable {
         let _: EmptyResponse = try await send("DELETE", "/api/account", body: Body())
     }
 
+    public func details(for id: Int, kind: MediaKind) async throws -> TitleDetails {
+        try await send("GET", Self.base(kind) + "/details",
+                       query: [URLQueryItem(name: kind == .movie ? "movieId" : "showId", value: String(id))])
+    }
+
+    public func rate(_ movie: Movie, liked: Bool, memberId: Int, kind: MediaKind, category: String) async throws {
+        struct Body: Encodable {
+            let memberId: Int
+            let contentType: MediaKind
+            let category: String
+            let movie: Title
+            struct Title: Encodable {
+                let id: Int
+                let title: String
+                let poster_path: String?
+                let vote_average: Double?
+                let certification: String?
+            }
+        }
+        let title = Body.Title(id: movie.id, title: movie.title, poster_path: movie.posterPath,
+                               vote_average: movie.voteAverage, certification: movie.certification)
+        let body = Body(memberId: memberId, contentType: kind, category: category, movie: title)
+        // Both endpoints support movies and shows and mark the title as seen.
+        let _: EmptyResponse = try await send("POST", liked ? "/api/movies/watched" : "/api/movies/dislike", body: body)
+    }
+
+
     // MARK: Plumbing
 
     struct EmptyResponse: Decodable {}

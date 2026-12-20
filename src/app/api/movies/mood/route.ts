@@ -27,6 +27,7 @@ export async function POST(req: NextRequest) {
 
   let maxRating: MaxRating | null = VALID_RATINGS.has(guestMaxRating) ? guestMaxRating : null;
   let watchedTitles: string[] = [];
+  let recentLikes: string[] = [];
   // Guests have no DB — the client tracks their own session's dislikes/
   // already-watched titles and sends them here so this exclusion isn't
   // empty for every guest request the way it used to be.
@@ -36,10 +37,11 @@ export async function POST(req: NextRequest) {
   if (memberId) {
     const [restrictions, watchedRows, dislikedRows] = await Promise.all([
       getMemberRestrictions(memberId),
-      db.execute({ sql: "SELECT tmdb_id, title FROM watched_movies WHERE member_id = ? AND content_type = ?", args: [memberId, ct] }),
+      db.execute({ sql: "SELECT tmdb_id, title, feedback_type FROM watched_movies WHERE member_id = ? AND content_type = ? ORDER BY watched_at DESC", args: [memberId, ct] }),
       db.execute({ sql: "SELECT tmdb_id, title FROM disliked_movies WHERE member_id = ? AND content_type = ?", args: [memberId, ct] }),
     ]);
     maxRating = restrictions.maxRating;
+    recentLikes = watchedRows.rows.filter(row => row.feedback_type === "liked").slice(0, 5).map(row => String(row.title));
     watchedTitles = watchedRows.rows.map((r) => String(r.title));
     dislikedTitles = [...dislikedTitles, ...dislikedRows.rows.map((r) => String(r.title))];
     excludeIds = new Set([
@@ -49,7 +51,7 @@ export async function POST(req: NextRequest) {
     ]);
   }
 
-  const suggestions = await getMoodRecommendationsAI(mood, ct, watchedTitles, dislikedTitles, maxRating);
+  const suggestions = await getMoodRecommendationsAI(mood, ct, watchedTitles, dislikedTitles, maxRating, recentLikes);
 
   const allResults = ct === "show"
     ? await resolveAIShowSuggestions(suggestions, locale)
