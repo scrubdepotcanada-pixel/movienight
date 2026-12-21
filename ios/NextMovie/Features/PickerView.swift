@@ -44,6 +44,7 @@ struct PickerView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if existing == nil { pickBanner }
                 Picker("Type", selection: Binding(get: { kind }, set: { newKind in
                     // Movie and TV genre ids differ; drop a genre the other type doesn't have.
                     if let current = genre, !Genre.all(for: newKind).contains(current) { genre = nil }
@@ -117,22 +118,70 @@ struct PickerView: View {
         .task(id: "\(kind.rawValue)-\(genre?.id ?? 0)") { if existing == nil { await reload() } }
     }
 
-    private var findButton: some View {
-        Button {
-            onOpen(kind, .favorites(selected, genre))
-        } label: {
-            Text(selected.count >= minimumPicks ? String(localized: "Get \(member.name)’s recommendations") : String(localized: "Pick \(minimumPicks - selected.count) more"))
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
+    private var ready: Bool { selected.count >= minimumPicks }
+
+    private var progressDots: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<minimumPicks, id: \.self) { index in
+                Circle()
+                    .fill(index < selected.count ? Color.accentColor : Color.white.opacity(0.25))
+                    .frame(width: 10, height: 10)
+            }
         }
-        .buttonStyle(.borderedProminent)
-        .disabled(selected.count < minimumPicks)
+        .accessibilityElement()
+        .accessibilityLabel(String(localized: "\(min(selected.count, minimumPicks)) of 3 picked"))
+    }
+
+    /// Step 1, shown first: what to do and how far along you are.
+    private var pickBanner: some View {
+        HStack(spacing: 14) {
+            Image("PopcornMascot").resizable().scaledToFit().frame(width: 46, height: 64).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(kind == .show ? String(localized: "Pick 3 shows \(member.name) loves") :
+                        String(localized: "Pick 3 movies \(member.name) loves"))
+                    .font(.title3.bold())
+                Text("Tap the posters below. We’ll find what to watch next.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                progressDots
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.accentColor.opacity(0.6), lineWidth: 1.5))
+    }
+
+    private var findButton: some View {
+        VStack(spacing: 8) {
+            if !ready {
+                HStack(spacing: 10) {
+                    progressDots
+                    Text(String(localized: "Pick \(minimumPicks - selected.count) more"))
+                        .font(.headline)
+                }
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Color.accentColor.opacity(0.22), in: Capsule())
+                .overlay(Capsule().stroke(Color.accentColor, lineWidth: 1.5))
+                .accessibilityElement(children: .combine)
+            } else {
+                Button {
+                    onOpen(kind, .favorites(selected, genre))
+                } label: {
+                    Text(String(localized: "Get \(member.name)’s recommendations"))
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
         .padding()
         .background(.bar)
     }
 
     @ViewBuilder private var newPicks: some View {
-        Text(kind == .show ? String(localized: "Tap 3 or more shows \(member.name) loves.") : String(localized: "Tap 3 or more movies \(member.name) loves.")).font(.headline)
+        Text(kind == .show ? String(localized: "Tap 3 or more shows \(member.name) loves.") : String(localized: "Tap 3 or more movies \(member.name) loves."))
+            .font(.headline)
+            .padding(.horizontal)
         LazyVGrid(columns: columns, spacing: 10) {
             ForEach(movies) { movie in
                 let isSelected = selected.contains(movie)

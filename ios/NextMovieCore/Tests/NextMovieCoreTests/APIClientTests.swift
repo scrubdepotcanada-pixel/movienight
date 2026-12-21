@@ -463,3 +463,47 @@ final class LanguageTests: XCTestCase {
         XCTAssertNil(APIClient(baseURL: URL(string: "https://example.test")!).makeRequest("GET", "/x").value(forHTTPHeaderField: "Cookie"))
     }
 }
+
+final class SearchTests: XCTestCase {
+    var client: APIClient!
+
+    override func setUp() {
+        StubProtocol.replies = [:]
+        StubProtocol.requests = []
+        StubProtocol.bodies = []
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        client = APIClient(baseURL: URL(string: "https://example.test")!, urlSession: URLSession(configuration: config))
+    }
+
+    func testSearchMoviesAndShows() async throws {
+        StubProtocol.replies["GET /api/movies/search"] = .init(status: 200, body: """
+        [{"id":14160,"title":"Up","poster_path":"/up.jpg","vote_average":8.0,"release_date":"2009-05-28","certification":"PG","overview":"x"}]
+        """)
+        StubProtocol.replies["GET /api/shows/search"] = .init(status: 200, body: #"[{"id":82728,"title":"Bluey","release_date":"2018-10-01"}]"#)
+        let movies = try await client.search("  Up & Away ", kind: .movie)
+        let shows = try await client.search("Bluey", kind: .show)
+        XCTAssertEqual(movies.first?.title, "Up")
+        XCTAssertEqual(shows.first?.year, "2018")
+        let url = try XCTUnwrap(StubProtocol.requests[0].url)
+        XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first?.value, "Up & Away", "trimmed and encoded")
+        XCTAssertEqual(StubProtocol.requests[1].url?.path, "/api/shows/search")
+        let empty = try await client.search("   ", kind: .movie)
+        XCTAssertTrue(empty.isEmpty)
+        XCTAssertEqual(StubProtocol.requests.count, 2, "blank query makes no request")
+    }
+
+    func testWhereToWatchUsesTheRightParameter() async throws {
+        StubProtocol.replies["GET /api/movies/providers"] = .init(status: 200, body: """
+        {"flatrate":[{"provider_id":337,"provider_name":"Disney Plus","logo_path":"/d.png"}],"rent":[],"buy":[{"provider_id":2,"provider_name":"Apple TV","logo_path":"/a.png"}]}
+        """)
+        StubProtocol.replies["GET /api/shows/providers"] = .init(status: 200, body: "{}")
+        let up = try await client.whereToWatch(id: 14160, kind: .movie)
+        let bluey = try await client.whereToWatch(id: 82728, kind: .show)
+        XCTAssertEqual(StubProtocol.requests[0].url?.query, "movieId=14160")
+        XCTAssertEqual(StubProtocol.requests[1].url?.query, "showId=82728")
+        XCTAssertEqual(up.flatrate?.first?.providerName, "Disney Plus")
+        XCTAssertEqual(up.buy?.count, 1)
+        XCTAssertNil(bluey.flatrate, "not available anywhere decodes as empty")
+    }
+}

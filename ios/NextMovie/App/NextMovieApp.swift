@@ -36,6 +36,8 @@ struct MainTabView: View {
         TabView {
             HomeView()
                 .tabItem { Label("Pick", systemImage: "popcorn") }
+            SearchView()
+                .tabItem { Label("Search", systemImage: "magnifyingglass") }
             SavedPicksView()
                 .tabItem { Label("Saved", systemImage: "heart") }
             SettingsView()

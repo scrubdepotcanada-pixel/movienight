@@ -144,6 +144,19 @@ public struct APIClient: Sendable {
         return response.country
     }
 
+    /// Title search (up to 8 results). No age cap: this is for looking a title up.
+    public func search(_ query: String, kind: MediaKind) async throws -> [Movie] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        return try await send("GET", Self.base(kind) + "/search", query: [URLQueryItem(name: "q", value: String(trimmed.prefix(100)))])
+    }
+
+    /// Where a title streams, rents or sells in the user's streaming country.
+    public func whereToWatch(id: Int, kind: MediaKind) async throws -> WatchProviders {
+        let param = kind == .show ? "showId" : "movieId"
+        return try await send("GET", Self.base(kind) + "/providers", query: [URLQueryItem(name: param, value: String(id))])
+    }
+
     public func savedPicks() async throws -> SavedPicksResponse {
         try await send("GET", "/api/saved-picks")
     }
