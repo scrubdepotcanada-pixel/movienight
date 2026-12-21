@@ -11,6 +11,7 @@ import { LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet,
 import { getUpgradePlacement, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
+import WelcomeCard from "@/components/WelcomeCard";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
 import { allowedCertifications, defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -192,6 +193,8 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   SessionRequired: "Please sign in to continue.",
   Default: "Sign-in didn't go through — please try again, or continue as a guest for now.",
 };
+
+const PROFILE_LIMIT_MESSAGE = "Free accounts include 2 family profiles. Premium adds unlimited profiles, each with its own age limit and picks.";
 
 export default function ClientPage() {
   const { data: session, status } = useSession();
@@ -1669,7 +1672,7 @@ export default function ClientPage() {
     });
     const member = await res.json();
     if (!res.ok) {
-      if (member.error === "PREMIUM_REQUIRED") setUpsellFeature("Add unlimited family profiles");
+      if (member.error === "PREMIUM_REQUIRED") setUpsellFeature(PROFILE_LIMIT_MESSAGE);
       else setProfileActionError("Couldn’t add that profile. Please try again.");
       return;
     }
@@ -1812,7 +1815,7 @@ export default function ClientPage() {
               onViewAll={handleEveryone}
               isPremium={isPremium}
               memberLimit={memberLimit}
-              onUpgrade={() => setUpsellFeature("Add unlimited family profiles")}
+              onUpgrade={() => setUpsellFeature(PROFILE_LIMIT_MESSAGE)}
             />}
             {profileState === "ready" && status === "authenticated" && members.length >= 2 && (
               isPremium ? (
@@ -1832,7 +1835,7 @@ export default function ClientPage() {
                 </button>
               )
             )}
-            {upsellFeature && <PremiumModal feature={upsellFeature} onClose={() => setUpsellFeature(null)} />}
+            {upsellFeature && <PremiumModal feature={upsellFeature} featureTitle={upsellFeature === PROFILE_LIMIT_MESSAGE ? "You’ve reached 2 profiles" : undefined} onClose={() => setUpsellFeature(null)} />}
           </div>
         </div>
       </div>
@@ -1996,6 +1999,8 @@ export default function ClientPage() {
             )
           )}
 
+          <WelcomeCard />
+
           <div className="text-center mb-4">
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
               Find something to watch
@@ -2033,9 +2038,16 @@ export default function ClientPage() {
 
           {/* Two equal entry points: Pick 3 vs Mood */}
           <div className="grid grid-cols-2 gap-3 mb-5">
-            <div className="bg-gradient-to-br from-purple-900/40 to-pink-900/20 border border-purple-700/40 rounded-2xl px-4 py-4 text-center">
-              <p className="text-white font-bold text-base mb-1">Pick {MIN_PICK_COUNT} {label} you love</p>
-              <p className="text-gray-300 text-sm">Tap a title to select it</p>
+            <div className="bg-gradient-to-br from-purple-900/60 to-pink-900/30 border-2 border-amber-400/70 rounded-2xl px-4 py-4 text-center shadow-lg shadow-amber-500/10">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/popcorn-clapperboard.png" alt="" width={34} height={51} className="mx-auto mb-1 h-[51px] w-[34px]" />
+              <p className="text-white font-bold text-lg mb-1">👇 Pick {MIN_PICK_COUNT} {label} you love</p>
+              <p className="text-gray-200 text-sm">Tap the posters below. We&apos;ll find what to watch next.</p>
+              <div aria-hidden="true" className="mt-2 flex justify-center gap-1.5">
+                {Array.from({ length: MIN_PICK_COUNT }, (_, i) => (
+                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < count ? "bg-amber-400" : "bg-gray-600"}`} />
+                ))}
+              </div>
             </div>
             <button
               onClick={() => setShowMoodPanel(true)}
@@ -2317,10 +2329,12 @@ export default function ClientPage() {
               className={`px-3 py-2.5 rounded-full font-semibold text-sm transition-all shrink-0 sm:px-6 sm:text-base ${
                 count >= MIN_PICK_COUNT
                   ? "bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500 shadow-lg shadow-purple-500/25"
-                  : "bg-gray-800 text-gray-600 cursor-not-allowed"
+                  : "border border-amber-400/60 bg-amber-400/10 text-amber-200 cursor-default"
               }`}
             >
-              Find My {contentType === "show" ? "Shows" : "Movies"}
+              {count >= MIN_PICK_COUNT
+                ? `Find My ${contentType === "show" ? "Shows" : "Movies"}`
+                : `Pick ${MIN_PICK_COUNT - count} more`}
             </button>
           </div>
           {count >= MIN_PICK_COUNT && count < MAX_PICK_COUNT && (
@@ -2519,7 +2533,7 @@ export default function ClientPage() {
             )}
           </dialog>
         )}
-        {upsellFeature && <PremiumModal feature={upsellFeature} onClose={() => setUpsellFeature(null)} />}
+        {upsellFeature && <PremiumModal feature={upsellFeature} featureTitle={upsellFeature === PROFILE_LIMIT_MESSAGE ? "You’ve reached 2 profiles" : undefined} onClose={() => setUpsellFeature(null)} />}
       </div>
     );
   }
@@ -2528,8 +2542,11 @@ export default function ClientPage() {
   if (step === "loading") {
     return (
       <div className="min-h-screen bg-[#0a0a1a] flex flex-col items-center justify-center px-6">
-        <div className="text-6xl mb-6 animate-bounce">🍿</div>
-        <h2 className="text-xl font-bold text-white mb-2">Finding your perfect {contentType === "show" ? "shows" : "movies"}...</h2>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/popcorn-clapperboard.png" alt="" width={102} height={153} className="mb-6 h-[153px] w-[102px] animate-bounce" />
+        <h2 className="text-xl font-bold text-white mb-2 text-center">
+          Finding {selectedMember && !everyone ? `${selectedMember.name}’s` : "your"} perfect {contentType === "show" ? "shows" : "movies"}…
+        </h2>
         <p className="text-gray-500 text-sm text-center max-w-sm">
           {recommendationRequest.current?.back === "saved-genres"
             ? "Opening this saved session…"
@@ -2645,15 +2662,22 @@ export default function ClientPage() {
 
           <div className="mb-3 flex items-end justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl">Your Next Watch</h2>
-              <p className="mt-1 text-xs text-gray-300">{displayedRecommendations.length} {label} shown
-                {activeCategory === "mood" && activeMood ? ` · ${activeMood}` :
-                  activeCategory && activeCategory !== "for-you" ? ` · ${genreLabel(activeCategory, contentType)}` : ""}
+              <h2 className="text-xl font-bold leading-tight text-white sm:text-2xl">
+                Top picks for {everyone ? "everyone" : selectedMember?.name ?? "you"}
+              </h2>
+              <p className="mt-1 text-sm text-gray-300">
+                {activeCategory === "mood" && activeMood
+                  ? `For the mood “${activeMood}”`
+                  : seeds.length
+                    ? `Because you liked ${new Intl.ListFormat("en", { type: "conjunction" }).format(seeds)}`
+                    : `${displayedRecommendations.length} ${label} picked for you`}
+                {activeCategory && activeCategory !== "for-you" && activeCategory !== "mood" && activeCategory !== "filtered"
+                  ? ` · ${genreLabel(activeCategory, contentType)}` : ""}
               </p>
             </div>
             {displayedRecommendations.length > 0 && (
               <p className="shrink-0 text-[11px] text-gray-400">
-                <span className="text-red-300">← Nope</span><span aria-hidden="true"> · </span><span className="text-green-300">Like →</span>
+                <span className="text-red-300">← Didn’t like</span><span aria-hidden="true"> · </span><span className="text-green-300">Liked →</span>
               </p>
             )}
           </div>
@@ -2723,7 +2747,11 @@ export default function ClientPage() {
 
           <div className="space-y-4">
             {displayedRecommendations.map((movie: Movie, i: number) => (
-              <div key={movie.id}>
+              <div key={movie.id} className={i === 0 ? "rounded-2xl border-2 border-amber-400/70 bg-amber-400/5 p-2 shadow-lg shadow-amber-500/10" : undefined}>
+                {i === 0 && (
+                  <p className="mb-2 px-1 text-sm font-bold uppercase tracking-wide text-amber-300">⭐ Your next watch</p>
+                )}
+                {i === 1 && <h3 className="mb-3 mt-2 text-lg font-bold text-white">More picks for you</h3>}
                 <SwipeableCard
                   onSwipeLeft={() => handleSwipe(movie, "left")}
                   onSwipeRight={() => handleSwipe(movie, "right")}
@@ -2731,6 +2759,23 @@ export default function ClientPage() {
                 >
                   <ResultCard movie={movie} index={i} contentType={contentType} region={region} preferOriginalTitle={isPremium && contentType === "movie"} key={region} />
                 </SwipeableCard>
+                <div className="mt-2">
+                  <p className="mb-1.5 text-sm font-semibold text-gray-200">Already watched it?</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {([
+                      { label: "Liked", icon: "👍", tone: "border-green-700/60 bg-green-900/25 text-green-300 hover:bg-green-900/50", act: () => handleSwipe(movie, "right") },
+                      { label: "Didn’t like", icon: "👎", tone: "border-red-700/60 bg-red-900/25 text-red-300 hover:bg-red-900/50", act: () => handleAlreadyWatched(movie) },
+                      { label: "Not interested", icon: "🚫", tone: "border-gray-700 bg-gray-800/60 text-gray-300 hover:bg-gray-800", act: () => handleLessLikeThis(movie) },
+                    ] as const).map((choice) => (
+                      <button key={choice.label} type="button" onClick={choice.act} disabled={swipingId !== null}
+                        aria-label={`${choice.label}: ${movie.title}`}
+                        className={`flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-xl border px-1 text-xs font-semibold transition-all disabled:opacity-50 ${choice.tone}`}>
+                        <span aria-hidden="true" className="text-base">{choice.icon}</span>
+                        <span className="whitespace-nowrap">{choice.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 {(<div className="mt-2 flex justify-end">
                     <button type="button"
                       aria-label={savedKeys.has(`${contentType}-${movie.id}`) ? `Saved ${movie.title}` : `Save ${movie.title}`}
@@ -2750,46 +2795,13 @@ export default function ClientPage() {
 
           {displayedRecommendations.length > 0 && (
             <>
-              <div className="flex items-center justify-center gap-4 mt-5">
-                <button
-                  onClick={() => handleSwipe(displayedRecommendations[0], "left")}
-                  disabled={swipingId !== null}
-                  className="flex items-center gap-2 bg-gray-900 hover:bg-red-950/60 border border-gray-800 hover:border-red-800/60 text-red-400 font-semibold px-6 py-3 rounded-full transition-all disabled:opacity-50"
-                >
-                  ✕ Nope
-                </button>
+              <div className="flex items-center justify-center mt-5">
                 <button
                   onClick={handleUndo}
                   disabled={!lastSwipe}
-                  title="Undo last swipe"
-                  className="flex items-center justify-center w-11 h-11 rounded-full bg-gray-900 hover:bg-gray-800 border border-gray-800 text-gray-400 hover:text-white transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="rounded-full border border-gray-800 bg-gray-900 px-5 py-2.5 text-sm text-gray-300 transition-all hover:bg-gray-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  ↩
-                </button>
-                <button
-                  onClick={() => handleSwipe(displayedRecommendations[0], "right")}
-                  disabled={swipingId !== null}
-                  className="flex items-center gap-2 bg-gray-900 hover:bg-green-950/60 border border-gray-800 hover:border-green-800/60 text-green-400 font-semibold px-6 py-3 rounded-full transition-all disabled:opacity-50"
-                >
-                  ♥ Liked
-                </button>
-              </div>
-              <div className="flex items-center justify-center gap-4 mt-2">
-                <button
-                  onClick={() => handleLessLikeThis(displayedRecommendations[0])}
-                  disabled={swipingId !== null}
-                  className="text-gray-500 hover:text-gray-300 text-xs font-medium transition-colors disabled:opacity-50"
-                >
-                  👎 Less like this
-                </button>
-                <span className="text-gray-700 text-xs">·</span>
-                <button
-                  onClick={() => handleAlreadyWatched(displayedRecommendations[0])}
-                  disabled={swipingId !== null}
-                  title="Seen it — won't count against or for your taste, just won't show it again"
-                  className="text-gray-500 hover:text-gray-300 text-xs font-medium transition-colors disabled:opacity-50"
-                >
-                  👀 Already watched
+                  ↩ Undo last choice
                 </button>
               </div>
             </>
@@ -2930,6 +2942,7 @@ function Header({
       <div className="col-start-2 row-start-1 justify-self-end sm:ml-auto"><CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} /></div>
       <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-end">
         <a href="/saved-picks" className="text-xs font-semibold text-pink-200">♥ Saved ({savedCount ?? 0})</a>
+        <Link href="/watch" className="text-xs font-semibold text-purple-200">🔍 Where to watch</Link>
         {hasLast && <a href="/?resume=1" className="text-xs text-purple-200 underline">Last results</a>}
         {onGuestReset && (
           <button type="button" onClick={() => resetDialog.current?.showModal()} className="min-h-8 text-xs text-gray-300 underline hover:text-white sm:text-sm">Reset guest session</button>

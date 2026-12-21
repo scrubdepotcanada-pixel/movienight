@@ -6,13 +6,14 @@ import BrowseHeader from "@/components/BrowseHeader";
 import SiteFooter from "@/components/SiteFooter";
 import { providersForRegion } from "@/lib/providers";
 import { pageMetadata } from "@/lib/seo";
+import WhereToWatchSearch from "@/components/WhereToWatchSearch";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = pageMetadata({
   path: "/watch",
   title: "Where to Watch Movies",
-  description: "Browse movies on Netflix, Disney+, Hulu, Max, Prime Video, and other streaming services. See MPAA ratings, runtimes, and watch options.",
+  description: "Search any movie or show to see where it's streaming, or browse movies on Netflix, Disney+, Hulu, Max, Prime Video, and other streaming services. See MPAA ratings, runtimes, and watch options.",
 });
 
 export default async function WatchPage() {
@@ -26,6 +27,7 @@ export default async function WatchPage() {
           Choose a streaming service to browse movies included with a subscription in {WATCH_REGIONS[region]}. Open a movie to see its rating,
           runtime, and other ways to watch. Catalogs change, so check the service before you press play.
         </p>
+        <div className="mt-8"><WhereToWatchSearch countryName={WATCH_REGIONS[region]} /></div>
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
           {providersForRegion(region).map((provider) => (
             <li key={provider.slug}>

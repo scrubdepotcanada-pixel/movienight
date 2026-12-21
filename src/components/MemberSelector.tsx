@@ -258,7 +258,7 @@ export default function MemberSelector({
         >
           <span className="text-5xl text-gray-500">+</span>
           <span className="text-gray-200 text-base font-semibold">Add Member</span>
-          {atProfileLimit && <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">Premium</span>}
+          {atProfileLimit && <span className="rounded bg-purple-950 px-1.5 py-0.5 text-xs text-purple-200">2 of 2 used · Premium</span>}
         </button>
       </div>
 
