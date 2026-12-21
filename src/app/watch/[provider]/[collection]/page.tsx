@@ -29,10 +29,10 @@ export async function generateMetadata(props: Props) {
 }
 
 async function loadPicks(guide: typeof streamingGuides[number], providerId: number) {
-  const { genre, minRuntime, maxRuntime, maxRating } = guide;
+  const { genre, minRuntime, maxRuntime, maxRating, language } = guide;
   const candidates = await loadBrowseMovies({
-    providerId, watchRegion: "US", genre, minRuntime, maxRuntime, maxRating,
-  }, 12, maxRating === "PG");
+    providerId, watchRegion: "US", genre, minRuntime, maxRuntime, maxRating, language,
+  }, 12, maxRating === "PG", "en", Boolean(language));
 
   const movies = await Promise.all(candidates.map(async (movie) => {
     const { runtime } = await getMovieDetails(movie.id, "en");

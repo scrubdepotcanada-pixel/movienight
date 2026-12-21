@@ -7,7 +7,7 @@ export function uniqueProviderNames(providers: { provider_name: string }[] = [])
   return [...new Map(names.map((name) => [name.toLowerCase(), name])).values()];
 }
 
-export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false, locale = "en") {
+export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false, locale = "en", includeUnrated = false) {
   const region = filters.watchRegion || "US";
   const discovered = await discoverMovies({
     watchRegion: region,
@@ -19,11 +19,12 @@ export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, 
 
   const today = new Date().toISOString().slice(0, 10);
   const released = discovered.filter((movie) =>
+    (!filters.language || movie.original_language === filters.language) &&
     movie.poster_path && movie.release_date && movie.release_date <= today && movie.vote_average > 0
   );
 
   const rated = (await enrichWithCertifications(released, locale))
-    .filter((movie) => familyOnly ? ["G", "PG"].includes(movie.certification) : ["G", "PG", "PG-13", "R", "NC-17"].includes(movie.certification))
+    .filter((movie) => familyOnly ? ["G", "PG"].includes(movie.certification) : includeUnrated || ["G", "PG", "PG-13", "R", "NC-17"].includes(movie.certification))
     .sort(compareRecognizability);
 
   const movies = await Promise.all(rated.map(async (movie) => ({

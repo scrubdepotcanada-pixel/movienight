@@ -71,6 +71,11 @@ export default async function LocalPage(props: Props) {
       {path === "/" ? <LocalPicker lang={lang} country={country} details={t.details} /> :
         <a className="mt-5 inline-block rounded-full bg-purple-700 px-5 py-2.5 font-bold hover:bg-purple-600" href={home}>{t.picker}</a>}
     </section>
+    {lang === "fa" && ["/", "/genres", "/genres/family", "/genres/comedy", "/genres/animation"].includes(path) && (
+      <a className="mb-6 block rounded-xl border border-purple-800 bg-purple-950/40 p-5 text-purple-200 hover:underline" href="/fa/family-movie-night">
+        امشب با خانواده چه فیلمی ببینیم؟ پنج پیشنهاد با زمان فیلم و راهنمای والدین
+      </a>
+    )}
     {list && <ol className="grid gap-4 md:grid-cols-2">
       {movies.map(m => <li key={m.id}>
         <a href={"/movies/"+m.id} className="flex h-full items-start gap-4 rounded-2xl border border-gray-800 bg-gray-900 p-3 hover:border-purple-400">

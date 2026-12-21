@@ -70,9 +70,45 @@ export const films: Record<number, Film> = {
   693134: { title: "Dune: Part Two", year: 2024, minutes: 167, rating: "PG-13", poster: "/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg" },
   696806: { title: "The Adam Project", year: 2022, minutes: 106, rating: "PG-13", poster: "/wFjboE0aFZNbVOF05fzrka9Fqyx.jpg" },
   976573: { title: "Elemental", year: 2023, minutes: 102, rating: "PG", poster: "/4Y1WNkd88JXmGfhtWR7dmDAo1T2.jpg" },
+  771: { title: "Home Alone", year: 1990, minutes: 103, rating: "PG", poster: "/onTSipZ8R3bliBdKfPtsDuHTdlL.jpg" },
+  10603: { title: "George of the Jungle", year: 1997, minutes: 92, rating: "PG", poster: "/lWp8hUqE4oLPxsYgilXoYoVThfU.jpg" },
+  11774: { title: "Lemony Snicket’s A Series of Unfortunate Events", year: 2004, minutes: 108, rating: "PG", poster: "/r7S57FpBsCljWc9fBUo2Iy5XGew.jpg" },
+  290098: { title: "The Handmaiden", year: 2016, minutes: 145, rating: "R", poster: "/dLlH4aNHdnmf62umnInL8xPlPzw.jpg" },
+  60243: { title: "A Separation", year: 2011, minutes: 123, rating: "PG-13", poster: "/xQadpnoLokxzN3hRpCPbBGpxsiz.jpg" },
+  21334: { title: "Children of Heaven", year: 1997, minutes: 88, rating: "NR", poster: "/jWqh1CJWAEcxckMRrf6ARhIEh0R.jpg" },
 };
 
 export const guides = [
+  {
+    slug: "home-alone",
+    seed: 771,
+    intro: "For Kevin’s elaborate traps, try Paddington 2. For kids outsmarting a dangerous adult, try A Series of Unfortunate Events. All four picks are rated PG in the US.",
+    picks: [
+      { id: 346648, label: "A runaway train and a master of disguise",
+        reason: "The Browns have to catch an actor who keeps changing identities. Watch how a pop-up book becomes a map for a chase. The underwater rescue is tense for younger viewers." },
+      { id: 10603, label: "Big, predictable pratfalls",
+        reason: "Kevin sets up a fall and waits for a burglar to walk into it. Here the audience can see the tree coming long before George does. Try this one if the kids prefer the jokes to the suspense." },
+      { id: 11774, label: "A villain who underestimates children",
+        reason: "Violet turns ordinary objects into escape devices while Klaus hunts for clues. The siblings lose their parents at the start, so save this darker comedy for kids comfortable with that premise." },
+      { id: 116149, label: "A stranger in a very ordinary house",
+        reason: "A bathroom, a toothbrush and a bear are enough to flood an entire floor. Choose this for the domestic chaos and the warmer story about finding a family. A museum chase adds a late scare." },
+    ],
+  },
+  {
+    slug: "parasite",
+    seed: 496243,
+    intro: "Watch The Handmaiden for another Korean thriller about deception in a wealthy household, or A Separation for a family dispute where every detail changes your verdict.",
+    picks: [
+      { id: 290098, label: "A con seen from both sides",
+        reason: "A maid enters an heiress’s home with a secret assignment. When a familiar scene returns from a different angle, look at who can see through each door. Expect explicit sex and violence." },
+      { id: 60243, label: "A job inside another family’s home",
+        reason: "A caregiver and her employer give different accounts of an incident in a Tehran apartment. Listen for the exact moment each person learns a crucial fact. The suspense comes from testimony." },
+      { id: 546554, label: "Who belongs in the house?",
+        reason: "A wealthy family praises a nurse until an inheritance is at stake. Pick this if the awkward comedy of the Parks’ living room was the part you wanted more of." },
+      { id: 120467, label: "Comedy on the edge of catastrophe",
+        reason: "A lobby boy learns how a grand hotel keeps its guests comfortable as the world outside turns dangerous. The staff corridors and service lifts tell a second story about who makes luxury possible." },
+    ],
+  },
   {
     slug: "interstellar",
     seed: 157336,

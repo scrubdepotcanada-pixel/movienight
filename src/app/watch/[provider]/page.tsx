@@ -71,7 +71,7 @@ export default async function ProviderDetailPage({ params }: Props) {
     })),
   };
 
-  const guide = streamingGuides.find((entry) => entry.provider === provider.slug);
+  const guides = streamingGuides.filter((entry) => entry.provider === provider.slug);
   const otherProviders = regionalProviders.filter((p) => p.slug !== provider.slug);
 
   return (
@@ -102,11 +102,11 @@ export default async function ProviderDetailPage({ params }: Props) {
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">
             {description}
           </p>
-          {guide && (
-            <Link className="mt-3 inline-block text-purple-300 underline" href={guidePath(guide)}>
+          {guides.map(guide => (
+            <Link key={guide.slug} className="mt-3 block text-purple-300 underline" href={guidePath(guide)}>
               {guide.title}
             </Link>
-          )}
+          ))}
         </div>
 
         {/* Picker CTA */}

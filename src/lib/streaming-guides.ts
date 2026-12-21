@@ -37,6 +37,25 @@ export const streamingGuides = [
     answer: "Look for “Included with Prime” on the movie’s US listing. A rental price or a channel trial is a separate offer. These picks require a Prime Video subscription listing in the catalog. Check the offer on your account before starting the movie.",
     genre: 35,
   },
+  {
+    provider: "disney-plus",
+    slug: "family-comedies-us",
+    title: "Family Comedies on Disney+ in the US",
+    description: "Compare G and PG comedies on Disney+ in the United States by runtime, plot and US rating. Find a funny movie for a mixed-age family night.",
+    question: "How do we pick a comedy for both younger kids and adults?",
+    answer: "For children who miss fast dialogue, look for a physical challenge like a race or a rescue. For older kids, try a mistaken identity or a character hiding a secret. This list checks the comedy genre and a US rating of G or PG. Read the Disney+ content notes for specific scares.",
+    genre: 35,
+    maxRating: "PG",
+  },
+  {
+    provider: "netflix",
+    slug: "korean-movies-us",
+    title: "Korean Movies on Netflix US",
+    description: "Find Korean-language movies included with US Netflix. Compare release years and runtimes and check how to watch with the original audio and English subtitles.",
+    question: "How do I watch a Korean movie with English subtitles?",
+    answer: "Start playback, open Audio & Subtitles, then choose Korean under audio and English under subtitles if offered. This list uses Korean as the original language, so an English movie dubbed into Korean won’t qualify. Audio options vary by title and profile. Check Netflix for maturity ratings, especially where NR means we have no US film rating.",
+    language: "ko",
+  },
 ];
 
 export function guidePath(guide: typeof streamingGuides[number]) {
