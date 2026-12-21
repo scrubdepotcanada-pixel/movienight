@@ -194,6 +194,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   Default: "Sign-in didn't go through — please try again, or continue as a guest for now.",
 };
 
+const FREE_CATEGORY_LIMIT = 2;
 const PROFILE_LIMIT_MESSAGE = "Free accounts include 2 family profiles. Premium adds unlimited profiles, each with its own age limit and picks.";
 
 export default function ClientPage() {
@@ -257,6 +258,7 @@ export default function ClientPage() {
   const [archivedSession, setArchivedSession] = useState<SavedSession | null>(null);
   const [archivePending, setArchivePending] = useState(false);
   const [savedCategories, setSavedCategories] = useState<SavedSession[]>([]);
+  const [categoryLimitOpen, setCategoryLimitOpen] = useState(false);
   const [recommendationStage, setRecommendationStage] = useState<RecommendationStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [swipingId, setSwipingId] = useState<number | null>(null);
@@ -831,6 +833,23 @@ export default function ClientPage() {
     { display: "Inspiring 💪", value: "Inspiring" },
   ];
 
+  /** Free profiles keep FREE_CATEGORY_LIMIT saved sessions; a new one beyond that needs Premium. */
+  const categoryBlocked = (category: string) => {
+    if (!selectedMember || everyone || guestMode || isPremium) return false;
+    const known = savedCategories.some((entry) => entry.category === category && entry.content_type === contentType);
+    if (known || savedCategories.length < FREE_CATEGORY_LIMIT) return false;
+    setShowMoodPanel(false);
+    setCategoryLimitOpen(true);
+    return true;
+  };
+
+  const rememberCategory = (category: string) => {
+    if (!selectedMember || everyone) return;
+    setSavedCategories((sessions) => sessions.some((entry) => entry.category === category && entry.content_type === contentType)
+      ? sessions
+      : [{ category, content_type: contentType, count: 0, updated_at: new Date().toISOString() }, ...sessions]);
+  };
+
   const handleMoodSubmit = async (mood: string) => {
     if (!mood.trim()) return;
     if (guestMode && !selectedMember && !guestRatingTouched) {
@@ -838,6 +857,8 @@ export default function ClientPage() {
       setError("Pick who's watching above before we show you results.");
       return;
     }
+    if (categoryBlocked("mood")) return;
+    rememberCategory("mood");
     setMoodLoading(true);
     setError(null);
     setShowMoodPanel(false);
@@ -921,6 +942,8 @@ export default function ClientPage() {
       setError("Pick who's watching above before we show you results.");
       return;
     }
+    if (categoryBlocked("filtered")) return;
+    rememberCategory("filtered");
     setError(null);
     recommendationRequest.current?.controller.abort();
     const controller = new AbortController();
@@ -1040,11 +1063,12 @@ export default function ClientPage() {
       return;
     }
 
+    setSavedCategories([]);
     try {
       const res = await fetch(`/api/session/categories?memberId=${member.id}`);
       const cats: SavedSession[] = await res.json();
+      setSavedCategories(Array.isArray(cats) ? cats : []);
       if (Array.isArray(cats) && cats.length > 0) {
-        setSavedCategories(cats);
         setStep("saved-genres");
         return;
       }
@@ -1054,8 +1078,8 @@ export default function ClientPage() {
     loadGrid(1, false, null, undefined, member.max_rating || defaultMaxRatingForAge(member.age));
   };
 
-  async function updateSavedSession(entry: SavedSession, archive: boolean) {
-    if (!selectedMember || archivePending) return;
+  async function updateSavedSession(entry: SavedSession, archive: boolean): Promise<boolean> {
+    if (!selectedMember || archivePending) return false;
     setArchivePending(true);
     setArchiveError("");
     const params = new URLSearchParams({
@@ -1075,8 +1099,10 @@ export default function ClientPage() {
         ));
         setArchivedSession(null);
       }
+      return true;
     } catch {
       setArchiveError(archive ? "Couldn’t archive this session. Please try again." : "Couldn’t restore this session. Please try again.");
+      return false;
     } finally {
       setArchivePending(false);
     }
@@ -1309,6 +1335,8 @@ export default function ClientPage() {
       if (dialog && !dialog.open) dialog.showModal();
       return;
     }
+    if (categoryBlocked(activeGenre || "for-you")) return;
+    rememberCategory(activeGenre || "for-you");
 
     recommendationRequest.current?.controller.abort();
     const controller = new AbortController();
@@ -2532,6 +2560,41 @@ export default function ClientPage() {
                 }}>{pickerTool.id === "rating" ? "Show movies rated 8+" : "Show matching movies"}</button>
             )}
           </dialog>
+        )}
+        {categoryLimitOpen && selectedMember && (
+          <div className="fixed inset-0 z-[210] flex items-end justify-center px-4 pb-4 sm:items-center sm:pb-0">
+            <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setCategoryLimitOpen(false)} />
+            <div role="dialog" aria-modal="true" aria-labelledby="category-limit-title" className="relative w-full max-w-sm rounded-3xl border border-gray-700/50 bg-gray-900 p-6 text-center shadow-2xl">
+              <button aria-label="Close" onClick={() => setCategoryLimitOpen(false)} className="absolute right-4 top-4 text-xl text-gray-500 hover:text-white">&times;</button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/popcorn--king.png" alt="" className="mx-auto mb-3 h-20 w-20 object-contain" />
+              <h2 id="category-limit-title" className="text-xl font-bold text-white">{selectedMember.name} has {savedCategories.length} saved sessions</h2>
+              <p className="mt-1 text-sm text-gray-300">
+                {`Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Get Premium for unlimited, or archive one you don’t need.`}
+              </p>
+              <Link href="/premium" className="mt-4 block w-full rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 py-3 font-bold text-white hover:from-purple-500 hover:to-pink-500">
+                See Premium · unlimited sessions
+              </Link>
+              <p className="mb-2 mt-5 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">Or archive one</p>
+              <ul className="space-y-2 text-left">
+                {savedCategories.map((entry) => (
+                  <li key={`${entry.content_type}-${entry.category}`} className="flex items-center justify-between gap-2 rounded-xl bg-gray-800/70 px-3 py-2">
+                    <span className="min-w-0 truncate text-sm font-medium text-white">
+                      {entry.category === "mood" ? "Mood" : entry.category === "filtered" ? "Filtered picks" : entry.category === "for-you" ? "All genres" : genreLabel(entry.category, entry.content_type)}
+                      {" · "}{entry.content_type === "show" ? "Shows" : "Movies"}
+                    </span>
+                    <button type="button" disabled={archivePending}
+                      onClick={async () => { if (await updateSavedSession(entry, true)) setCategoryLimitOpen(false); }}
+                      className="shrink-0 rounded-full border border-gray-600 px-3 py-1 text-xs text-gray-200 hover:bg-gray-700 disabled:opacity-50">
+                      Archive
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {archiveError && <p role="alert" className="mt-2 text-sm text-red-300">{archiveError}</p>}
+              <button onClick={() => setCategoryLimitOpen(false)} className="mt-4 w-full rounded-2xl bg-gray-800 py-2.5 text-sm text-gray-300 hover:bg-gray-700">Maybe later</button>
+            </div>
+          </div>
         )}
         {upsellFeature && <PremiumModal feature={upsellFeature} featureTitle={upsellFeature === PROFILE_LIMIT_MESSAGE ? "You’ve reached 2 profiles" : undefined} onClose={() => setUpsellFeature(null)} />}
       </div>
