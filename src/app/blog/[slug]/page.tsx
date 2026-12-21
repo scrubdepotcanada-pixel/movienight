@@ -1,5 +1,7 @@
 import ContextPremium from "@/components/ContextPremium";
 import SiteFooter from "@/components/SiteFooter";
+import AdSlot from "@/components/AdSlot";
+import { ADSENSE_CONTENT_SLOT } from "@/lib/web-ads";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -213,6 +215,7 @@ export default async function BlogPostPage({ params }: Props) {
           {post.content.map((section, i) => (
             <RenderSection key={i} section={section} />
           ))}
+          <AdSlot slot={ADSENSE_CONTENT_SLOT} className="mx-auto my-8 max-w-3xl" />
         </article>
 
         {/* CTA */}

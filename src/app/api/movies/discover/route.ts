@@ -6,6 +6,7 @@ import { isReleased, hasWatchOptions } from "@/lib/recommendation-ranking";
 import { matchesProvider } from "@/lib/provider-label";
 import { getOrCreateFamily } from "@/lib/session";
 import { getFamilyPremiumStatus } from "@/lib/premium";
+import { sessionUnlocks } from "@/lib/web-rewards";
 import { discoverMovies, enrichWithCertifications, getGenreId, getMovieDetails, getWatchProviders, type Movie } from "@/lib/tmdb";
 import { getMemberRestrictions } from "@/lib/member";
 import { isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -39,7 +40,11 @@ export async function GET(req: NextRequest) {
   // The one-service filter is available to guests and free accounts.
   const hasPremiumFilter = decade || minRating || maxRuntime || personId || language || originCountry;
   if (hasPremiumFilter && (!familyId || !(await getFamilyPremiumStatus(familyId)).isPremium)) {
-    return NextResponse.json({ error: "PREMIUM_REQUIRED", message: "Upgrade to use advanced filters" }, { status: 403 });
+    // Free visitors can use a filter they unlocked for this picker session with a rewarded ad.
+    const needed = [minRating && "rating", maxRuntime && "runtime", (language || originCountry) && "language", personId && "person", decade && "decade"]
+      .filter((feature): feature is string => Boolean(feature));
+    const unlocked = familyId ? await sessionUnlocks(familyId, req.nextUrl.searchParams.get("rewardSession")) : new Set<string>();
+    if (!needed.every((feature) => unlocked.has(feature))) return NextResponse.json({ error: "PREMIUM_REQUIRED", message: "Upgrade to use advanced filters" }, { status: 403 });
   }
   const watchRegion = await getRequestWatchRegion(req);
 

@@ -12,6 +12,9 @@ import { getUpgradePlacement, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPic
 import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
 import WelcomeCard from "@/components/WelcomeCard";
+import RewardedOffer from "@/components/RewardedOffer";
+import AdSlot from "@/components/AdSlot";
+import { ADSENSE_RESULTS_SLOT, adsAllowedFor } from "@/lib/web-ads";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
 import { allowedCertifications, defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -195,6 +198,7 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 };
 
 const FREE_CATEGORY_LIMIT = 2;
+const REWARD_SESSION_KEY = "nm-reward-session";
 const PROFILE_LIMIT_MESSAGE = "Free accounts include 2 family profiles. Premium adds unlimited profiles, each with its own age limit and picks.";
 
 export default function ClientPage() {
@@ -237,6 +241,18 @@ export default function ClientPage() {
     const dialog = pickerToolDialog.current;
     if (pickerTool && dialog && !dialog.open) dialog.showModal();
   }, [pickerTool]);
+
+  useEffect(() => {
+    let id = "";
+    try { id = sessionStorage.getItem(REWARD_SESSION_KEY) || ""; } catch {}
+    if (!id) return;
+    const controller = new AbortController();
+    fetch(`/api/rewards?sessionId=${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (Array.isArray(data?.unlocked)) setSessionUnlocked(new Set(data.unlocked)); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const [gridMovies, setGridMovies] = useState<Movie[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   // Picks for the OTHER content type, stashed on toggle so switching
@@ -259,6 +275,10 @@ export default function ClientPage() {
   const [archivePending, setArchivePending] = useState(false);
   const [savedCategories, setSavedCategories] = useState<SavedSession[]>([]);
   const [categoryLimitOpen, setCategoryLimitOpen] = useState(false);
+  const [sessionOfferOpen, setSessionOfferOpen] = useState(false);
+  // Features a free visitor unlocked for this picker session by watching a rewarded ad.
+  const [sessionUnlocked, setSessionUnlocked] = useState<Set<string>>(() => new Set());
+  const rewardSessionRef = useRef("");
   const [recommendationStage, setRecommendationStage] = useState<RecommendationStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [swipingId, setSwipingId] = useState<number | null>(null);
@@ -572,6 +592,8 @@ export default function ClientPage() {
 
   function openResultsOffer(offer: ResultsOffer) {
     trackResults("tap", offer.placement, offer.id);
+    const feature = PICKER_PREMIUM_FEATURES.find((entry) => entry.id === offer.id);
+    if (feature) { setPickerOffer(feature); return; }
     setResultsOffer(offer);
   }
 
@@ -783,7 +805,7 @@ export default function ClientPage() {
   }, [searchQuery, searchMode, runSearch]);
 
   const handleSelectPerson = async (person: { id: number; name: string }) => {
-    if (!isPremium) {
+    if (!hasFeature("person")) {
       setUpsellFeature(`Search by actor or director — see every ${person.name} title in one place`);
       return;
     }
@@ -791,7 +813,7 @@ export default function ClientPage() {
     setSearchMode("person");
     setPersonLoading(true);
     try {
-      const params = new URLSearchParams({ personId: String(person.id) });
+      const params = new URLSearchParams({ personId: String(person.id), rewardSession: currentRewardSession() });
       if (selectedMember?.id) params.set("memberId", String(selectedMember.id));
       const res = await fetch(`/api/movies/person?${params}`);
       if (res.status === 403) {
@@ -833,11 +855,38 @@ export default function ClientPage() {
     { display: "Inspiring 💪", value: "Inspiring" },
   ];
 
+  const currentRewardSession = () => {
+    if (!rewardSessionRef.current) {
+      let id = "";
+      try { id = sessionStorage.getItem(REWARD_SESSION_KEY) || ""; } catch {}
+      if (!/^[a-f0-9-]{36}$/i.test(id)) {
+        id = crypto.randomUUID();
+        try { sessionStorage.setItem(REWARD_SESSION_KEY, id); } catch {}
+      }
+      rewardSessionRef.current = id;
+    }
+    return rewardSessionRef.current;
+  };
+
+  /** A new picker session starts locked again: each session needs its own ads. */
+  const newRewardSession = () => {
+    rewardSessionRef.current = crypto.randomUUID();
+    try { sessionStorage.setItem(REWARD_SESSION_KEY, rewardSessionRef.current); } catch {}
+    setSessionUnlocked(new Set());
+  };
+
+  const hasFeature = (feature: string) => isPremium || sessionUnlocked.has(feature);
+
   /** Free profiles keep FREE_CATEGORY_LIMIT saved sessions; a new one beyond that needs Premium. */
   const categoryBlocked = (category: string) => {
     if (!selectedMember || everyone || guestMode || isPremium) return false;
     const known = savedCategories.some((entry) => entry.category === category && entry.content_type === contentType);
     if (known || savedCategories.length < FREE_CATEGORY_LIMIT) return false;
+    if (sessionUnlocked.has("session")) {
+      // One ad buys one extra saved session.
+      setSessionUnlocked((unlocked) => { const next = new Set(unlocked); next.delete("session"); return next; });
+      return false;
+    }
     setShowMoodPanel(false);
     setCategoryLimitOpen(true);
     return true;
@@ -925,6 +974,7 @@ export default function ClientPage() {
     if (filters.language) params.set("language", filters.language);
     if (filters.minRating) params.set("minRating", String(filters.minRating));
     if (filters.maxRuntime) params.set("maxRuntime", String(filters.maxRuntime));
+    if (rewardSessionRef.current) params.set("rewardSession", rewardSessionRef.current);
     if (selectedMember?.id) {
       params.set("memberId", String(selectedMember.id));
     } else if (guestMaxRating) {
@@ -1110,6 +1160,7 @@ export default function ClientPage() {
 
   const loadSavedGenre = async (category: string, savedType: "movie" | "show" = "movie") => {
     if (!selectedMember) return;
+    newRewardSession();
     setContentType(savedType);
     setActiveCategory(category);
     setLikedStreak([]);
@@ -1647,6 +1698,7 @@ export default function ClientPage() {
   }, [lastSwipe, selectedMember, activeCategory, contentType]);
 
   const handleStartOver = (reload = true) => {
+    newRewardSession();
     setSelectedIds(new Set());
     setRecommendations([]);
     setRecBuffer([]);
@@ -1892,7 +1944,7 @@ export default function ClientPage() {
 
           <div className="mb-6 text-center">
             <button
-              onClick={() => { setStep("pick"); setActiveGenre(null); setActiveCategory("for-you"); loadGrid(); }}
+              onClick={() => { newRewardSession(); setStep("pick"); setActiveGenre(null); setActiveCategory("for-you"); loadGrid(); }}
               className="rounded-full bg-purple-600 px-8 py-3 font-semibold text-white hover:bg-purple-500"
             >
               New Picks
@@ -1931,6 +1983,56 @@ export default function ClientPage() {
       </div>
     );
   }
+
+  // Who is watching decides whether ads may be shown (never on a child's own profile).
+  const adAudience: "adult" | "family" | null = everyone
+    ? "family"
+    : selectedMember
+      ? (adsAllowedFor({ age: selectedMember.age, maxRating: selectedMember.max_rating || defaultMaxRatingForAge(selectedMember.age) }) ? "adult" : null)
+      : guestMaxRating === "ALL" ? "adult" : guestMaxRating === "PG" ? "family" : null;
+  const rewardMemberId = everyone ? null : selectedMember?.id ?? null;
+
+  const rewardOfferNode = (
+    <>
+      {pickerOffer && !hasFeature(pickerOffer.id) && (
+        <RewardedOffer
+          title={`Unlock ${pickerOffer.label}`}
+          description={`${pickerOffer.description} Watch a short ad to use it in this session, or go Premium for no ads.`}
+          feature={pickerOffer.id}
+          getSessionId={currentRewardSession}
+          memberId={rewardMemberId}
+          audience={adAudience ?? "adult"}
+          canWatch={adAudience !== null}
+          onUnlocked={(unlocked) => {
+            const feature = pickerOffer;
+            setSessionUnlocked(new Set(unlocked));
+            setPickerOffer(null);
+            if (step !== "pick") setStep("pick");
+            setPickerTool(feature);
+          }}
+          onClose={() => setPickerOffer(null)}
+        />
+      )}
+      {sessionOfferOpen && (
+        <RewardedOffer
+          title="Unlock 1 more saved session"
+          description="Watch a short ad to start one more session for this profile, or go Premium for unlimited sessions and no ads."
+          feature="session"
+          getSessionId={currentRewardSession}
+          memberId={rewardMemberId}
+          audience={adAudience ?? "adult"}
+          canWatch={adAudience !== null}
+          watchLabel="▶ Watch an ad for 1 more session"
+          onUnlocked={(unlocked) => {
+            setSessionUnlocked(new Set(unlocked));
+            setSessionOfferOpen(false);
+            setCategoryLimitOpen(false);
+          }}
+          onClose={() => setSessionOfferOpen(false)}
+        />
+      )}
+    </>
+  );
 
   // ── Pick 3 ──
   if (step === "pick") {
@@ -2122,9 +2224,9 @@ export default function ClientPage() {
                 <button
                   key={feature.id}
                   type="button"
-                  aria-label={isPremium ? feature.label : `${feature.label} · Premium`}
+                  aria-label={hasFeature(feature.id) ? feature.label : `${feature.label} · locked`}
                   onClick={() => {
-                    if (!isPremium) {
+                    if (!hasFeature(feature.id)) {
                       setPickerOffer(feature);
                     } else {
                       setPickerTool(feature);
@@ -2132,7 +2234,7 @@ export default function ClientPage() {
                   }}
                   className="inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-purple-700/70 px-3 text-xs font-medium text-purple-100 hover:bg-purple-900/50"
                 >
-                  {!isPremium && <span aria-hidden="true">🔒</span>}
+                  {!hasFeature(feature.id) && <span aria-hidden="true">🔒</span>}
                   {feature.label}
                 </button>
               ))}
@@ -2510,10 +2612,8 @@ export default function ClientPage() {
           </div>
         )}
 
-        {pickerOffer && !isPremium && (
-          <PremiumModal featureTitle={pickerOffer.label} feature={pickerOffer.description} onClose={() => setPickerOffer(null)} />
-        )}
-        {pickerTool && isPremium && (
+        {rewardOfferNode}
+        {pickerTool && hasFeature(pickerTool.id) && (
           <dialog ref={pickerToolDialog} onClose={() => setPickerTool(null)} aria-labelledby="picker-tool-title"
             className="fixed inset-x-0 bottom-0 top-auto mx-auto w-[calc(100%-2rem)] max-h-[80dvh] max-w-sm overflow-y-auto rounded-2xl border border-gray-700 bg-gray-900 p-5 text-white backdrop:bg-black/75 sm:inset-y-0 sm:m-auto">
             <div className="mb-4 flex items-center justify-between gap-2">
@@ -2570,10 +2670,16 @@ export default function ClientPage() {
               <img src="/popcorn--king.png" alt="" className="mx-auto mb-3 h-20 w-20 object-contain" />
               <h2 id="category-limit-title" className="text-xl font-bold text-white">{selectedMember.name} has {savedCategories.length} saved sessions</h2>
               <p className="mt-1 text-sm text-gray-300">
-                {`Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Get Premium for unlimited, or archive one you don’t need.`}
+                {`Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Watch an ad for one more, get Premium for unlimited, or archive one you don’t need.`}
               </p>
-              <Link href="/premium" className="mt-4 block w-full rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 py-3 font-bold text-white hover:from-purple-500 hover:to-pink-500">
-                See Premium · unlimited sessions
+              {adAudience !== null && (
+                <button type="button" onClick={() => setSessionOfferOpen(true)}
+                  className="mt-4 block w-full rounded-2xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300">
+                  ▶ Watch an ad for 1 more session
+                </button>
+              )}
+              <Link href="/premium" className="mt-3 block w-full rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 py-3 font-bold text-white hover:from-purple-500 hover:to-pink-500">
+                See Premium · unlimited, no ads
               </Link>
               <p className="mb-2 mt-5 text-left text-xs font-semibold uppercase tracking-wide text-gray-400">Or archive one</p>
               <ul className="space-y-2 text-left">
@@ -2851,6 +2957,7 @@ export default function ClientPage() {
                   </div>
                 )}
                 {showFreeOffers && i === 9 && <ResultsPremiumCard seeds={seeds} />}
+                {i === 3 && <AdSlot slot={ADSENSE_RESULTS_SLOT} hidden={isPremium || adAudience !== "adult"} className="mt-4" />}
               </div>
             ))}
             {saveError && <p role="alert" className="text-sm text-red-300">{saveError}</p>}
@@ -2956,6 +3063,7 @@ export default function ClientPage() {
           </div>
         </div>
         {showFreeOffers && resultsOffer && <ResultsUpgradeSheet offer={resultsOffer} onClose={() => setResultsOffer(null)} />}
+        {rewardOfferNode}
         {toast && <a href="/saved-picks" role="status" className="fixed bottom-6 left-1/2 z-[220] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-purple-800 px-5 py-3 text-white shadow-lg">{toast} · View saved picks</a>}
       </div>
     );

@@ -8,6 +8,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import SiteFooter from "@/components/SiteFooter";
+import AdSlot from "@/components/AdSlot";
+import { ADSENSE_CONTENT_SLOT } from "@/lib/web-ads";
 import { GENRES, getGenreBySlug } from "@/lib/genres";
 import BrowseHeader from "@/components/BrowseHeader";
 import { loadBrowseMovies } from "@/lib/browse-movies";
@@ -171,6 +173,7 @@ export default async function GenreDetailPage({ params }: Props) {
           </div>
         </section>
         <ContextPremium placement="genre" message={genre.slug==="family" ? "Let everyone vote on the same shortlist with Family Swipe." : "Short on time? Narrow your picks by runtime, language or rating."} />
+        <AdSlot slot={ADSENSE_CONTENT_SLOT} className="mx-auto my-8 max-w-3xl" />
       </main>
 
       <SiteFooter />

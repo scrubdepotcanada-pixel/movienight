@@ -10,6 +10,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import SiteFooter from "@/components/SiteFooter";
+import AdSlot from "@/components/AdSlot";
+import { ADSENSE_CONTENT_SLOT } from "@/lib/web-ads";
 import { getProviderBySlug, providersForRegion } from "@/lib/providers";
 import BrowseHeader from "@/components/BrowseHeader";
 import { loadBrowseMovies } from "@/lib/browse-movies";
@@ -176,6 +178,7 @@ export default async function ProviderDetailPage({ params }: Props) {
           </div>
         </section>
         <ContextPremium placement="service" message={"Get an email when a saved movie reaches one of your services, including "+provider.name+"."} />
+        <AdSlot slot={ADSENSE_CONTENT_SLOT} className="mx-auto my-8 max-w-3xl" />
       </main>
 
       <SiteFooter />
