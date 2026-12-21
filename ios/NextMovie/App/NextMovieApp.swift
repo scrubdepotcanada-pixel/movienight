@@ -19,10 +19,13 @@ struct NextMovieApp: App {
 
 struct RootView: View {
     @Environment(SessionStore.self) private var store
+    @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
 
     var body: some View {
         if store.isSignedIn {
             MainTabView()
+        } else if !hasSeenWelcome {
+            WelcomeView { withAnimation { hasSeenWelcome = true } }
         } else {
             SignInView()
         }

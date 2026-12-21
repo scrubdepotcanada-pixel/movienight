@@ -5886,6 +5886,490 @@
           }
         }
       }
+    },
+    "%@ has %lld categories": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$lld دسته دارد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tiene %2$lld categorías"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a %2$lld catégories"
+          }
+        }
+      }
+    },
+    "Free profiles keep %lld categories. Watch a short ad to unlock one more, or remove one you don’t need.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل‌های رایگان %lld دسته دارند. یک تبلیغ کوتاه ببینید تا یکی دیگر باز شود، یا یکی را که لازم ندارید حذف کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los perfiles gratis tienen %lld categorías. Mira un anuncio corto para desbloquear otra o elimina una que no necesites."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les profils gratuits ont %lld catégories. Regardez une courte pub pour en débloquer une autre, ou supprimez-en une."
+          }
+        }
+      }
+    },
+    "Watch an ad for 1 more category": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک تبلیغ ببینید، ۱ دسته بیشتر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira un anuncio para 1 categoría más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une pub pour 1 catégorie de plus"
+          }
+        }
+      }
+    },
+    "Ads aren’t shown on kids’ profiles. Remove a category below to start a new one.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در پروفایل کودکان تبلیغ نمایش داده نمی‌شود. برای شروع دسته جدید، یکی از دسته‌های زیر را حذف کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se muestran anuncios en perfiles infantiles. Elimina una categoría abajo para empezar otra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de pubs sur les profils enfants. Supprimez une catégorie ci-dessous pour en commencer une nouvelle."
+          }
+        }
+      }
+    },
+    "OR REMOVE ONE": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یا یکی را حذف کنید"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O ELIMINA UNA"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OU SUPPRIMEZ-EN UNE"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer"
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer %@"
+          }
+        }
+      }
+    },
+    "Remove category": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حذف دسته"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar categoría"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la catégorie"
+          }
+        }
+      }
+    },
+    "Premium includes unlimited categories.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پریمیوم دسته‌های نامحدود دارد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium incluye categorías ilimitadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium inclut des catégories illimitées."
+          }
+        }
+      }
+    },
+    "Not now": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الان نه"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas maintenant"
+          }
+        }
+      }
+    },
+    "Ad unavailable right now. Please try again in a moment.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الان تبلیغی در دسترس نیست. کمی بعد دوباره امتحان کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anuncio no disponible ahora. Inténtalo de nuevo en un momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pub indisponible pour le moment. Réessayez dans un instant."
+          }
+        }
+      }
+    },
+    "Welcome to Next Movie": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "به Next Movie خوش آمدید"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenido a Next Movie"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bienvenue sur Next Movie"
+          }
+        }
+      }
+    },
+    "Stop scrolling. Find something everyone will enjoy in about a minute.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دیگر بی‌هدف نگردید. در حدود یک دقیقه چیزی پیدا کنید که همه دوست داشته باشند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja de buscar sin fin. Encuentra algo que guste a todos en un minuto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêtez de faire défiler. Trouvez ce qui plaira à tous en une minute."
+          }
+        }
+      }
+    },
+    "Pick 3 favorites": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "۳ مورد محبوب انتخاب کنید"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige 3 favoritas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez 3 favoris"
+          }
+        }
+      }
+    },
+    "Tap 3 movies or shows you love and get personal recommendations for what to watch next.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی ۳ فیلم یا سریالی که دوست دارید بزنید و پیشنهادهای شخصی برای تماشای بعدی بگیرید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca 3 películas o series que te encanten y recibe recomendaciones personales de qué ver después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez 3 films ou séries que vous adorez et recevez des recommandations personnelles."
+          }
+        }
+      }
+    },
+    "See where it’s streaming": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ببینید کجا پخش می‌شود"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira dónde se puede ver"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voyez où le regarder"
+          }
+        }
+      }
+    },
+    "Every pick shows if it’s on Netflix, Disney+, Prime Video and more. Search any title too.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر پیشنهاد نشان می‌دهد روی Netflix، Disney+، Prime Video و غیره هست یا نه. هر عنوانی را هم می‌توانید جستجو کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada recomendación muestra si está en Netflix, Disney+, Prime Video y más. También puedes buscar cualquier título."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque suggestion indique si elle est sur Netflix, Disney+, Prime Video et plus. Recherchez aussi n’importe quel titre."
+          }
+        }
+      }
+    },
+    "Safe for the whole family": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "امن برای همه خانواده"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segura para toda la familia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adapté à toute la famille"
+          }
+        }
+      }
+    },
+    "Give each person a profile with their own age limit, so kids only see what’s right for them.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای هر نفر پروفایلی با محدودیت سنی خودش بسازید تا بچه‌ها فقط چیزهای مناسب ببینند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea un perfil para cada persona con su propio límite de edad, para que los niños solo vean lo adecuado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donnez à chacun un profil avec sa propre limite d’âge, pour que les enfants ne voient que ce qui leur convient."
+          }
+        }
+      }
+    },
+    "Skip": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رد شدن"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passer"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعدی"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siguiente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivant"
+          }
+        }
+      }
+    },
+    "Get started": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شروع کنید"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commencer"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

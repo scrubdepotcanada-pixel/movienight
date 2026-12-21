@@ -94,3 +94,32 @@ final class PassTests: XCTestCase {
         XCTAssertEqual(decoded.excludedIDs, [5])
     }
 }
+
+final class CategoryLimitTests: XCTestCase {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+    @MainActor func testTwoFreeCategoriesAndAdUnlocksPersistPerProfile() async throws {
+        let history = PickHistory(account: "A", member: 1, directory: directory)
+        history.importOnce([])
+        XCTAssertTrue(history.canStartCategory(premium: false))
+        history.open(kind: .movie, source: .mood("Cozy"), cap: .pg)
+        history.open(kind: .show, source: .mood("Cozy"), cap: .pg)
+        XCTAssertFalse(history.canStartCategory(premium: false))
+        XCTAssertTrue(history.canStartCategory(premium: true))
+        XCTAssertFalse(history.isNewCategory(kind: .movie, source: .mood("cozy")))
+        XCTAssertTrue(history.isNewCategory(kind: .movie, source: .mood("Scary")))
+
+        history.unlockCategory()
+        XCTAssertEqual(history.categoryLimit, 3)
+        XCTAssertTrue(history.canStartCategory(premium: false))
+
+        let reopened = PickHistory(account: "A", member: 1, directory: directory)
+        XCTAssertEqual(reopened.bonusCategories, 1)
+        XCTAssertEqual(PickHistory(account: "A", member: 2, directory: directory).bonusCategories, 0)
+
+        reopened.startOver(reopened.sessions[0].id)
+        XCTAssertTrue(reopened.canStartCategory(premium: false))
+        reopened.erase()
+        XCTAssertEqual(PickHistory(account: "A", member: 1, directory: directory).bonusCategories, 0)
+    }
+}

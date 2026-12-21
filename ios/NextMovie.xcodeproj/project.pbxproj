@@ -23,12 +23,15 @@
 		8F7BA09523853B3DDFC21C83 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC378F87132D5046F9A5074 /* SessionStore.swift */; };
 		B4DDDC1F2403921ACC77D3A7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4B7E42F33391CA0D031BBD /* SettingsView.swift */; };
 		C1A7E78A5099476B65CBB5A6 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE147B85767006C487EB4779 /* SearchView.swift */; };
+		DD7DB48752FE9268E503D581 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4EC676BD915B8BB104A9BF4 /* WelcomeView.swift */; };
 		E334936978C4834D938CEB36 /* SavedPicksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDCE9A7977C7BEDDF58768BA /* SavedPicksView.swift */; };
 		EA616FDB45F9D930D16882A0 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6D6F0C974CC1CEBD1157FB39 /* Localizable.xcstrings */; };
+		F655BD429A9693A59F34F83B /* CategoryLimitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1ADDECAACFC94AEAB953F52F /* CategoryLimitSheet.swift */; };
 		F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C779BB132032D5BC89D0E6C9 /* HomeView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		1ADDECAACFC94AEAB953F52F /* CategoryLimitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryLimitSheet.swift; sourceTree = "<group>"; };
 		22088150E29149A140B4D5C6 /* NextMovieCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextMovieCore; path = NextMovieCore; sourceTree = SOURCE_ROOT; };
 		2CB1E6A43D50103EB0F10A4E /* NextMovie.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = NextMovie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -44,6 +47,7 @@
 		8953D7DE64CD7298BEF992A9 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		A4C3072641F418E24DCBFFDB /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		B69521C0700879FC5A7EBEB3 /* PickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerView.swift; sourceTree = "<group>"; };
+		C4EC676BD915B8BB104A9BF4 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
 		C779BB132032D5BC89D0E6C9 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		E50B560C8B619CEF163FC62D /* NextMovieApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NextMovieApp.swift; sourceTree = "<group>"; };
 		E64AA43BE85F116F35F58E19 /* PosterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PosterView.swift; sourceTree = "<group>"; };
@@ -78,6 +82,7 @@
 			isa = PBXGroup;
 			children = (
 				6D2F1A817161F4D08945FC00 /* SignInView.swift */,
+				C4EC676BD915B8BB104A9BF4 /* WelcomeView.swift */,
 			);
 			path = Auth;
 			sourceTree = "<group>";
@@ -85,6 +90,7 @@
 		47F0EE6B4D5907C4224651A2 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				1ADDECAACFC94AEAB953F52F /* CategoryLimitSheet.swift */,
 				5666184F65E319E2C2B35BAF /* LoadingPicksView.swift */,
 				E64AA43BE85F116F35F58E19 /* PosterView.swift */,
 			);
@@ -241,6 +247,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				F655BD429A9693A59F34F83B /* CategoryLimitSheet.swift in Sources */,
 				F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */,
 				88928CC4E9CF934EDB8E4011 /* Keychain.swift in Sources */,
 				73034222CC6E224C17E82C74 /* LoadingPicksView.swift in Sources */,
@@ -255,6 +262,7 @@
 				8F7BA09523853B3DDFC21C83 /* SessionStore.swift in Sources */,
 				B4DDDC1F2403921ACC77D3A7 /* SettingsView.swift in Sources */,
 				554A44D0D0B8E4D3034CBDB3 /* SignInView.swift in Sources */,
+				DD7DB48752FE9268E503D581 /* WelcomeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

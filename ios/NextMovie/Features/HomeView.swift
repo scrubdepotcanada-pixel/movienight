@@ -246,6 +246,11 @@ struct ProfilePicks: View {
     @State private var initialMood = false
     /// Set once the user picks a category this visit (or there's only one to continue).
     @State private var chosen = false
+    @State private var limitReached = false
+    /// What to do once the limit sheet makes room (an ad unlock or a removed category).
+    @State private var afterRoom: (() -> Void)?
+
+    private var premium: Bool { store.membership?.isPremium == true }
 
     var body: some View {
         Group {
@@ -262,11 +267,9 @@ struct ProfilePicks: View {
                 CategoryChooser(member: member, sessions: history.sessions) { entry in
                     open(entry.kind, entry.source)
                 } onNew: { mood in
-                    initialKind = history.sessions.first?.kind ?? .movie
-                    initialGenre = nil
-                    initialMood = mood
-                    chosen = true
-                    choosing = true
+                    startNew(history.sessions.first?.kind ?? .movie, mood: mood)
+                } onRemove: { entry in
+                    history.startOver(entry.id)
                 }
             } else if let current = history.sessions.first, !choosing {
                 ResultsView(member: member, session: current, history: history,
@@ -281,10 +284,7 @@ struct ProfilePicks: View {
                         ToolbarItem(placement: .topBarTrailing) {
                             Menu {
                                 Button("New category", systemImage: "plus") {
-                                    initialKind = current.kind
-                                    initialGenre = nil
-                                    initialMood = false
-                                    choosing = true
+                                    startNew(current.kind, mood: false)
                                 }
                                 Button("Streaming services", systemImage: "tv") { editingServices = true }
                                 Button("Start over", role: .destructive) { reset = true }
@@ -343,6 +343,13 @@ struct ProfilePicks: View {
         .sheet(isPresented: $editingServices) {
             ServicesSheet(member: member, onSave: update)
         }
+        .sheet(isPresented: $limitReached, onDismiss: { afterRoom = nil }) {
+            CategoryLimitSheet(member: member, history: history) {
+                let next = afterRoom
+                afterRoom = nil
+                next?()
+            }
+        }
         .task { await restore() }
     }
 
@@ -351,7 +358,29 @@ struct ProfilePicks: View {
         onMemberChange(updated)
     }
 
+    /// Starts the picker for a new category, or explains the limit first.
+    private func startNew(_ kind: MediaKind, mood: Bool) {
+        let go = {
+            initialKind = kind
+            initialGenre = nil
+            initialMood = mood
+            chosen = true
+            choosing = true
+        }
+        if history.canStartCategory(premium: premium) {
+            go()
+        } else {
+            afterRoom = go
+            limitReached = true
+        }
+    }
+
     private func open(_ kind: MediaKind, _ source: PickSource) {
+        if history.isNewCategory(kind: kind, source: source), !history.canStartCategory(premium: premium) {
+            afterRoom = { open(kind, source) }
+            limitReached = true
+            return
+        }
         history.open(kind: kind, source: source, cap: member.effectiveMaxRating)
         chosen = true
         choosing = false
@@ -377,6 +406,7 @@ struct CategoryChooser: View {
     let sessions: [PickSession]
     let onContinue: (PickSession) -> Void
     let onNew: (_ mood: Bool) -> Void
+    let onRemove: (PickSession) -> Void
 
     var body: some View {
         ScrollView {
@@ -395,6 +425,9 @@ struct CategoryChooser: View {
                     ForEach(sessions) { entry in
                         Button { onContinue(entry) } label: { CategoryCard(entry: entry) }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Remove category", systemImage: "trash", role: .destructive) { onRemove(entry) }
+                            }
                     }
                 }
 
