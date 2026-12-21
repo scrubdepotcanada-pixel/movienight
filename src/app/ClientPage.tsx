@@ -14,7 +14,7 @@ import PremiumModal from "@/components/PremiumModal";
 import WelcomeCard from "@/components/WelcomeCard";
 import RewardedOffer from "@/components/RewardedOffer";
 import AdSlot from "@/components/AdSlot";
-import { ADSENSE_RESULTS_SLOT, adsAllowedFor } from "@/lib/web-ads";
+import { ADSENSE_RESULTS_SLOT, REWARDED_ADS_ENABLED, adsAllowedFor } from "@/lib/web-ads";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
 import { allowedCertifications, defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -1997,7 +1997,7 @@ export default function ClientPage() {
       {pickerOffer && !hasFeature(pickerOffer.id) && (
         <RewardedOffer
           title={`Unlock ${pickerOffer.label}`}
-          description={`${pickerOffer.description} Watch a short ad to use it in this session, or go Premium for no ads.`}
+          description={pickerOffer.description}
           feature={pickerOffer.id}
           getSessionId={currentRewardSession}
           memberId={rewardMemberId}
@@ -2016,7 +2016,7 @@ export default function ClientPage() {
       {sessionOfferOpen && (
         <RewardedOffer
           title="Unlock 1 more saved session"
-          description="Watch a short ad to start one more session for this profile, or go Premium for unlimited sessions and no ads."
+          description="Start one more saved session for this profile."
           feature="session"
           getSessionId={currentRewardSession}
           memberId={rewardMemberId}
@@ -2670,9 +2670,11 @@ export default function ClientPage() {
               <img src="/popcorn--king.png" alt="" className="mx-auto mb-3 h-20 w-20 object-contain" />
               <h2 id="category-limit-title" className="text-xl font-bold text-white">{selectedMember.name} has {savedCategories.length} saved sessions</h2>
               <p className="mt-1 text-sm text-gray-300">
-                {`Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Watch an ad for one more, get Premium for unlimited, or archive one you don’t need.`}
+                {adAudience !== null && REWARDED_ADS_ENABLED
+                  ? `Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Watch an ad for one more, get Premium for unlimited, or archive one you don’t need.`
+                  : `Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Get Premium for unlimited, or archive one you don’t need.`}
               </p>
-              {adAudience !== null && (
+              {adAudience !== null && REWARDED_ADS_ENABLED && (
                 <button type="button" onClick={() => setSessionOfferOpen(true)}
                   className="mt-4 block w-full rounded-2xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300">
                   ▶ Watch an ad for 1 more session

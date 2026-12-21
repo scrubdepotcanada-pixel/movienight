@@ -133,7 +133,7 @@ struct ResultsView: View {
         .buttonStyle(.bordered)
         .padding(.vertical, 4)
         .task(id: eligible) {
-            // Restore daily unlocks for these picks without loading an ad.
+            // Restore this session’s unlocks without loading an ad.
             if eligible { await rewards.sync(store, member, session.id) }
         }
     }
@@ -539,14 +539,10 @@ private struct RefineSheet: View {
                 if access.contains(feature) {
                     Section(feature.localizedLabel) { control(feature) }
                 } else if eligible {
-                    if rewards.state?.used.contains(feature) == true {
-                        LabeledContent(feature.localizedLabel, value: String(localized: "Used today in other picks"))
-                    } else {
-                        Button("Watch test ad · Unlock \(feature.localizedLabel)", systemImage: "play.rectangle") {
-                            Task { await rewards.watch(feature, store, member, sessionID) }
-                        }
-                        .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
+                    Button("Watch test ad · Unlock \(feature.localizedLabel)", systemImage: "play.rectangle") {
+                        Task { await rewards.watch(feature, store, member, sessionID) }
                     }
+                    .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
                 }
                 if eligible && !access.contains(feature) && store.offersCheckout {
                     Button("Use all filters without ads · Premium") { plans = true }
@@ -616,10 +612,10 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
             state = result
             earned = nil
             if let feature, !result.unlocked.contains(feature) {
-                issue = String(localized: "This filter was already unlocked in another set of picks today.")
+                issue = String(localized: "Couldn’t unlock this filter. Please try again.")
             }
         } catch {
-            issue = earned == nil ? String(localized: "Couldn’t verify daily unlocks.") : String(localized: "Couldn’t save this unlock. Try again here.")
+            issue = earned == nil ? String(localized: "Couldn’t check your unlocks.") : String(localized: "Couldn’t save this unlock. Try again here.")
         }
     }
 
@@ -662,7 +658,7 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
     }
 
     private func unavailable() {
-        issue = String(localized: "Test ad unavailable. Your picks and daily unlocks are unchanged.")
+        issue = String(localized: "Test ad unavailable. Your picks and unlocks are unchanged.")
         ad = nil
         busy = false
     }

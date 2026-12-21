@@ -3,6 +3,7 @@ import db from "@/lib/db";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
 import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getOrCreateFamily } from "@/lib/session";
+import { REWARDED_ADS_ENABLED } from "@/lib/web-ads";
 import { grantSessionUnlock, sessionUnlocks, validRewardSession, WEB_REWARD_FEATURES, type WebRewardFeature } from "@/lib/web-rewards";
 
 const failure = (error: string, status: number) => NextResponse.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -22,6 +23,8 @@ async function access(req: NextRequest, claim: boolean) {
   if ((await getFamilyPremiumStatus(familyId)).isPremium) return failure("Premium already includes everything.", 409);
 
   if (claim) {
+    // Sample ads never unlock anything: claims are refused until a real rewarded ad unit is configured.
+    if (!REWARDED_ADS_ENABLED) return failure("Rewarded ads are not enabled.", 403);
     // Ads are never shown on a child's own profile. Guests and the Whole Family screen pick an adult or family audience.
     const memberId = body.memberId == null ? null : Number(body.memberId);
     if (memberId !== null) {

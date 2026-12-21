@@ -11,7 +11,7 @@ export function validRewardSession(sessionId: unknown): sessionId is string {
 }
 
 export async function sessionUnlocks(familyId: string, sessionId: string | null | undefined): Promise<Set<string>> {
-  if (!validRewardSession(sessionId)) return new Set();
+  if (!sessionId || !validRewardSession(sessionId.replace(/^ios:\d+:/, ""))) return new Set();
   const rows = (await db.execute({
     sql: "SELECT feature FROM web_session_rewards WHERE family_id = ? AND session_id = ?",
     args: [familyId, sessionId],

@@ -6,7 +6,9 @@
 export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT || "ca-pub-7449494514130870";
 export const ADSENSE_RESULTS_SLOT = process.env.NEXT_PUBLIC_ADSENSE_RESULTS_SLOT || "";
 export const ADSENSE_CONTENT_SLOT = process.env.NEXT_PUBLIC_ADSENSE_CONTENT_SLOT || "";
-export const REWARDED_UNIT = process.env.NEXT_PUBLIC_GAM_REWARDED_UNIT || "/22639388115/rewarded_web_example";
+export const REWARDED_UNIT = process.env.NEXT_PUBLIC_GAM_REWARDED_UNIT || "";
+/** Google's public sample unit never counts: without a real unit there is no "watch an ad" option at all. */
+export const REWARDED_ADS_ENABLED = /^\/\d+\//.test(REWARDED_UNIT) && !REWARDED_UNIT.startsWith("/22639388115/");
 
 const ADULT_RATINGS = ["R", "NC-17", "ALL"];
 
@@ -21,10 +23,10 @@ type GoogleTag = {
   pubads: () => {
     addEventListener: (type: string, listener: (event: RewardedEvent) => void) => void;
     removeEventListener?: (type: string, listener: (event: RewardedEvent) => void) => void;
-    setPrivacySettings: (settings: Record<string, boolean>) => void;
+    setPrivacySettings: (settings: Record<string, unknown>) => void;
   };
   defineOutOfPageSlot: (unit: string, format: unknown) => GoogleSlot | null;
-  enums: { OutOfPageFormat: { REWARDED: unknown } };
+  enums: { OutOfPageFormat: { REWARDED: unknown }; TagForAgeTreatment?: { CHILD: unknown } };
   enableServices: () => void;
   display: (slot: GoogleSlot) => void;
   destroySlots: (slots: GoogleSlot[]) => void;
@@ -55,6 +57,7 @@ function loadGpt(): Promise<GoogleTag | null> {
  * "closed" if the viewer closed it early, "unavailable" if no ad could be shown.
  */
 export async function showRewardedAd(childDirected = false): Promise<"granted" | "closed" | "unavailable"> {
+  if (!REWARDED_ADS_ENABLED) return "unavailable";
   const googletag = await loadGpt();
   if (!googletag) return "unavailable";
   return new Promise((resolve) => {
@@ -74,8 +77,11 @@ export async function showRewardedAd(childDirected = false): Promise<"granted" |
       if (!slot) return finish("unavailable");
       slot.addService(googletag.pubads());
       const pubads = googletag.pubads();
-      // No consent platform yet, so only non-personalized ads.
-      pubads.setPrivacySettings({ nonPersonalizedAds: true, childDirectedTreatment: childDirected });
+      // No consent platform yet, so only non-personalized ads. Family screens use Google's child
+      // age treatment (TFAT), which replaced the deprecated childDirectedTreatment flag.
+      pubads.setPrivacySettings(childDirected
+        ? { nonPersonalizedAds: true, tagForAgeTreatment: googletag.enums.TagForAgeTreatment?.CHILD ?? 1 }
+        : { nonPersonalizedAds: true });
       pubads.addEventListener("rewardedSlotReady", (event) => {
         if (event.slot !== slot) return;
         clearTimeout(timer);

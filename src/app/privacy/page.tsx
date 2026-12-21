@@ -117,8 +117,8 @@ export default function PrivacyPage() {
               aggregate usage.
             </p>
             <p className="mt-3 text-gray-400">
-              On iPhone, free users can choose to watch a rewarded ad to unlock an individual filter.
-              We record the filter, category session identifier, profile, account and UTC day to enforce the daily limit.
+              On iPhone, free users can choose to watch a rewarded ad to unlock an individual filter for the current set of picks.
+              We record the filter, category session identifier, profile and account so the unlock works; a new set of picks needs a new ad.
               On the website, free visitors see display ads and can choose to watch a rewarded ad to unlock a filter or one more
               saved session for the current picker session. We record the feature, a random session identifier and your account
               or guest session so the unlock works, and a new session needs a new ad. Ads for the shared Whole Family screen are

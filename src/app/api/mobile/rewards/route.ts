@@ -4,6 +4,7 @@ import db from "@/lib/db";
 import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getOrCreateFamily } from "@/lib/session";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
+import { grantSessionUnlock, sessionUnlocks } from "@/lib/web-rewards";
 
 const features = new Set(["runtime", "rating", "language", "person"]);
 const failure = (error: string, status: number) => NextResponse.json({ error }, { status });
@@ -36,22 +37,11 @@ async function access(req: NextRequest, claim: boolean) {
     }
   }
   const day = new Date().toISOString().slice(0, 10);
-  if (claim) {
-    // Each feature has its own daily slot shared across devices, profiles and sessions.
-    await db.execute({
-      sql: `INSERT INTO mobile_filter_rewards (family_id, feature, day, member_id, session_id)
-            VALUES (?, ?, ?, ?, ?) ON CONFLICT(family_id, feature) DO UPDATE SET
-            day = excluded.day, member_id = excluded.member_id, session_id = excluded.session_id
-            WHERE mobile_filter_rewards.day < excluded.day`,
-      args: [familyId, body.feature, day, memberId, sessionId],
-    });
-  }
-  const rows = (await db.execute({
-    sql: "SELECT feature, member_id, session_id FROM mobile_filter_rewards WHERE family_id = ? AND day = ?",
-    args: [familyId, day],
-  })).rows;
-  const unlocked = rows.filter(r => Number(r.member_id) === memberId && r.session_id === sessionId).map(r => r.feature);
-  const used = rows.filter(r => !unlocked.includes(r.feature)).map(r => r.feature);
+  // Each feature unlocks for one picker session only; a new session needs a new ad. No daily cap.
+  const session = `ios:${memberId}:${sessionId.toLowerCase()}`;
+  if (claim) await grantSessionUnlock(familyId, session, body.feature);
+  const unlocked = [...await sessionUnlocks(familyId, session)].filter((feature) => features.has(feature));
+  const used: string[] = [];
   return NextResponse.json({ day, unlocked, used }, { headers: { "Cache-Control": "private, no-store" } });
 }
 

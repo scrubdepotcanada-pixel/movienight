@@ -1549,28 +1549,6 @@
         }
       }
     },
-    "Couldn’t verify daily unlocks.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "باز شدن‌های روزانه بررسی نشد."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se pudieron verificar los desbloqueos diarios."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible de vérifier les déblocages du jour."
-          }
-        }
-      }
-    },
     "Cozy rainy day": {
       "localizations": {
         "fa": {
@@ -4785,28 +4763,6 @@
         }
       }
     },
-    "Test ad unavailable. Your picks and daily unlocks are unchanged.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تبلیغ آزمایشی در دسترس نیست. پیشنهادها و باز شدن‌های روزانه شما تغییری نکرده است."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El anuncio de prueba no está disponible. Tus selecciones y desbloqueos diarios no cambian."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pub de test indisponible. Vos choix et déblocages du jour sont inchangés."
-          }
-        }
-      }
-    },
     "The title is still in your picks. Please try again.": {
       "localizations": {
         "fa": {
@@ -4869,28 +4825,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Action irréversible. Tout abonnement sur le site est résilié."
-          }
-        }
-      }
-    },
-    "This filter was already unlocked in another set of picks today.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "این فیلتر امروز در مجموعه پیشنهاد دیگری باز شده است."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este filtro ya se desbloqueó hoy en otras selecciones."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce filtre a déjà été débloqué aujourd’hui dans d’autres choix."
           }
         }
       }
@@ -5112,28 +5046,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Utilisez les filtres de durée, note, langue et acteur/réalisateur sans pub. Gardez vos choix et votre historique."
-          }
-        }
-      }
-    },
-    "Used today in other picks": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "امروز در پیشنهادهای دیگر استفاده شده"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usado hoy en otras selecciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Utilisé aujourd’hui dans d’autres choix"
           }
         }
       }
@@ -6367,6 +6279,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Commencer"
+          }
+        }
+      }
+    },
+    "Couldn’t unlock this filter. Please try again.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن این فیلتر انجام نشد. لطفاً دوباره امتحان کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo desbloquear este filtro. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de débloquer ce filtre. Réessayez."
+          }
+        }
+      }
+    },
+    "Couldn’t check your unlocks.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بررسی موارد باز شده انجام نشد."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudieron comprobar tus desbloqueos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de vérifier vos déblocages."
+          }
+        }
+      }
+    },
+    "Test ad unavailable. Your picks and unlocks are unchanged.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تبلیغ آزمایشی در دسترس نیست. انتخاب‌ها و موارد باز شده شما تغییری نکرده‌اند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anuncio de prueba no disponible. Tus selecciones y desbloqueos no cambiaron."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pub de test indisponible. Vos choix et déblocages sont inchangés."
           }
         }
       }
