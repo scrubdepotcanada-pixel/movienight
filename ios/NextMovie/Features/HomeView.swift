@@ -273,13 +273,13 @@ struct ProfilePicks: View {
                             onEditServices: { editingServices = true })
                     .id(current.id)
                     .toolbar {
+                        if history.sessions.count > 1 {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Categories") { chosen = false }
+                            }
+                        }
                         ToolbarItem(placement: .topBarTrailing) {
                             Menu {
-                                Section("Saved categories") {
-                                    ForEach(history.sessions) { entry in
-                                        Button(entry.localizedTitle) { open(entry.kind, entry.source) }
-                                    }
-                                }
                                 Button("New category", systemImage: "plus") {
                                     initialKind = current.kind
                                     initialGenre = nil
@@ -290,7 +290,11 @@ struct ProfilePicks: View {
                                 Button("Start over", role: .destructive) { reset = true }
                                     .disabled(history.refreshing.contains(current.id) || !(history.pending[current.id] ?? []).isEmpty)
                             } label: {
-                                Label("Categories", systemImage: "list.bullet").labelStyle(.titleOnly)
+                                if history.sessions.count > 1 {
+                                    Label("New category", systemImage: "ellipsis.circle").labelStyle(.iconOnly)
+                                } else {
+                                    Label("Categories", systemImage: "list.bullet").labelStyle(.titleOnly)
+                                }
                             }
                         }
                     }
@@ -318,7 +322,14 @@ struct ProfilePicks: View {
                     .toolbar {
                         if let last = history.sessions.first {
                             ToolbarItem(placement: .topBarTrailing) {
-                                Button("Resume picks") { open(last.kind, last.source) }
+                                if history.sessions.count > 1 {
+                                    Button("Categories") {
+                                        choosing = false
+                                        chosen = false
+                                    }
+                                } else {
+                                    Button("Resume picks") { open(last.kind, last.source) }
+                                }
                             }
                         }
                     }

@@ -20,7 +20,8 @@ struct ResultsView: View {
     private var pending: Set<Int> { history.pending[session.id] ?? [] }
     private var current: PickSession? { history.sessions.first { $0.id == session.id } }
 
-    @State private var showFilters = false
+    @State private var selectedFilter: PickFilter?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showLocked = false
     @State private var showPlans = false
     @State private var rewards = FilterRewards()
@@ -58,9 +59,7 @@ struct ResultsView: View {
     }
 
     private var activeFilters: Int {
-        [access.contains(.runtime) && filters.minutes > 0, access.contains(.rating) && filters.minimum > 0,
-         access.contains(.language) && !filters.language.isEmpty, access.contains(.person) && !filters.person.isEmpty]
-            .filter { $0 }.count
+        PickFilter.allCases.filter { selectedValue($0) != nil }.count
     }
 
     var body: some View {
@@ -87,29 +86,56 @@ struct ResultsView: View {
         }
     }
 
+    private func selectedValue(_ feature: PickFilter) -> String? {
+        guard access.contains(feature) else { return nil }
+        switch feature {
+        case .runtime: return filters.minutes > 0 ? String(localized: "\(filters.minutes) min") : nil
+        case .rating: return filters.minimum > 0 ? "\(filters.minimum)+" : nil
+        case .language:
+            guard !filters.language.isEmpty else { return nil }
+            return Locale.current.localizedString(forLanguageCode: filters.language) ?? filters.language
+        case .person: return filters.person.isEmpty ? nil : filters.person
+        }
+    }
+
     private var filterBar: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Button(action: onEditServices) {
-                    Label(member.serviceIds.isEmpty ? String(localized: "Your services") :
-                            StreamingService.names(for: member.serviceIds, region: store.country).joined(separator: ", "),
-                          systemImage: "tv")
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 4)
-                Button {
-                    if eligible || premium { showFilters = true }
-                    else if store.membership == nil { Task { await store.refreshMembership() } }
-                    else { showLocked = true }
-                } label: {
-                    Label(activeFilters > 0 ? String(localized: "Filters (\(activeFilters))") : String(localized: "Filters"),
-                          systemImage: (eligible || premium) ? "slider.horizontal.3" : "lock.fill")
+        VStack(alignment: .leading, spacing: 8) {
+            Button(action: onEditServices) {
+                Label(member.serviceIds.isEmpty ? String(localized: "Your services") :
+                        StreamingService.names(for: member.serviceIds, region: store.country).joined(separator: ", "),
+                      systemImage: "tv")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: typeSize.isAccessibilitySize ? 1 : 2)) {
+                ForEach(PickFilter.allCases) { feature in
+                    let value = selectedValue(feature)
+                    Button {
+                        if eligible || premium { selectedFilter = feature }
+                        else if store.membership == nil { Task { await store.refreshMembership() } }
+                        else { showLocked = true }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: value != nil ? "checkmark.circle.fill" :
+                                    access.contains(feature) ? "slider.horizontal.3" : "lock.fill")
+                                .font(.caption)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(feature.localizedLabel).fixedSize(horizontal: false, vertical: true)
+                                if let value { Text(value).font(.caption).lineLimit(1) }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                        .multilineTextAlignment(.leading)
+                    }
                 }
             }
-            .font(.subheadline.weight(.semibold))
-            .buttonStyle(.bordered)
         }
+        .font(.subheadline.weight(.semibold))
+        .buttonStyle(.bordered)
         .padding(.vertical, 4)
+        .task(id: eligible) {
+            // Restore daily unlocks for these picks without loading an ad.
+            if eligible { await rewards.sync(store, member, session.id) }
+        }
     }
 
     private var results: some View {
@@ -176,8 +202,8 @@ struct ResultsView: View {
             Text("Runtime, rating, language and actor/director filters come with Next Movie Premium.")
         }
         .sheet(isPresented: $showPlans) { PremiumPlansView() }
-        .sheet(isPresented: $showFilters) {
-            RefineSheet(member: member, sessionID: session.id, rewards: rewards,
+        .sheet(item: $selectedFilter) { feature in
+            RefineSheet(feature: feature, member: member, sessionID: session.id, rewards: rewards,
                         filters: $filters, access: access)
         }
         .task(id: "\(phase)-\(rewards.state?.day ?? "")") {
@@ -485,6 +511,7 @@ struct ResultRow: View {
 private struct RefineSheet: View {
     @Environment(SessionStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    let feature: PickFilter
     let member: Member
     let sessionID: UUID
     let rewards: FilterRewards
@@ -496,7 +523,7 @@ private struct RefineSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if eligible {
+                if eligible && !access.contains(feature) {
                     Section {
                         Text("Watch one test ad per filter to use it in these picks until midnight UTC. Each filter gets one unlock per account each day. Skip ads and keep all your free picks.")
                             .font(.subheadline)
@@ -509,31 +536,28 @@ private struct RefineSheet: View {
                         }
                     }
                 }
-                ForEach(PickFilter.allCases) { feature in
-                    if access.contains(feature) {
-                        Section(feature.localizedLabel) { control(feature) }
-                    } else if eligible {
-                        if rewards.state?.used.contains(feature) == true {
-                            LabeledContent(feature.localizedLabel, value: String(localized: "Used today in other picks"))
-                        } else {
-                            Button("Watch test ad · Unlock \(feature.localizedLabel)", systemImage: "play.rectangle") {
-                                Task { await rewards.watch(feature, store, member, sessionID) }
-                            }
-                            .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
+                if access.contains(feature) {
+                    Section(feature.localizedLabel) { control(feature) }
+                } else if eligible {
+                    if rewards.state?.used.contains(feature) == true {
+                        LabeledContent(feature.localizedLabel, value: String(localized: "Used today in other picks"))
+                    } else {
+                        Button("Watch test ad · Unlock \(feature.localizedLabel)", systemImage: "play.rectangle") {
+                            Task { await rewards.watch(feature, store, member, sessionID) }
                         }
+                        .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
                     }
                 }
-                if eligible && store.offersCheckout {
+                if eligible && !access.contains(feature) && store.offersCheckout {
                     Button("Use all filters without ads · Premium") { plans = true }
                 }
-                if !access.isEmpty { Button("Clear filters") { filters = PickRefinements() } }
             }
-            .navigationTitle("Refine these picks")
+            .navigationTitle(feature.localizedLabel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() }.disabled(rewards.busy) }
             .interactiveDismissDisabled(rewards.busy)
             .sheet(isPresented: $plans) { PremiumPlansView() }
-            .task(id: eligible) { if eligible { await rewards.sync(store, member, sessionID) } }
+            .task(id: eligible) { if eligible && rewards.state == nil { await rewards.sync(store, member, sessionID) } }
             .onChange(of: rewards.state?.day) { _, day in
                 if day == nil && eligible { Task { await rewards.sync(store, member, sessionID) } }
             }
