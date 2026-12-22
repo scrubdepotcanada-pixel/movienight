@@ -1349,7 +1349,7 @@ export default function AdminPage() {
             ) : feedbackList.length === 0 ? (
               <div className="bg-gray-900 border border-gray-700/40 rounded-2xl p-12 text-center">
                 <p className="text-gray-500 text-sm">No feedback yet.</p>
-                <p className="text-gray-600 text-xs mt-2">Share <span className="text-purple-400 font-mono">nextmovie.app/feedback</span> with your early users.</p>
+                <p className="text-gray-600 text-xs mt-2">Share <span className="text-purple-400 font-mono">www.nextmovie.app/feedback</span> with your early users.</p>
               </div>
             ) : (
               feedbackList.map((item) => (

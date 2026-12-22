@@ -33,7 +33,7 @@ function emailWrapper(content: string) {
           <tr>
             <td align="center" style="padding-top:24px;">
               <p style="margin:0;font-size:12px;color:#374151;">
-                <a href="https://nextmovie.app" style="color:#6b7280;text-decoration:none;">nextmovie.app</a>
+                <a href="https://www.nextmovie.app" style="color:#6b7280;text-decoration:none;">nextmovie.app</a>
                 &nbsp;·&nbsp;
                 <a href="mailto:support@nextmovie.app" style="color:#6b7280;text-decoration:none;">support@nextmovie.app</a>
               </p>
@@ -92,7 +92,7 @@ export async function sendPremiumGiftEmail(to: string, name: string | null) {
     <table width="100%" cellpadding="0" cellspacing="0">
       <tr>
         <td align="center">
-          <a href="https://nextmovie.app"
+          <a href="https://www.nextmovie.app"
              style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:12px;text-decoration:none;">
             Start Movie Night →
           </a>
@@ -122,7 +122,7 @@ What's unlocked:
 - Rating & runtime filters
 - Unlimited family members
 
-Start movie night: https://nextmovie.app
+Start movie night: https://www.nextmovie.app
 
 Enjoy,
 The Next Movie Team`,
@@ -152,7 +152,7 @@ export async function sendExpiryThankYouEmail(to: string, name: string | null) {
         <td style="background:#1f2937;border:1px solid #374151;border-radius:14px;padding:20px 24px;text-align:center;">
           <p style="margin:0 0 8px;font-size:15px;color:#d1d5db;">Want to keep Premium going?</p>
           <p style="margin:0 0 16px;font-size:13px;color:#6b7280;">From $4.99/month — cancel any time.</p>
-          <a href="https://nextmovie.app/premium"
+          <a href="https://www.nextmovie.app/premium"
              style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:14px;font-weight:700;padding:12px 28px;border-radius:10px;text-decoration:none;">
             See Plans →
           </a>
@@ -177,7 +177,7 @@ Your free month of Next Movie Premium has come to an end. Hope it made a few mov
 
 Thank you for taking the time to share your feedback — it genuinely helps us build a better product.
 
-Want to keep Premium going? From $4.99/month: https://nextmovie.app/premium
+Want to keep Premium going? From $4.99/month: https://www.nextmovie.app/premium
 
 Thanks again,
 The Next Movie Team`,
@@ -205,7 +205,7 @@ export async function sendExpiryFeedbackEmail(to: string, name: string | null) {
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
       <tr>
         <td align="center">
-          <a href="https://nextmovie.app/feedback"
+          <a href="https://www.nextmovie.app/feedback"
              style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:12px;text-decoration:none;">
             Share My Feedback →
           </a>
@@ -218,7 +218,7 @@ export async function sendExpiryFeedbackEmail(to: string, name: string | null) {
         <td style="background:#1f2937;border:1px solid #374151;border-radius:14px;padding:20px 24px;text-align:center;">
           <p style="margin:0 0 8px;font-size:15px;color:#d1d5db;">Want to keep Premium going?</p>
           <p style="margin:0 0 16px;font-size:13px;color:#6b7280;">From $4.99/month — cancel any time.</p>
-          <a href="https://nextmovie.app/premium"
+          <a href="https://www.nextmovie.app/premium"
              style="display:inline-block;background:#374151;color:#e5e7eb;font-size:14px;font-weight:700;padding:12px 28px;border-radius:10px;text-decoration:none;">
             See Plans →
           </a>
@@ -242,9 +242,9 @@ export async function sendExpiryFeedbackEmail(to: string, name: string | null) {
 Your free month of Next Movie Premium has come to an end. Hope you had a chance to explore it.
 
 We'd still love to hear what you thought — even a sentence helps:
-https://nextmovie.app/feedback
+https://www.nextmovie.app/feedback
 
-Want to keep Premium going? From $4.99/month: https://nextmovie.app/premium
+Want to keep Premium going? From $4.99/month: https://www.nextmovie.app/premium
 
 Thanks,
 The Next Movie Team`,
@@ -274,7 +274,7 @@ export async function sendGeneralFeedbackRequestEmail(to: string, name: string |
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
       <tr>
         <td align="center">
-          <a href="https://nextmovie.app/feedback"
+          <a href="https://www.nextmovie.app/feedback"
              style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:12px;text-decoration:none;">
             Share My Feedback →
           </a>
@@ -298,7 +298,7 @@ export async function sendGeneralFeedbackRequestEmail(to: string, name: string |
 You've used Next Movie to find something to watch, and we'd genuinely love to know how it's going.
 
 What's working, what's missing, what surprised you — good or bad, it all helps.
-It takes about 2 minutes: https://nextmovie.app/feedback
+It takes about 2 minutes: https://www.nextmovie.app/feedback
 
 Thanks,
 The Next Movie Team`,
@@ -326,7 +326,7 @@ export async function sendFeedbackRequestEmail(to: string, name: string | null) 
     <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px;">
       <tr>
         <td align="center">
-          <a href="https://nextmovie.app/feedback"
+          <a href="https://www.nextmovie.app/feedback"
              style="display:inline-block;background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:12px;text-decoration:none;">
             Share My Feedback →
           </a>
@@ -354,7 +354,7 @@ export async function sendFeedbackRequestEmail(to: string, name: string | null) 
 It's been a week since we gifted you Premium on Next Movie. Hope you've had a chance to try it out.
 
 We'd love to hear what you think — what's working, what's missing, what surprised you.
-It takes about 2 minutes: https://nextmovie.app/feedback
+It takes about 2 minutes: https://www.nextmovie.app/feedback
 
 Your Premium is still active — enjoy the rest of the month.
 

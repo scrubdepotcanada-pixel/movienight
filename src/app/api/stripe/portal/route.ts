@@ -24,7 +24,7 @@ export async function POST() {
     return NextResponse.json({ error: "No billing account" }, { status: 404 });
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://nextmovie.app";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.nextmovie.app";
   const portalSession = await getStripe().billingPortal.sessions.create({
     customer: customerId,
     return_url: `${baseUrl}/premium`,

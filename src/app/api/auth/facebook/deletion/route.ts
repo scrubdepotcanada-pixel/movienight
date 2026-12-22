@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
   }
 
   return NextResponse.json({
-    url: `https://nextmovie.app/privacy/data-deletion?code=${confirmationCode}`,
+    url: `https://www.nextmovie.app/privacy/data-deletion?code=${confirmationCode}`,
     confirmation_code: confirmationCode,
   });
 }
