@@ -21,7 +21,7 @@ export const genreNames = {
   family: ["خانوادگی", "para toda la familia", "en famille"],
   mystery: ["معمایی", "misterio", "mystère"],
 };
-export const pilot = ["/", "/iranian-movies", "/faq", "/genres", "/watch",
+export const pilot = ["/", "/movies-like/a-separation", "/iranian-movies", "/faq", "/genres", "/watch",
   ...Object.keys(genreNames).map(s => "/genres/" + s), ...services.map(s => "/watch/" + s)];
 export function localPath(lang: Language, path: string) {
   return lang === "en" ? path : "/" + lang + (path === "/" ? "" : path);

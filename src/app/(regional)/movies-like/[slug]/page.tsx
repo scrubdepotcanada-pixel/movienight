@@ -1,3 +1,4 @@
+import LanguageSwitch from "@/components/LanguageSwitch";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -69,6 +70,10 @@ export default async function SimilarMovieGuide({ params }: Props) {
       <BrowseHeader pickerHref={picker} />
       <main className="mx-auto max-w-3xl px-4 py-10">
         <Link href="/movies-like" className="text-sm text-purple-300 hover:underline">← All similar movie guides</Link>
+        {seed === 60243 && <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+          <Link href="/iranian-movies" className="text-purple-200 underline">Explore Iranian cinema</Link>
+          <LanguageSwitch />
+        </div>}
         <h1 className="mt-5 text-3xl font-bold sm:text-4xl">{title}</h1>
         <p className="mt-4 text-lg leading-relaxed text-gray-200">{intro}</p>
         <p className="mt-3 text-sm text-gray-400">Ratings are for the US. Open a title to check streaming and rental options in your selected country.</p>

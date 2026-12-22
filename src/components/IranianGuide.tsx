@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Movie details use the English layout. Reload to reset language and direction. */
+import { farhadiPath, farhadiTitles } from "@/lib/farhadi";
 import Image from "next/image";
 import LanguageSwitch from "./LanguageSwitch";
 import { iranCopy, iranianFilms } from "@/lib/iranian-cinema";
@@ -59,6 +60,7 @@ export default function IranianGuide({ lang }: { lang: Language }) {
       <h2 className="text-xl font-semibold">{q}</h2><p className="mt-2 leading-8 text-gray-300">{a}</p>
     </section>)}
     <nav className="flex flex-wrap gap-5 text-purple-300 underline">
+      <a href={localPath(lang, farhadiPath)}>{farhadiTitles[lang]}</a>
       <a href={localPath(lang, "/")}>{t.back}</a>
       {lang === "fa" && <a href="/fa/family-movie-night">فیلم‌های خانوادگی برای امشب</a>}
     </nav>

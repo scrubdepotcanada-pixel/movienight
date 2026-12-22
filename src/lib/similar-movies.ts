@@ -74,11 +74,30 @@ export const films: Record<number, Film> = {
   10603: { title: "George of the Jungle", year: 1997, minutes: 92, rating: "PG", poster: "/lWp8hUqE4oLPxsYgilXoYoVThfU.jpg" },
   11774: { title: "Lemony Snicket’s A Series of Unfortunate Events", year: 2004, minutes: 108, rating: "PG", poster: "/r7S57FpBsCljWc9fBUo2Iy5XGew.jpg" },
   290098: { title: "The Handmaiden", year: 2016, minutes: 145, rating: "R", poster: "/dLlH4aNHdnmf62umnInL8xPlPzw.jpg" },
+  37181: { title: "About Elly", year: 2009, minutes: 119, rating: "NR", poster: "/ctLrMQrg3kss2JO7OIr7RVdN5an.jpg" },
+  152780: { title: "The Past", year: 2013, minutes: 130, rating: "PG-13", poster: "/8nff89qjYN3Hck5G33xeRPsM8TZ.jpg" },
+  672208: { title: "A Hero", year: 2021, minutes: 127, rating: "PG-13", poster: "/5VBPRWW13OJoiLA6suLofnjLKou.jpg" },
+  375315: { title: "The Salesman", year: 2016, minutes: 125, rating: "PG-13", poster: "/x4PIuYU5ZMMXiTrheNR8vCTYPBf.jpg" },
   60243: { title: "A Separation", year: 2011, minutes: 123, rating: "PG-13", poster: "/xQadpnoLokxzN3hRpCPbBGpxsiz.jpg" },
   21334: { title: "Children of Heaven", year: 1997, minutes: 88, rating: "NR", poster: "/jWqh1CJWAEcxckMRrf6ARhIEh0R.jpg" },
 };
 
 export const guides = [
+  {
+    slug: "a-separation",
+    seed: 60243,
+    intro: "If A Separation kept changing your mind about who to believe, start with About Elly. If you worried most about Termeh, try The Past. All four films are directed by Asghar Farhadi.",
+    picks: [
+      { id: 37181, label: "A missing witness",
+        reason: "Friends on a Caspian Sea holiday try to explain a disappearance. As in the staircase dispute in A Separation, the moment we missed matters most. Listen for who gets to speak for Elly. At 119 minutes, this is the only pick under two hours." },
+      { id: 152780, label: "A teenager caught between adults",
+        reason: "Ahmad returns to France to finalize a divorce. If Termeh’s silence in court stayed with you, watch Lucie weigh what to tell her mother about her new partner. Most of the dialogue is in French." },
+      { id: 672208, label: "A whole city passes judgment",
+        reason: "On leave from prison, Rahim tries to return a bag of gold coins. Compare the account he gives in private with the version that makes the evening news. Imagine Nader having to convince a TV audience as well as a judge." },
+      { id: 375315, label: "A couple divided over justice",
+        reason: "After an assault in their apartment, Rana and Emad disagree about what to do next. Watch for the point when Emad’s pursuit of justice stops reflecting Rana’s wishes. The film deals with sexual violence." },
+    ],
+  },
   {
     slug: "home-alone",
     seed: 771,
