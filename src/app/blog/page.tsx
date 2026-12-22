@@ -5,6 +5,9 @@ import Link from "next/link";
 
 import { BLOG_POSTS, formatDate } from "@/lib/blog";
 
+// English editorial content is independent of visitor cookies and location.
+export const dynamic = "force-static";
+
 export const metadata = pageMetadata({
   path: "/blog",
   title: "Movie Night Guides and Film Picks",

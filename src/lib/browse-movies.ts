@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { discoverMovies, enrichWithCertifications, getWatchProviders, type DiscoverFilters, type Movie } from "./tmdb";
 
 import { providersForRegion } from "./providers";
@@ -8,7 +9,7 @@ export function uniqueProviderNames(providers: { provider_name: string }[] = [])
   return [...new Map(names.map((name) => [name.toLowerCase(), name])).values()];
 }
 
-export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false, locale = "en", includeUnrated = false) {
+async function buildBrowseMovies(filters: DiscoverFilters, limit: number, familyOnly = false, locale = "en", includeUnrated = false) {
   const region = filters.watchRegion || "US";
   const discovered = await discoverMovies({
     watchRegion: region,
@@ -36,6 +37,30 @@ export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, 
   })));
 
   return movies.filter((movie) => movie.providers.length > 0).slice(0, limit);
+}
+
+// Only public catalog data. Next includes every argument in the key, including
+// watchRegion, locale, certification constraints and service. Never cache an
+// empty response (TMDB can return one while rate limiting).
+class EmptyCatalog extends Error {}
+
+const cachedBrowseMovies = unstable_cache(
+  async (...args: Parameters<typeof buildBrowseMovies>) => {
+    const movies = await buildBrowseMovies(...args);
+    if (!movies.length) throw new EmptyCatalog();
+    return movies;
+  },
+  ["public-browse-v1"],
+  { revalidate: 600 },
+);
+
+export async function loadBrowseMovies(...args: Parameters<typeof buildBrowseMovies>) {
+  try {
+    return await cachedBrowseMovies(...args);
+  } catch (error) {
+    if (error instanceof EmptyCatalog) return [];
+    throw error;
+  }
 }
 
 function compareRecognizability(a: Movie, b: Movie) {

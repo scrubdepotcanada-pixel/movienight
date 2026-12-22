@@ -1,6 +1,9 @@
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 
+// English editorial content is independent of visitor cookies and location.
+export const dynamic = "force-static";
+
 export const metadata = pageMetadata({
   path: "/privacy/data-deletion",
   title: "Data Deletion",
@@ -30,7 +33,7 @@ export default function DataDeletionPage() {
               If you signed in to Next Movie with Facebook, you can request deletion of all data we hold about you:
             </p>
             <ol className="list-decimal list-inside space-y-2 text-gray-400">
-              <li>Email <a href="mailto:support@nextmovie.app" className="text-purple-400 hover:text-purple-300">support@nextmovie.app</a> with subject <strong className="text-white">"Delete my data"</strong></li>
+              <li>Email <a href="mailto:support@nextmovie.app" className="text-purple-400 hover:text-purple-300">support@nextmovie.app</a> with subject <strong className="text-white">&quot;Delete my data&quot;</strong></li>
               <li>Include the email address or name associated with your Facebook account</li>
               <li>We will delete your account and all associated data within 30 days and send you a confirmation</li>
             </ol>

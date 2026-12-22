@@ -1,7 +1,7 @@
 import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import Link from "next/link";
 import LanguageSwitch from "@/components/LanguageSwitch";
-import ClientPage from "./ClientPage";
+import ClientPage from "../ClientPage";
 import SiteFooter from "@/components/SiteFooter";
 import { GENRES } from "@/lib/genres";
 import { pageMetadata, SITE_URL } from "@/lib/seo";

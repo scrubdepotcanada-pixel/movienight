@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import type { NextRequest } from "next/server";
 import { auth } from "@/auth";
@@ -23,7 +24,12 @@ export async function getRequestWatchRegion(req: NextRequest) {
   return (await resolveWatchRegion(req.headers, req.cookies.get(WATCH_REGION_COOKIE)?.value)).country;
 }
 
-export async function getWatchRegion() {
+// React shares this lookup only within one server render.
+export const getWatchSettings = cache(async () => {
   const [requestHeaders, jar] = await Promise.all([headers(), cookies()]);
-  return (await resolveWatchRegion(requestHeaders, jar.get(WATCH_REGION_COOKIE)?.value)).country;
+  return resolveWatchRegion(requestHeaders, jar.get(WATCH_REGION_COOKIE)?.value);
+});
+
+export async function getWatchRegion() {
+  return (await getWatchSettings()).country;
 }

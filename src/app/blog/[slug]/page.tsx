@@ -14,6 +14,9 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
+// English editorial content is independent of visitor cookies and location.
+export const dynamic = "force-static";
+
 export async function generateStaticParams() {
   return BLOG_POSTS.map((post) => ({ slug: post.slug }));
 }

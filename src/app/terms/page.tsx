@@ -2,6 +2,9 @@ import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
 
+// English editorial content is independent of visitor cookies and location.
+export const dynamic = "force-static";
+
 export const metadata = pageMetadata({
   path: "/terms",
   title: "Terms of Service",
