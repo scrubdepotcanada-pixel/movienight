@@ -58,6 +58,7 @@ export default async function PersianFamilyGuide({ params }: Props) {
     })}</ol>
     <h2 className="text-xl font-bold">از کجا بفهمیم فیلم دوبلهٔ فارسی دارد؟</h2>
     <p className="my-3">روی نام فیلم بزنید تا سرویس‌های پخش در کشور انتخابی‌تان را ببینید. پیش از خرید یا اجاره، زبان صدا و زیرنویس را در خود سرویس بررسی کنید. فارسی بودن این راهنما به معنی وجود دوبلهٔ فارسی نیست. رده‌بندی‌ها مربوط به آمریکا هستند.</p>
+    <a className="mb-4 block text-purple-300 underline" href="/fa/iranian-movies/family">فیلم‌های ایرانی خانوادگی زیر ۹۰ دقیقه</a>
     <a className="mb-4 block text-purple-300 underline" href="/fa/iranian-movies">پنج فیلم ایرانی برای سلیقه‌های مختلف</a>
     <a href="/fa/genres/family" className="text-purple-300 underline">فیلم‌های خانوادگی بیشتری ببینید</a>
   </main>;

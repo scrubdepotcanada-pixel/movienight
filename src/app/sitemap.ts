@@ -1,3 +1,4 @@
+import { persianGuides, guidePathFa } from "@/lib/persian-guides";
 import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import { guides } from "@/lib/similar-movies";
 import type { MetadataRoute } from "next";
@@ -9,6 +10,7 @@ import { alternatives, SITE_URL } from "@/lib/seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
+    ...persianGuides.map(g => guidePathFa(g.slug)),
     ...translations.flatMap(lang => pilot.map(path => localPath(lang, path))),
     "/", "/premium", "/faq", "/genres", "/watch", "/blog",
     "/movies-like", "/iranian-movies", "/fa/family-movie-night",

@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Links between locales must reload the document to reset HTML language and direction. */
+import { persianGuides, guidePathFa } from "@/lib/persian-guides";
 import { farhadiPath, farhadiTitles } from "@/lib/farhadi";
 import { iranCopy } from "@/lib/iranian-cinema";
 import { notFound } from "next/navigation";
@@ -74,6 +75,8 @@ export default async function LocalPage(props: Props) {
         <a className="mt-5 inline-block rounded-full bg-purple-700 px-5 py-2.5 font-bold hover:bg-purple-600" href={home}>{t.picker}</a>}
     </section>
     <a className="mb-5 block text-lg font-semibold text-purple-200 underline" href={home+"/iranian-movies"}>{iranCopy[lang].link}</a>
+    {lang === "fa" && persianGuides.filter(g => path === "/" || g.genres.some(genre => path === "/genres/" + genre))
+      .map(g => <a className="mb-4 block leading-8 text-purple-200 underline" key={g.slug} href={guidePathFa(g.slug)}>{g.title}</a>)}
     {["/", "/genres/drama", "/genres/mystery"].includes(path) &&
       <a className="mb-5 block text-lg font-semibold text-purple-200 underline" href={home + farhadiPath}>{farhadiTitles[lang]}</a>}
     {lang === "fa" && ["/", "/genres", "/genres/family", "/genres/comedy", "/genres/animation"].includes(path) && (
