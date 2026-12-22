@@ -142,7 +142,14 @@ export default async function BlogPostPage({ params }: Props) {
     ],
   };
 
-  const otherPosts = BLOG_POSTS.filter((p) => p.slug !== post.slug).slice(0, 3);
+  const families = ["Family Movies", "Family Tips", "Parenting"];
+  const relevance = (candidate: typeof post) => {
+    if (candidate.category === post.category) return 2;
+    if (families.includes(post.category) && families.includes(candidate.category)) return 1;
+    return 0;
+  };
+  const otherPosts = BLOG_POSTS.filter(p => p.slug !== post.slug)
+    .sort((a, b) => relevance(b) - relevance(a)).slice(0, 3);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-purple-950 text-white">

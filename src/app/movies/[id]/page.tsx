@@ -1,3 +1,4 @@
+import { iranianFilms } from "@/lib/iranian-cinema";
 import { BLOG_POSTS } from "@/lib/blog";
 import { films, guides } from "@/lib/similar-movies";
 import { getWatchRegion } from "@/lib/server-watch-region";
@@ -75,6 +76,8 @@ export default async function MovieDetailsPage({ params }: Props) {
   const guide = guides.find((entry) => entry.seed === movieId);
   const moviePath = `/movies/${movieId}`;
   const relatedReading = [
+    ...(iranianFilms.some(film => film.id === movieId)
+      ? [{ href: "/iranian-movies", title: "Five Iranian movies by mood and runtime" }] : []),
     ...guides.filter(({ picks }) => picks.some(({ id }) => id === movieId))
       .map(({ slug, seed }) => ({ href: `/movies-like/${slug}`, title: `Movies like ${films[seed].title}` })),
     ...BLOG_POSTS.filter(({ content }) => content.some(section =>

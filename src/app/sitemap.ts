@@ -11,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     ...translations.flatMap(lang => pilot.map(path => localPath(lang, path))),
     "/", "/premium", "/faq", "/genres", "/watch", "/blog",
-    "/movies-like", "/fa/family-movie-night",
+    "/movies-like", "/iranian-movies", "/fa/family-movie-night",
     ...streamingGuides.map(guidePath),
     ...guides.map((guide) => `/movies-like/${guide.slug}`),
     ...GENRES.map((genre) => `/genres/${genre.slug}`),

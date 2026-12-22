@@ -8,7 +8,7 @@ export function alternatives(path: string) {
   const base = basePath(path);
   if (!pilot.includes(base)) return undefined;
   return Object.fromEntries([
-    ["en", SITE_URL + base], ["x-default", SITE_URL + base],
+    ["fa-IR", SITE_URL + localPath("fa", base)], ["en", SITE_URL + base], ["x-default", SITE_URL + base],
     ...translations.map(lang => [lang, SITE_URL + localPath(lang, base)]),
   ]);
 }

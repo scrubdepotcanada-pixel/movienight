@@ -2,8 +2,8 @@ import { genreNames, translations, type Translation } from "./locales";
 
 export const guides = {
   fa: {
-    brand: "نکست مووی", home: "امشب چه فیلمی ببینم؟", title: "نکست مووی | نسخه وب رایگان برای پیشنهاد فیلم",
-    intro: "سه تا پنج فیلمی را که دوست دارید انتخاب کنید. نکست مووی رایگان و بدون ثبت‌نام، فیلم‌های مشابه را با رده‌بندی سنی و راه‌های تماشا در کشورتان پیشنهاد می‌دهد.",
+    brand: "نکست مووی", home: "امشب چه فیلمی ببینم؟", title: "نکست مووی | پیشنهاد فیلم ایرانی و خارجی برای امشب",
+    intro: "در نسخه وب نکست مووی سه تا پنج فیلم محبوبتان را انتخاب کنید تا بدون ثبت‌نام پیشنهادهای مشابه بگیرید. برای شروع، راهنمای فیلم‌های ایرانی را هم ببینید.",
     genres: "انتخاب فیلم بر اساس ژانر", watch: "کجا فیلم ببینیم؟", faq: "پرسش‌های متداول درباره نکست مووی",
     byGenre: "برای یک شب خانوادگی از بخش خانوادگی شروع کنید. اگر از حل معما لذت می‌برید، سراغ فیلم‌های معمایی بروید. برای هر فیلم می‌توانید رده‌بندی سنی آمریکا را ببینید.",
     byService: "سرویس پخش خود را انتخاب کنید تا فیلم‌های اشتراکی آن را ببینید. فهرست فیلم‌ها به کشور انتخابی شما بستگی دارد و ممکن است تغییر کند.",
@@ -17,6 +17,7 @@ export const guides = {
       ["چطور فیلم مناسب کودکان پیدا کنم؟", "در بخش خانوادگی فقط فیلم‌های G و PG نمایش داده می‌شوند. برای کودکان کوچک‌تر سقف سنی را روی G بگذارید و قبل از تماشا موضوع فیلم را بررسی کنید."],
       ["آیا با انتخاب فارسی فقط فیلم ایرانی می‌بینم؟", "خیر. فارسی زبان سایت است. کشور پخش مشخص می‌کند کجا می‌توانید فیلم را ببینید. فیلتر زبان اصلی فیلم در نسخه پریمیوم در دسترس است."],
       ["چطور فیلمی شبیه فیلم محبوبم پیدا کنم؟", "نام سه فیلم را جست‌وجو کنید، سال ساخت را بررسی کنید و هر سه را انتخاب کنید. برای پیشنهادهای دقیق‌تر می‌توانید دو فیلم دیگر هم اضافه کنید."],
+      ["برای شروع سینمای ایران چه فیلمی ببینم؟", "برای یک قصه کوتاه از عباس کیارستمی «خانه دوست کجاست؟» را ببینید. اگر به معماهای خانوادگی علاقه دارید، «درباره الی» از اصغر فرهادی را انتخاب کنید."],
     ],
   },
   es: {
@@ -34,6 +35,7 @@ export const guides = {
       ["¿Cómo encuentro una película para niños?", "La sección familiar incluye solo películas con clasificación G o PG de Estados Unidos. Para los más pequeños, elige G como límite y revisa la sinopsis."],
       ["¿Cambiar el idioma cambia el catálogo?", "El país determina la disponibilidad. Puedes usar el sitio en español y ver películas de cualquier idioma. El filtro de idioma original es una función Premium."],
       ["¿Cómo encuentro películas parecidas a mis favoritas?", "Busca tres títulos, comprueba el año y selecciónalos. Puedes añadir dos más para afinar las recomendaciones."],
+      ["¿Con qué película iraní puedo empezar?", "Prueba ¿Dónde está la casa de mi amigo? de Abbas Kiarostami para una historia breve o A propósito de Elly de Asghar Farhadi para un misterio junto al mar."],
     ],
   },
   fr: {
@@ -51,6 +53,7 @@ export const guides = {
       ["Comment trouver un film adapté aux enfants ?", "La rubrique famille propose uniquement des films classés G ou PG aux États-Unis. Pour les plus jeunes, choisissez la limite G et vérifiez le sujet du film."],
       ["La langue du site change-t-elle les films disponibles ?", "Le catalogue dépend du pays choisi. Avec le site en français, vous pouvez découvrir des films de toutes langues. Le filtre de langue originale est réservé aux membres Premium."],
       ["Comment trouver des films similaires à mes favoris ?", "Recherchez trois titres, vérifiez leur année et sélectionnez-les. Vous pouvez en ajouter deux pour affiner les suggestions."],
+      ["Par quel film iranien commencer ?", "Pour une histoire courte, essayez Où est la maison de mon ami ? d’Abbas Kiarostami. Pour une énigme au bord de la mer, choisissez À propos d’Elly d’Asghar Farhadi."],
     ],
   },
 };

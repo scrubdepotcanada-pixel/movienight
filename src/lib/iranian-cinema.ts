@@ -1,0 +1,87 @@
+import type { Language } from "./locales";
+
+export const iranianFilms = [
+  { id: 21334, year: 1997, minutes: 88, poster: "/jWqh1CJWAEcxckMRrf6ARhIEh0R.jpg",
+    name: { en: "Children of Heaven", fa: "بچه‌های آسمان", es: "Los niños del cielo", fr: "Les Enfants du ciel" },
+    note: {
+      fa: "علی و زهرا باید با یک جفت کتانی به دو مدرسه برسند. اگر با بچه‌ها فیلم می‌بینید، پیش از مسابقه از آن‌ها بپرسید چرا علی می‌خواهد سوم شود. نگرانی از فقر و تنبیه برای بعضی بچه‌ها سنگین است.",
+      en: "Ali and Zahra share a pair of shoes between school shifts. Before the race, ask the kids why Ali wants third place. The siblings’ fear of punishment and their family’s poverty can be upsetting.",
+      es: "Alí y Zahra se turnan para ir a clase con un solo par de zapatillas. Antes de la carrera, pregunta a los niños por qué Alí quiere quedar tercero. La pobreza y el miedo al castigo pueden angustiarles.",
+      fr: "Ali et Zahra se partagent une paire de baskets pour aller à l’école. Avant la course, demandez aux enfants pourquoi Ali veut finir troisième. La pauvreté et la peur de la punition peuvent les émouvoir.",
+    } },
+  { id: 49964, year: 1987, minutes: 83, poster: "/xt7eYl1kFZO0ULyegrLLoNRw6DJ.jpg",
+    name: { en: "Where Is the Friend’s House?", fa: "خانه دوست کجاست؟", es: "¿Dónde está la casa de mi amigo?", fr: "Où est la maison de mon ami ?" },
+    note: {
+      fa: "احمد دفتر مشق همکلاسی‌اش را اشتباهی به خانه برده و می‌ترسد دوستش از مدرسه اخراج شود. در مسیر روستای کناری دقت کنید چه کسی واقعاً به حرف احمد گوش می‌دهد.",
+      en: "A schoolboy takes home the wrong notebook and sets off to return it before his friend gets in trouble. On the winding walk between villages, notice which adults actually listen to him.",
+      es: "Un niño se lleva por error el cuaderno de un compañero y va al pueblo vecino para devolvérselo. Fíjate en qué adultos se detienen a escucharlo por el camino.",
+      fr: "Un écolier a pris par erreur le cahier de son camarade. Il traverse les collines pour le lui rendre. Parmi les adultes qu’il croise, qui prend vraiment le temps de l’écouter ?",
+    } },
+  { id: 30017, year: 1990, minutes: 98, poster: "/m9HG2N9ZKCmNN9qOHJTNyy18wn3.jpg",
+    name: { en: "Close-Up", fa: "کلوزآپ، نمای نزدیک", es: "Primer plano", fr: "Close-Up" },
+    note: {
+      fa: "مردی خودش را به جای محسن مخملباف معرفی می‌کند. عباس کیارستمی از آدم‌های واقعی این ماجرا می‌خواهد نقش خودشان را بازی کنند. بعد از فیلم درباره تفاوت صحنه‌های دادگاه و بازسازی‌ها حرف بزنید.",
+      en: "A man poses as filmmaker Mohsen Makhmalbaf. Abbas Kiarostami asks the people involved to play themselves. Compare the courtroom footage with the reenactments and decide when you trust the camera.",
+      es: "Un hombre se hace pasar por el director Mohsen Makhmalbaf. Abbas Kiarostami invita a los protagonistas reales a interpretarse a sí mismos. Compara las imágenes del juicio con las escenas reconstruidas.",
+      fr: "Un homme se fait passer pour le cinéaste Mohsen Makhmalbaf. Abbas Kiarostami invite les personnes impliquées à jouer leur propre rôle. Comparez les images du procès aux scènes reconstituées.",
+    } },
+  { id: 37181, year: 2009, minutes: 119, poster: "/ctLrMQrg3kss2JO7OIr7RVdN5an.jpg",
+    name: { en: "About Elly", fa: "درباره الی", es: "A propósito de Elly", fr: "À propos d’Elly" },
+    note: {
+      fa: "سفر چند دوست به شمال با ناپدید شدن الی به هم می‌ریزد. برای یک شب معمایی، از همان لحظه‌ای که گروه دنبال ویلا می‌گردد، به حرف‌هایی که سپیده به دیگران می‌زند دقت کنید.",
+      en: "A weekend by the Caspian Sea unravels when a guest disappears. If you like mysteries, pay attention to the story the friends tell to secure a villa. Small lies quickly become hard to undo.",
+      es: "Una invitada desaparece durante una escapada al mar Caspio. Si te gustan los misterios, escucha la historia que cuenta el grupo para conseguir alojamiento. Una pequeña mentira cambia el rumbo del viaje.",
+      fr: "Une invitée disparaît pendant un séjour au bord de la mer Caspienne. Si vous aimez les énigmes, retenez ce que les amis racontent pour louer la villa. Un petit mensonge prend vite de l’ampleur.",
+    } },
+  { id: 60243, year: 2011, minutes: 123, poster: "/xQadpnoLokxzN3hRpCPbBGpxsiz.jpg",
+    name: { en: "A Separation", fa: "جدایی نادر از سیمین", es: "Nader y Simin, una separación", fr: "Une séparation" },
+    note: {
+      fa: "نادر برای مراقبت از پدرش کمک می‌گیرد. یک اتفاق در راه‌پله زندگی دو خانواده را تغییر می‌دهد. برای بحث بعد از فیلم، هرکس بگوید چه زمانی نظرش درباره یکی از شخصیت‌ها عوض شد.",
+      en: "Nader hires help to look after his father. An incident in the stairwell draws two families into a dispute. For a post-film discussion, ask when each viewer changed their mind about a character.",
+      es: "Nader contrata a una cuidadora para su padre. Un incidente en la escalera enfrenta a dos familias. Al terminar, pregunta en qué momento cambió la opinión de cada espectador sobre un personaje.",
+      fr: "Nader engage une aide à domicile pour son père. Un incident dans l’escalier oppose deux familles. Après le film, demandez à chacun à quel moment son regard sur un personnage a changé.",
+    } },
+];
+
+export const iranCopy = {
+  fa: {
+    title: "۵ فیلم ایرانی برای امشب از کیارستمی، مجیدی و فرهادی",
+    link: "امشب چه فیلم ایرانی ببینیم؟",
+    intro: "برای تماشای خانوادگی «بچه‌های آسمان»، برای یک معمای پرتعلیق «درباره الی» و برای بحث بعد از فیلم «جدایی نادر از سیمین» را پیشنهاد می‌کنیم.",
+    q: "فرق فیلم ایرانی با فیلم فارسی‌زبان چیست؟",
+    a: "فیلم ایرانی در ایران یا با مشارکت ایران ساخته شده است. زبان اصلی فیلم می‌تواند فارسی، کردی یا زبان دیگری باشد. هر پنج فیلم این فهرست ایرانی و فارسی‌زبان هستند.",
+    where: "از کجا بفهمم فیلم در ایران پخش می‌شود؟",
+    answer: "روی نام فیلم بزنید و کشور پخش را بررسی کنید. اطلاعات پخش در ایران ممکن است کامل نباشد. اگر نام سرویسی را ندیدید، نام فارسی فیلم و سال ساخت را در سرویس خودتان جست‌وجو کنید.",
+    back: "پیشنهاد فیلم به فارسی", minutes: "دقیقه",
+  },
+  en: {
+    title: "5 Iranian Movies to Watch by Mood and Runtime",
+    link: "Which Iranian movie should I watch tonight?",
+    intro: "Start with Children of Heaven for family night, About Elly for a seaside mystery or A Separation for a drama worth debating afterward.",
+    q: "Are Iranian movies and Persian-language movies the same?",
+    a: "Iranian cinema includes films made or co-produced in Iran. They can be in Persian, Kurdish or other languages. All five films here are Iranian and originally in Persian (Farsi).",
+    where: "How can I check where to watch in Iran?",
+    answer: "Open a title and check the streaming country. Listings for Iran can be incomplete. If no service appears, search your provider using the Persian title and release year.",
+    back: "Find my next movie", minutes: "min",
+  },
+  es: {
+    title: "5 películas iraníes según el ánimo y la duración",
+    link: "¿Qué película iraní veo esta noche?",
+    intro: "Elige Los niños del cielo para ver en familia, A propósito de Elly para un misterio junto al mar o Nader y Simin, una separación para debatir después.",
+    q: "¿Es lo mismo el cine iraní que el cine en persa?",
+    a: "El cine iraní incluye producciones y coproducciones de Irán en persa, kurdo y otros idiomas. Las cinco películas de esta lista son iraníes y su idioma original es el persa.",
+    where: "¿Cómo consulto la disponibilidad en Irán?",
+    answer: "Abre la ficha y comprueba el país seleccionado. El catálogo de Irán puede estar incompleto. Si no aparece ningún servicio, busca el título en persa y el año de estreno en tu plataforma.",
+    back: "Buscar otra película", minutes: "min",
+  },
+  fr: {
+    title: "5 films iraniens selon votre humeur et le temps disponible",
+    link: "Quel film iranien voir ce soir ?",
+    intro: "Pour une soirée en famille, choisissez Les Enfants du ciel. Pour une énigme au bord de la mer, essayez À propos d’Elly. Pour débattre après la séance, préférez Une séparation.",
+    q: "Cinéma iranien et films en persan, quelle différence ?",
+    a: "Les films produits ou coproduits en Iran peuvent être en persan, en kurde ou dans d’autres langues. Ces cinq films iraniens ont tous été tournés en persan.",
+    where: "Comment vérifier la disponibilité en Iran ?",
+    answer: "Ouvrez la fiche et vérifiez le pays sélectionné. Les données pour l’Iran peuvent être incomplètes. Si aucun service ne figure sur la fiche, recherchez le titre persan et l’année de sortie sur votre plateforme.",
+    back: "Choisir un autre film", minutes: "min",
+  },
+} satisfies Record<Language, Record<string, string>>;

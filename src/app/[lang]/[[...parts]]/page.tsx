@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Links between locales must reload the document to reset HTML language and direction. */
+import { iranCopy } from "@/lib/iranian-cinema";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import LanguageSwitch, { PremiumLink } from "@/components/LanguageSwitch";
@@ -71,6 +72,7 @@ export default async function LocalPage(props: Props) {
       {path === "/" ? <LocalPicker lang={lang} country={country} details={t.details} /> :
         <a className="mt-5 inline-block rounded-full bg-purple-700 px-5 py-2.5 font-bold hover:bg-purple-600" href={home}>{t.picker}</a>}
     </section>
+    <a className="mb-5 block text-lg font-semibold text-purple-200 underline" href={home+"/iranian-movies"}>{iranCopy[lang].link}</a>
     {lang === "fa" && ["/", "/genres", "/genres/family", "/genres/comedy", "/genres/animation"].includes(path) && (
       <a className="mb-6 block rounded-xl border border-purple-800 bg-purple-950/40 p-5 text-purple-200 hover:underline" href="/fa/family-movie-night">
         امشب با خانواده چه فیلمی ببینیم؟ پنج پیشنهاد با زمان فیلم و راهنمای والدین

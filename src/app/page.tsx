@@ -18,9 +18,9 @@ const homeSchema = {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       name: "Next Movie",
-      alternateName: "NextMovie",
+      alternateName: ["NextMovie", "نکست مووی"],
       url: `${SITE_URL}/`,
-      inLanguage: "en-US",
+      inLanguage: ["en-US", "fa-IR", "es", "fr"],
     },
     {
       "@type": "WebApplication",
@@ -32,7 +32,7 @@ const homeSchema = {
       browserRequirements: "Requires JavaScript",
       applicationCategory: "EntertainmentApplication",
       operatingSystem: "Web browser",
-      inLanguage: "en-US",
+      inLanguage: ["en-US", "fa-IR", "es", "fr"],
       offers: { "@type": "Offer", url: `${SITE_URL}/`, price: 0, priceCurrency: "USD" },
       creator: { "@type": "Organization", name: "The Web Guys", url: "https://thewebguys.ca" },
     },
@@ -75,6 +75,7 @@ export default function Home() {
               For a mystery with an older crowd, try <Link className="text-purple-300 underline" href="/movies/546554">Knives Out</Link> (PG-13, 131 minutes).
             </p>
             <ul className="mt-3 space-y-2 text-purple-300 underline">
+              <li><Link href="/iranian-movies">Iranian movies to watch by mood and runtime</Link></li>
               <li><Link href="/movies-like/paddington">Movies like Paddington for a family movie night</Link></li>
               <li><Link href="/blog/what-to-watch-tonight">What to watch tonight by mood and time</Link></li>
               <li><Link href="/movies-like/home-alone">Movies like Home Alone for family movie night</Link></li>

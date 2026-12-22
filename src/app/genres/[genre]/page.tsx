@@ -1,3 +1,4 @@
+import { shortlists } from "@/lib/genre-shortlists";
 import ContextPremium from "@/components/ContextPremium";
 import { getWatchRegion } from "@/lib/server-watch-region";
 import { WATCH_REGIONS } from "@/lib/watch-region";
@@ -63,6 +64,7 @@ export default async function GenreDetailPage({ params }: Props) {
     })),
   };
 
+  const shortlist = shortlists[slug];
   const otherGenres = GENRES.filter((g) => g.slug !== genre.slug);
 
   return (
@@ -157,6 +159,26 @@ export default async function GenreDetailPage({ params }: Props) {
           </p>
         )}
 
+        {shortlist && (
+          <section className="mb-10" aria-labelledby="shortlist">
+            <h2 id="shortlist" className="text-xl font-bold">{shortlist.question}</h2>
+            <p className="mt-1 text-sm text-gray-300">Open a title to check availability in {WATCH_REGIONS[region]}.</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {shortlist.films.map(([id, title, reason]) => (
+                <div key={id} className="rounded-xl border border-gray-800 bg-gray-900/60 p-5">
+                  <Link href={`/movies/${id}`} className="font-semibold text-purple-300 underline">{title}</Link>
+                  <p className="mt-2 text-sm leading-relaxed text-gray-300">{reason}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {["drama", "mystery", "thriller", "documentary"].includes(slug) && (
+          <Link href="/iranian-movies" className="mb-8 block text-purple-300 underline">
+            Explore Iranian cinema, from Close-Up to A Separation
+          </Link>
+        )}
         {/* Browse other genres */}
         <section className="border-t border-gray-800/50 pt-10">
           <h2 className="text-lg font-bold text-white mb-4">Browse other genres</h2>

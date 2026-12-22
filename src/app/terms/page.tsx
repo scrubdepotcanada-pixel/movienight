@@ -52,6 +52,7 @@ export default function TermsPage() {
               <li>You may use Next Movie as a guest, or sign in with Google or Facebook to save your taste across devices.</li>
               <li>You are responsible for keeping any account credentials (via your sign-in provider) secure.</li>
               <li>Family member profiles you create (names, ages, content ratings) must be managed by an adult account holder — see Section 7.</li>
+              <li><Link className="text-purple-300 underline" href="/privacy/data-deletion">How to delete your account and personal data</Link></li>
               <li>We may suspend or terminate access for use that violates these terms or abuses the service (see Section 4).</li>
             </ul>
           </section>
@@ -63,7 +64,7 @@ export default function TermsPage() {
               <li>Scrape, bulk-extract, or automate requests against the service outside normal interactive use</li>
               <li>Attempt to bypass rate limits, content rating filters, or Premium feature gates</li>
               <li>Use the service to harass, abuse, or collect data about other users</li>
-              <li>Interfere with or disrupt the service's infrastructure or security</li>
+              <li>Interfere with or disrupt the service&apos;s infrastructure or security</li>
               <li>Misrepresent your identity or impersonate another person or entity</li>
             </ul>
           </section>
@@ -97,7 +98,7 @@ export default function TermsPage() {
             <p className="text-gray-400">
               Next Movie is not directed at children under 13, and accounts may only be created by someone 13 or older.
               Family member profiles for children are created and managed by an adult. Content rating filters (G, PG,
-              PG-13, R, or a guest's chosen rating cap) are provided as a tool to help filter suggestions — they rely on
+              PG-13, R, or a guest&apos;s chosen rating cap) are provided as a tool to help filter suggestions — they rely on
               third-party certification data and are not a guarantee of appropriateness for every child. Parents and
               guardians are responsible for supervising what their family watches.
             </p>
@@ -107,7 +108,7 @@ export default function TermsPage() {
             <h2 className="text-xl font-semibold text-white mb-3">8. Intellectual Property</h2>
             <p className="text-gray-400">
               The Next Movie name, design, and software are owned by The Web Guys. Movie/TV titles, posters, and metadata
-              belong to their respective rightsholders and are used under TMDB's terms. You may not copy, resell, or
+              belong to their respective rightsholders and are used under TMDB&apos;s terms. You may not copy, resell, or
               redistribute the service or its underlying code.
             </p>
           </section>

@@ -1,3 +1,4 @@
+import { iranCopy } from "@/lib/iranian-cinema";
 import { pageMetadata } from "@/lib/seo";
 import Link from "next/link";
 import SiteFooter from "@/components/SiteFooter";
@@ -74,6 +75,7 @@ const FAQS = [
     answer:
       "Yes. Next Movie Premium adds Family Swipe group voting, streaming alerts for saved picks, actor and director search, language and rating/runtime filters, and unlimited family members. The free version gives you AI picks, mood and title search, a streaming-platform filter, genre browsing, and age-safe filters at no cost.",
   },
+  { question: iranCopy.en.q, answer: "Iranian films can be made in Persian, Kurdish or other languages. Persian-language films can also be made outside Iran. For a first film, try Children of Heaven." },
   {
     question: "Does Next Movie work outside the US?",
     answer:
@@ -145,7 +147,7 @@ export default function FAQPage() {
                 {faq.question}
               </h2>
               <p className="text-gray-400 text-sm leading-relaxed">
-                {faq.answer} {faq.answer.includes("Premium") && <Link href="/premium" className="text-purple-200 underline">Compare plans and prices</Link>}
+                {faq.answer} {faq.question === iranCopy.en.q && <Link href="/iranian-movies" className="text-purple-200 underline">Explore five Iranian films</Link>} {faq.answer.includes("Premium") && <Link href="/premium" className="text-purple-200 underline">Compare plans and prices</Link>}
               </p>
             </div>
           ))}
