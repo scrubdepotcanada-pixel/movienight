@@ -98,7 +98,7 @@ final class PassTests: XCTestCase {
 final class CategoryLimitTests: XCTestCase {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 
-    @MainActor func testTwoFreeCategoriesAndAdUnlocksPersistPerProfile() async throws {
+    @MainActor func testTwoFreeCategoriesPlusOneForTodaysAd() async throws {
         let history = PickHistory(account: "A", member: 1, directory: directory)
         history.importOnce([])
         XCTAssertTrue(history.canStartCategory(premium: false))
@@ -109,17 +109,14 @@ final class CategoryLimitTests: XCTestCase {
         XCTAssertFalse(history.isNewCategory(kind: .movie, source: .mood("cozy")))
         XCTAssertTrue(history.isNewCategory(kind: .movie, source: .mood("Scary")))
 
-        history.unlockCategory()
-        XCTAssertEqual(history.categoryLimit, 3)
+        // Today's ad allows a third; the next day the limit is 2 again.
+        XCTAssertTrue(history.canStartCategory(premium: false, extraToday: true))
+        history.open(kind: .movie, source: .mood("Scary"), cap: .pg)
+        XCTAssertFalse(history.canStartCategory(premium: false, extraToday: true))
+        XCTAssertFalse(history.canStartCategory(premium: false, extraToday: false))
+
+        history.startOver(history.sessions[0].id)
+        history.startOver(history.sessions[0].id)
         XCTAssertTrue(history.canStartCategory(premium: false))
-
-        let reopened = PickHistory(account: "A", member: 1, directory: directory)
-        XCTAssertEqual(reopened.bonusCategories, 1)
-        XCTAssertEqual(PickHistory(account: "A", member: 2, directory: directory).bonusCategories, 0)
-
-        reopened.startOver(reopened.sessions[0].id)
-        XCTAssertTrue(reopened.canStartCategory(premium: false))
-        reopened.erase()
-        XCTAssertEqual(PickHistory(account: "A", member: 1, directory: directory).bonusCategories, 0)
     }
 }

@@ -389,19 +389,27 @@ extension APIClientTests {
     func testIndividualFilterClaimsAndAccess() async throws {
         let session = UUID()
         let path = "/api/mobile/rewards"
-        let response = #"{"day":"2026-12-20","used":["person"],"unlocked":["rating"]}"#
+        let response = #"{"day":"2026-12-20","used":[],"unlocked":["rating","session","future-feature"]}"#
         StubProtocol.replies["GET " + path] = .init(status: 200, body: response)
         StubProtocol.replies["POST " + path] = .init(status: 200, body: response)
-        let access = try await client.rewards(member: 0, sessionID: session)
-        XCTAssertEqual(access.used, [.person])
+        let access = try await client.rewards(member: 0, sessionID: session, day: "2026-12-20")
         XCTAssertEqual(access.unlocked, [.rating])
+        XCTAssertTrue(access.extraCategory)
+        XCTAssertTrue(access.used.isEmpty)
+        XCTAssertEqual(StubProtocol.requests.last?.url?.query?.contains("day=2026-12-20"), true)
         for (index, feature) in PickFilter.allCases.enumerated() {
-            _ = try await client.rewards(member: 0, sessionID: session, earned: feature)
+            _ = try await client.rewards(member: 0, sessionID: session, earned: feature, day: "2026-12-20")
             let claim = try json(index + 1)
             XCTAssertEqual(claim["feature"] as? String, feature.rawValue)
-            XCTAssertEqual(claim["sessionId"] as? String, session.uuidString)
+            XCTAssertEqual(claim["day"] as? String, "2026-12-20")
             XCTAssertEqual(claim["mode"] as? String, "test")
         }
+        _ = try await client.rewards(member: 0, sessionID: session, extraCategory: true, day: "2026-12-20")
+        XCTAssertEqual(try json(PickFilter.allCases.count + 1)["feature"] as? String, "session")
+        // Local midnight: the same instant is a different day in Tokyo and Los Angeles.
+        let instant = Date(timeIntervalSince1970: 1_798_000_000)
+        XCTAssertNotEqual(RewardAccess.today(instant, timeZone: TimeZone(identifier: "Asia/Tokyo")!),
+                          RewardAccess.today(instant, timeZone: TimeZone(identifier: "America/Los_Angeles")!))
         let details = try APIClient.decoder.decode(TitleDetails.self, from: Data(
             #"{"runtime":106,"director":"Mira Nair","original_language":"hi"}"#.utf8))
         var filters = PickRefinements()

@@ -5050,28 +5050,6 @@
         }
       }
     },
-    "Watch one test ad per filter to use it in these picks until midnight UTC. Each filter gets one unlock per account each day. Skip ads and keep all your free picks.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "برای استفاده از هر فیلتر در این پیشنهادها تا نیمه‌شب UTC یک تبلیغ آزمایشی ببینید. هر فیلتر روزی یک بار برای هر حساب باز می‌شود. می‌توانید تبلیغ نبینید و همه پیشنهادهای رایگان را نگه دارید."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mira un anuncio de prueba por filtro para usarlo en estas selecciones hasta la medianoche UTC. Cada filtro se desbloquea una vez al día por cuenta. Puedes saltarte los anuncios y conservar todas tus selecciones gratis."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regardez une pub de test par filtre pour l’utiliser dans ces choix jusqu’à minuit UTC. Chaque filtre se débloque une fois par jour et par compte. Passez les pubs et gardez tous vos choix gratuits."
-          }
-        }
-      }
-    },
     "Watch test ad · Unlock %@": {
       "localizations": {
         "fa": {
@@ -5821,28 +5799,6 @@
         }
       }
     },
-    "Free profiles keep %lld categories. Watch a short ad to unlock one more, or remove one you don’t need.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "پروفایل‌های رایگان %lld دسته دارند. یک تبلیغ کوتاه ببینید تا یکی دیگر باز شود، یا یکی را که لازم ندارید حذف کنید."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los perfiles gratis tienen %lld categorías. Mira un anuncio corto para desbloquear otra o elimina una que no necesites."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les profils gratuits ont %lld catégories. Regardez une courte pub pour en débloquer une autre, ou supprimez-en une."
-          }
-        }
-      }
-    },
     "Watch an ad for 1 more category": {
       "localizations": {
         "fa": {
@@ -5861,28 +5817,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Une pub pour 1 catégorie de plus"
-          }
-        }
-      }
-    },
-    "Ads aren’t shown on kids’ profiles. Remove a category below to start a new one.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "در پروفایل کودکان تبلیغ نمایش داده نمی‌شود. برای شروع دسته جدید، یکی از دسته‌های زیر را حذف کنید."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se muestran anuncios en perfiles infantiles. Elimina una categoría abajo para empezar otra."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas de pubs sur les profils enfants. Supprimez une catégorie ci-dessous pour en commencer une nouvelle."
           }
         }
       }
@@ -6345,6 +6279,138 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pub de test indisponible. Vos choix et déblocages sont inchangés."
+          }
+        }
+      }
+    },
+    "You’ve used today’s extra category. Remove one you don’t need, or watch an ad again tomorrow.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دسته اضافه امروز را استفاده کرده‌اید. یکی را که لازم ندارید حذف کنید، یا فردا دوباره تبلیغ ببینید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya usaste la categoría extra de hoy. Elimina una que no necesites o mira un anuncio de nuevo mañana."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous avez utilisé la catégorie supplémentaire du jour. Supprimez-en une, ou regardez une pub demain."
+          }
+        }
+      }
+    },
+    "Free profiles keep 2 categories. Watch a short ad to keep one more for the rest of today, or remove one you don’t need.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل‌های رایگان ۲ دسته دارند. یک تبلیغ کوتاه ببینید تا تا پایان امروز یکی بیشتر داشته باشید، یا یکی را حذف کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los perfiles gratis tienen 2 categorías. Mira un anuncio corto para tener una más el resto del día o elimina una que no necesites."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les profils gratuits ont 2 catégories. Regardez une courte pub pour en garder une de plus aujourd’hui, ou supprimez-en une."
+          }
+        }
+      }
+    },
+    "Free profiles keep 2 categories. Remove one you don’t need to start a new one.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پروفایل‌های رایگان ۲ دسته دارند. برای شروع دسته جدید، یکی را که لازم ندارید حذف کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los perfiles gratis tienen 2 categorías. Elimina una que no necesites para empezar otra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les profils gratuits ont 2 catégories. Supprimez-en une pour en commencer une nouvelle."
+          }
+        }
+      }
+    },
+    "Unlocks for today. One ad per day.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای امروز باز می‌شود. یک تبلیغ در روز."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se desbloquea por hoy. Un anuncio al día."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloqué pour aujourd’hui. Une pub par jour."
+          }
+        }
+      }
+    },
+    "Couldn’t save this unlock. Please try again.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذخیره این مورد انجام نشد. لطفاً دوباره امتحان کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar este desbloqueo. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer ce déblocage. Réessayez."
+          }
+        }
+      }
+    },
+    "Watch one test ad to use this filter for the rest of today, in all your picks. One unlock per filter each day. Skip ads and keep all your free picks.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک تبلیغ آزمایشی ببینید تا این فیلتر تا پایان امروز در همه انتخاب‌هایتان باز باشد. هر فیلتر روزی یک بار. بدون تبلیغ هم همه انتخاب‌های رایگان را دارید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira un anuncio de prueba para usar este filtro el resto del día en todas tus selecciones. Un desbloqueo por filtro al día. Sin anuncios conservas todas tus selecciones gratis."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regardez une pub de test pour utiliser ce filtre jusqu’à ce soir dans toutes vos sélections. Un déblocage par filtre et par jour. Sans pub, gardez toutes vos sélections gratuites."
           }
         }
       }

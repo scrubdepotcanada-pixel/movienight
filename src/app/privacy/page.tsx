@@ -117,12 +117,10 @@ export default function PrivacyPage() {
               aggregate usage.
             </p>
             <p className="mt-3 text-gray-400">
-              On iPhone, free users can choose to watch a rewarded ad to unlock an individual filter for the current set of picks.
-              We record the filter, category session identifier, profile and account so the unlock works; a new set of picks needs a new ad.
-              On the website, free visitors see display ads and can choose to watch a rewarded ad to unlock a filter or one more
-              saved session for the current picker session. We record the feature, a random session identifier and your account
-              or guest session so the unlock works, and a new session needs a new ad. Ads for the shared Whole Family screen are
-              requested as child-directed.
+              On the website and in the iPhone app, free users see ads and can choose to watch a rewarded ad to unlock a single
+              filter, or one more saved session, for the rest of that day in their local time zone. Each feature can be unlocked
+              once per day. We record the feature, the local date and your account or guest session to apply that limit.
+              Ads for the shared Whole Family screen are requested with Google&apos;s child treatment.
               Ads are never required for basic picks. Premium and individual child profiles do not receive ad offers.
               When ads are enabled, Next Movie requests non-personalized ads. Google may process IP addresses, device information,
               cookies or similar identifiers to deliver and measure ads, limit frequency and prevent fraud.

@@ -249,6 +249,8 @@ struct ProfilePicks: View {
     @State private var limitReached = false
     /// What to do once the limit sheet makes room (an ad unlock or a removed category).
     @State private var afterRoom: (() -> Void)?
+    /// Today's rewarded unlock for one more category, shared with the website.
+    @State private var extraToday = false
 
     private var premium: Bool { store.membership?.isPremium == true }
 
@@ -344,13 +346,14 @@ struct ProfilePicks: View {
             ServicesSheet(member: member, onSave: update)
         }
         .sheet(isPresented: $limitReached, onDismiss: { afterRoom = nil }) {
-            CategoryLimitSheet(member: member, history: history) {
+            CategoryLimitSheet(member: member, history: history, extraToday: $extraToday) {
                 let next = afterRoom
                 afterRoom = nil
                 next?()
             }
         }
         .task { await restore() }
+        .task { await loadExtraToday() }
     }
 
     private func update(_ updated: Member) {
@@ -367,7 +370,7 @@ struct ProfilePicks: View {
             chosen = true
             choosing = true
         }
-        if history.canStartCategory(premium: premium) {
+        if history.canStartCategory(premium: premium, extraToday: extraToday) {
             go()
         } else {
             afterRoom = go
@@ -376,7 +379,7 @@ struct ProfilePicks: View {
     }
 
     private func open(_ kind: MediaKind, _ source: PickSource) {
-        if history.isNewCategory(kind: kind, source: source), !history.canStartCategory(premium: premium) {
+        if history.isNewCategory(kind: kind, source: source), !history.canStartCategory(premium: premium, extraToday: extraToday) {
             afterRoom = { open(kind, source) }
             limitReached = true
             return
@@ -384,6 +387,13 @@ struct ProfilePicks: View {
         history.open(kind: kind, source: source, cap: member.effectiveMaxRating)
         chosen = true
         choosing = false
+    }
+
+    /// Today's extra-category unlock. Kids' profiles and Premium never have one (the server refuses them).
+    private func loadExtraToday() async {
+        guard !premium, ResultsAds.eligible(member: member, status: store.membership),
+              let access = try? await store.call({ try await $0.rewards(member: member.id, sessionID: UUID()) }) else { return }
+        extraToday = access.current && access.extraCategory
     }
 
     private func restore() async {

@@ -133,7 +133,7 @@ struct ResultsView: View {
         .buttonStyle(.bordered)
         .padding(.vertical, 4)
         .task(id: eligible) {
-            // Restore this session’s unlocks without loading an ad.
+            // Restore today’s unlocks without loading an ad.
             if eligible { await rewards.sync(store, member, session.id) }
         }
     }
@@ -525,7 +525,7 @@ private struct RefineSheet: View {
             Form {
                 if eligible && !access.contains(feature) {
                     Section {
-                        Text("Watch one test ad per filter to use it in these picks until midnight UTC. Each filter gets one unlock per account each day. Skip ads and keep all your free picks.")
+                        Text("Watch one test ad to use this filter for the rest of today, in all your picks. One unlock per filter each day. Skip ads and keep all your free picks.")
                             .font(.subheadline)
                         if rewards.busy { ProgressView("Checking unlocks…") }
                         if let issue = rewards.issue {

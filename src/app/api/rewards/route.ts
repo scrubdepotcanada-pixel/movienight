@@ -4,19 +4,20 @@ import { defaultMaxRatingForAge } from "@/lib/ageRating";
 import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getOrCreateFamily } from "@/lib/session";
 import { REWARDED_ADS_ENABLED } from "@/lib/web-ads";
-import { grantSessionUnlock, sessionUnlocks, validRewardSession, WEB_REWARD_FEATURES, type WebRewardFeature } from "@/lib/web-rewards";
+import { claimDailyUnlock, dailyUnlocks, REWARD_FEATURES, validRewardDay, type RewardFeature } from "@/lib/web-rewards";
 
-const failure = (error: string, status: number) => NextResponse.json({ error }, { status, headers: { "Cache-Control": "private, no-store" } });
+const noStore = { "Cache-Control": "private, no-store" };
+const failure = (error: string, status: number, extra: Record<string, unknown> = {}) =>
+  NextResponse.json({ error, ...extra }, { status, headers: noStore });
 const ADULT_RATINGS = ["R", "NC-17", "ALL"];
 
-// Website rewarded ads. A claim unlocks one feature for one picker session, never a billing entitlement.
+// Website rewarded ads: one ad unlocks one feature for the rest of the viewer's local day.
 // Web rewarded ads have no server-side verification, so a claim is trusted like any other client choice.
 async function access(req: NextRequest, claim: boolean) {
   const body = claim ? await req.json().catch(() => null) : Object.fromEntries(req.nextUrl.searchParams);
-  const sessionId = body?.sessionId;
-  if (!validRewardSession(sessionId) ||
-      (claim && !WEB_REWARD_FEATURES.includes(body.feature))) {
-    return failure("Invalid session.", 400);
+  const day = body?.day;
+  if (!validRewardDay(day) || (claim && !REWARD_FEATURES.includes(body.feature))) {
+    return failure("Invalid day.", 400);
   }
   const familyId = await getOrCreateFamily();
   if (!familyId) return failure("Session unavailable.", 403);
@@ -40,10 +41,12 @@ async function access(req: NextRequest, claim: boolean) {
     } else if (body.audience !== "adult" && body.audience !== "family") {
       return failure("Ads unavailable for this audience.", 403);
     }
-    await grantSessionUnlock(familyId, sessionId, body.feature as WebRewardFeature);
+    if (!(await claimDailyUnlock(familyId, body.feature as RewardFeature, day))) {
+      return failure("DAILY_CAP", 409, { unlocked: [...await dailyUnlocks(familyId, day)] });
+    }
   }
-  const unlocked = [...await sessionUnlocks(familyId, sessionId)];
-  return NextResponse.json({ unlocked }, { headers: { "Cache-Control": "private, no-store" } });
+  const unlocked = [...await dailyUnlocks(familyId, day)];
+  return NextResponse.json({ day, unlocked }, { headers: noStore });
 }
 
 export function GET(req: NextRequest) { return access(req, false); }

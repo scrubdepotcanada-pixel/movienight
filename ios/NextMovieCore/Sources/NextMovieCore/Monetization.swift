@@ -50,11 +50,35 @@ public enum PickFilter: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Today's rewarded unlocks: one ad unlocks one feature until local midnight, shared with the website.
 public struct RewardAccess: Decodable, Sendable {
     public let day: String
     public let unlocked: [PickFilter]
     public let used: [PickFilter]
-    public var current: Bool { day == String(ISO8601DateFormatter().string(from: Date()).prefix(10)) }
+    /// One more saved category for today, unlocked with an ad.
+    public let extraCategory: Bool
+    public var current: Bool { day == Self.today() }
+
+    /// The viewer's local calendar date, e.g. "2026-12-22".
+    public static func today(_ date: Date = Date(), timeZone: TimeZone = .current) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: date)
+    }
+
+    private enum Keys: String, CodingKey { case day, unlocked, used }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: Keys.self)
+        day = try container.decode(String.self, forKey: .day)
+        let names = try container.decodeIfPresent([String].self, forKey: .unlocked) ?? []
+        unlocked = names.compactMap(PickFilter.init(rawValue:))
+        extraCategory = names.contains("session")
+        used = (try container.decodeIfPresent([String].self, forKey: .used) ?? []).compactMap(PickFilter.init(rawValue:))
+    }
 }
 
 public struct PickRefinements {

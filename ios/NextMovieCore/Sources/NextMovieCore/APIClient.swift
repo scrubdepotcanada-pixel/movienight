@@ -171,20 +171,26 @@ public struct APIClient: Sendable {
         let _: EmptyResponse = try await send("DELETE", "/api/saved-picks", body: Body(id: pick.id, kind: pick.kind))
     }
 
-    public func rewards(member: Int, sessionID: UUID, earned: PickFilter? = nil) async throws -> RewardAccess {
-        if let earned {
+    /// Today's unlocks, or claims one after a rewarded ad: `earned` is a filter, `extraCategory` one more saved category.
+    /// Unlocks last until local midnight, once per feature per day.
+    public func rewards(member: Int, sessionID: UUID, earned: PickFilter? = nil, extraCategory: Bool = false,
+                        day: String = RewardAccess.today()) async throws -> RewardAccess {
+        if earned != nil || extraCategory {
             struct Claim: Encodable {
                 let memberId: Int
                 let sessionId: UUID
-                let feature: PickFilter
+                let feature: String
+                let day: String
                 let mode = "test"
             }
             return try await send("POST", "/api/mobile/rewards",
-                                  body: Claim(memberId: member, sessionId: sessionID, feature: earned))
+                                  body: Claim(memberId: member, sessionId: sessionID,
+                                              feature: earned?.rawValue ?? "session", day: day))
         }
         return try await send("GET", "/api/mobile/rewards", query: [
             URLQueryItem(name: "memberId", value: String(member)),
-            URLQueryItem(name: "sessionId", value: sessionID.uuidString)
+            URLQueryItem(name: "sessionId", value: sessionID.uuidString),
+            URLQueryItem(name: "day", value: day)
         ])
     }
 

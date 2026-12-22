@@ -31,12 +31,12 @@ export async function initDB() {
       session_id TEXT NOT NULL,
       PRIMARY KEY (family_id, feature)
     )`,
-    `CREATE TABLE IF NOT EXISTS web_session_rewards (
+    `CREATE TABLE IF NOT EXISTS daily_rewards (
       family_id TEXT NOT NULL REFERENCES families(id) ON DELETE CASCADE,
-      session_id TEXT NOT NULL,
       feature TEXT NOT NULL,
+      day TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      PRIMARY KEY (family_id, session_id, feature)
+      PRIMARY KEY (family_id, feature, day)
     )`,
     `CREATE TABLE IF NOT EXISTS premium_trials (
       account_id TEXT PRIMARY KEY,

@@ -4,9 +4,9 @@ import db from "@/lib/db";
 import { getFamilyPremiumStatus } from "@/lib/premium";
 import { getOrCreateFamily } from "@/lib/session";
 import { defaultMaxRatingForAge } from "@/lib/ageRating";
-import { grantSessionUnlock, sessionUnlocks } from "@/lib/web-rewards";
+import { claimDailyUnlock, dailyUnlocks, validRewardDay } from "@/lib/web-rewards";
 
-const features = new Set(["runtime", "rating", "language", "person"]);
+const features = new Set(["runtime", "rating", "language", "person", "session"]);
 const failure = (error: string, status: number) => NextResponse.json({ error }, { status });
 
 // Test ads only. A claim unlocks a local result filter, never a billing entitlement.
@@ -36,11 +36,14 @@ async function access(req: NextRequest, claim: boolean) {
       return failure("Ads unavailable for this profile.", 403);
     }
   }
-  const day = new Date().toISOString().slice(0, 10);
-  // Each feature unlocks for one picker session only; a new session needs a new ad. No daily cap.
-  const session = `ios:${memberId}:${sessionId.toLowerCase()}`;
-  if (claim) await grantSessionUnlock(familyId, session, body.feature);
-  const unlocked = [...await sessionUnlocks(familyId, session)].filter((feature) => features.has(feature));
+  // One ad unlocks one feature for the rest of the viewer's local day, shared with the website.
+  // Older builds without a local day fall back to the UTC date.
+  const day = body.day == null ? new Date().toISOString().slice(0, 10) : body.day;
+  if (!validRewardDay(day)) return failure("Invalid day.", 400);
+  if (claim && !(await claimDailyUnlock(familyId, body.feature, day))) {
+    return failure("DAILY_CAP", 409);
+  }
+  const unlocked = [...await dailyUnlocks(familyId, day)];
   const used: string[] = [];
   return NextResponse.json({ day, unlocked, used }, { headers: { "Cache-Control": "private, no-store" } });
 }

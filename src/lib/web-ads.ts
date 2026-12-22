@@ -99,3 +99,16 @@ export async function showRewardedAd(childDirected = false): Promise<"granted" |
     });
   });
 }
+
+/** The viewer's local calendar date (YYYY-MM-DD). Rewarded unlocks last until local midnight. */
+export function localDay(date = new Date()) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** GA4 events for rewarded ads: reward_offer_view, reward_unlocked, reward_daily_cap. */
+export function trackReward(event: "reward_offer_view" | "reward_unlocked" | "reward_daily_cap", feature: string) {
+  try {
+    (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.("event", event, { feature });
+  } catch {}
+}

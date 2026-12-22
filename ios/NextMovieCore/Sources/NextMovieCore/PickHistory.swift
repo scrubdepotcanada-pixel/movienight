@@ -78,30 +78,21 @@ public final class PickHistory {
     public private(set) var refreshing = Set<UUID>()
     public private(set) var failed = Set<UUID>()
     public private(set) var pending = [UUID: Set<Int>]()
-    /// Extra categories this profile unlocked by watching rewarded ads.
-    public private(set) var bonusCategories = 0
     private let file: URL
-    private var bonusFile: URL { file.deletingPathExtension().appendingPathExtension("bonus") }
 
-    /// Free profiles keep 2 categories; each rewarded ad adds one more. Premium is unlimited.
+    /// Free profiles keep 2 categories; one rewarded ad a day adds a third for that day. Premium is unlimited.
     public static let freeCategories = 2
-    public var categoryLimit: Int { Self.freeCategories + bonusCategories }
+    public static func categoryLimit(extraToday: Bool) -> Int { freeCategories + (extraToday ? 1 : 0) }
 
     /// Whether a new category can be started (continuing a saved one is always allowed).
-    public func canStartCategory(premium: Bool) -> Bool {
-        premium || sessions.count < categoryLimit
+    /// `extraToday` is today's server-recorded ad unlock for one more category.
+    public func canStartCategory(premium: Bool, extraToday: Bool = false) -> Bool {
+        premium || sessions.count < Self.categoryLimit(extraToday: extraToday)
     }
 
     /// Whether opening this kind and source would create a new category.
     public func isNewCategory(kind: MediaKind, source: PickSource) -> Bool {
         find(kind: kind, source: source) == nil
-    }
-
-    /// Called only after the ad network confirms the reward was earned.
-    public func unlockCategory() {
-        bonusCategories += 1
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? Data(String(bonusCategories).utf8).write(to: bonusFile, options: .atomic)
     }
 
     private static func folder(_ account: String, in directory: URL) -> URL {
@@ -119,9 +110,6 @@ public final class PickHistory {
             do { sessions = try JSONDecoder().decode([PickSession].self, from: Data(contentsOf: file)) }
             catch { storageError = true }
         } else { needsImport = true }
-        if let text = try? String(contentsOf: bonusFile, encoding: .utf8), let bonus = Int(text), bonus > 0 {
-            bonusCategories = bonus
-        }
     }
 
     private func save() {
@@ -204,7 +192,5 @@ public final class PickHistory {
         sessions = []
         needsImport = false
         try? FileManager.default.removeItem(at: file)
-        try? FileManager.default.removeItem(at: bonusFile)
-        bonusCategories = 0
     }
 }

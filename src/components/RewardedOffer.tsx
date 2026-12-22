@@ -1,16 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { REWARDED_ADS_ENABLED, showRewardedAd } from "@/lib/web-ads";
+import { useEffect, useState } from "react";
+import { localDay, REWARDED_ADS_ENABLED, showRewardedAd, trackReward } from "@/lib/web-ads";
 
 interface RewardedOfferProps {
   title: string;
   /** What the feature does. The dialog adds how to unlock it (ad or Premium) itself. */
   description: string;
   feature: "runtime" | "rating" | "language" | "person" | "session";
-  /** Read when the ad finishes, so the unlock lands on the current picker session. */
-  getSessionId: () => string;
   /** Profile id, or null for guests and the Whole Family screen. */
   memberId: number | null;
   /** "family" when kids may be watching together: ads are then child-directed. */
@@ -23,10 +21,11 @@ interface RewardedOfferProps {
 }
 
 /** "Watch a short ad to unlock this for this session, or go Premium for no ads." */
-export default function RewardedOffer({ title, description, feature, getSessionId, memberId, audience, canWatch, watchLabel, onUnlocked, onClose }: RewardedOfferProps) {
+export default function RewardedOffer({ title, description, feature, memberId, audience, canWatch, watchLabel, onUnlocked, onClose }: RewardedOfferProps) {
   const [busy, setBusy] = useState(false);
   const [issue, setIssue] = useState("");
   const offerAd = canWatch && REWARDED_ADS_ENABLED;
+  useEffect(() => { if (offerAd) trackReward("reward_offer_view", feature); }, [offerAd, feature]);
 
   async function watch() {
     if (busy) return;
@@ -46,10 +45,17 @@ export default function RewardedOffer({ title, description, feature, getSessionI
       const response = await fetch("/api/rewards", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: getSessionId(), feature, memberId, audience }),
+        body: JSON.stringify({ day: localDay(), feature, memberId, audience }),
       });
       const data = await response.json();
+      if (response.status === 409 && data.error === "DAILY_CAP") {
+        trackReward("reward_daily_cap", feature);
+        if (Array.isArray(data.unlocked) && data.unlocked.includes(feature)) { onUnlocked(data.unlocked); return; }
+        setIssue("You’ve already used today’s unlock for this. Try again tomorrow, or go Premium.");
+        return;
+      }
       if (!response.ok || !Array.isArray(data.unlocked)) throw new Error(data.error || "Unlock failed");
+      trackReward("reward_unlocked", feature);
       onUnlocked(data.unlocked);
     } catch {
       setIssue("Couldn’t save this unlock. Please try again.");
@@ -67,7 +73,7 @@ export default function RewardedOffer({ title, description, feature, getSessionI
         <img src="/popcorn-ticket.png" alt="" className="mx-auto mb-3 h-20 w-20 object-contain" />
         <h2 id="reward-offer-title" className="text-xl font-bold text-white">{title}</h2>
         <p className="mt-1 text-sm text-gray-300">
-          {description} {offerAd ? "Watch a short ad to use it in this session, or go Premium for no ads." : "Included with Premium."}
+          {description} {offerAd ? "Watch a short ad to use it for the rest of today, or go Premium for no ads." : "Included with Premium."}
         </p>
         {offerAd && (
           <>
@@ -75,7 +81,7 @@ export default function RewardedOffer({ title, description, feature, getSessionI
               className="mt-5 w-full rounded-2xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300 disabled:opacity-60">
               {busy ? "Loading ad…" : watchLabel ?? "▶ Watch a short ad to unlock"}
             </button>
-            <p className="mt-1.5 text-xs text-gray-400">Unlocks for this session only.</p>
+            <p className="mt-1.5 text-xs text-gray-400">Unlocks for today. One ad per feature per day.</p>
           </>
         )}
         {issue && <p role="alert" className="mt-2 text-sm text-orange-300">{issue}</p>}

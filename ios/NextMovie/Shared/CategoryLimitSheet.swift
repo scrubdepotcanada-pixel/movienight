@@ -10,9 +10,12 @@ struct CategoryLimitSheet: View {
     @Environment(\.dismiss) private var dismiss
     let member: Member
     let history: PickHistory
+    /// Today's ad unlock for one more category (server-recorded, until local midnight).
+    @Binding var extraToday: Bool
     /// Called once there is room for a new category.
     let onRoom: () -> Void
     @State private var ad = RewardedUnlock()
+    @State private var claiming = false
 
     private var adsAllowed: Bool { ResultsAds.eligible(member: member, status: store.membership) }
 
@@ -23,15 +26,23 @@ struct CategoryLimitSheet: View {
                     Image("PopcornMascot").resizable().scaledToFit().frame(height: 90).accessibilityHidden(true)
                     Text("\(member.name) has \(history.sessions.count) categories")
                         .font(.title2.bold()).multilineTextAlignment(.center)
-                    Text("Free profiles keep \(history.categoryLimit) categories. Watch a short ad to unlock one more, or remove one you don’t need.")
-                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Group {
+                        if extraToday {
+                            Text("You’ve used today’s extra category. Remove one you don’t need, or watch an ad again tomorrow.")
+                        } else if adsAllowed {
+                            Text("Free profiles keep 2 categories. Watch a short ad to keep one more for the rest of today, or remove one you don’t need.")
+                        } else {
+                            Text("Free profiles keep 2 categories. Remove one you don’t need to start a new one.")
+                        }
+                    }
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
 
-                    if adsAllowed {
+                    if adsAllowed && !extraToday {
                         Button {
                             Task { await ad.watch(member: member, store: store) }
                         } label: {
                             Group {
-                                if ad.busy {
+                                if ad.busy || claiming {
                                     ProgressView()
                                 } else {
                                     Label("Watch an ad for 1 more category", systemImage: "play.rectangle.fill")
@@ -41,10 +52,8 @@ struct CategoryLimitSheet: View {
                             .frame(maxWidth: .infinity, minHeight: 52)
                         }
                         .buttonStyle(.borderedProminent)
-                        .disabled(ad.busy)
-                    } else {
-                        Text("Ads aren’t shown on kids’ profiles. Remove a category below to start a new one.")
-                            .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        .disabled(ad.busy || claiming)
+                        Text("Unlocks for today. One ad per day.").font(.caption).foregroundStyle(.secondary)
                     }
                     if let issue = ad.issue {
                         Text(issue).font(.footnote).foregroundStyle(.orange).multilineTextAlignment(.center)
@@ -83,13 +92,27 @@ struct CategoryLimitSheet: View {
         .onChange(of: ad.rewarded) { _, rewarded in
             guard rewarded else { return }
             ad.rewarded = false
-            history.unlockCategory()
+            Task { await claim() }
+        }
+    }
+
+    /// Records today's unlock on the server; only then is there room for one more category.
+    private func claim() async {
+        claiming = true
+        defer { claiming = false }
+        do {
+            let access = try await store.call {
+                try await $0.rewards(member: member.id, sessionID: UUID(), extraCategory: true)
+            }
+            extraToday = access.current && access.extraCategory
             roomMade()
+        } catch {
+            ad.issue = String(localized: "Couldn’t save this unlock. Please try again.")
         }
     }
 
     private func roomMade() {
-        guard history.canStartCategory(premium: false) else { return }
+        guard history.canStartCategory(premium: false, extraToday: extraToday) else { return }
         dismiss()
         onRoom()
     }

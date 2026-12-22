@@ -14,7 +14,7 @@ import PremiumModal from "@/components/PremiumModal";
 import WelcomeCard from "@/components/WelcomeCard";
 import RewardedOffer from "@/components/RewardedOffer";
 import AdSlot from "@/components/AdSlot";
-import { ADSENSE_RESULTS_SLOT, REWARDED_ADS_ENABLED, adsAllowedFor } from "@/lib/web-ads";
+import { ADSENSE_RESULTS_SLOT, REWARDED_ADS_ENABLED, adsAllowedFor, localDay, trackReward } from "@/lib/web-ads";
 import MemberSelector from "@/components/MemberSelector";
 import InlineFilters, { PersonSearch } from "@/components/InlineFilters";
 import { allowedCertifications, defaultMaxRatingForAge, isMovieAllowed, type MaxRating } from "@/lib/ageRating";
@@ -198,7 +198,6 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 };
 
 const FREE_CATEGORY_LIMIT = 2;
-const REWARD_SESSION_KEY = "nm-reward-session";
 const PROFILE_LIMIT_MESSAGE = "Free accounts include 2 family profiles. Premium adds unlimited profiles, each with its own age limit and picks.";
 
 export default function ClientPage() {
@@ -242,16 +241,24 @@ export default function ClientPage() {
     if (pickerTool && dialog && !dialog.open) dialog.showModal();
   }, [pickerTool]);
 
+  // Today's rewarded unlocks; reloaded when the page returns after local midnight.
   useEffect(() => {
-    let id = "";
-    try { id = sessionStorage.getItem(REWARD_SESSION_KEY) || ""; } catch {}
-    if (!id) return;
-    const controller = new AbortController();
-    fetch(`/api/rewards?sessionId=${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (Array.isArray(data?.unlocked)) setSessionUnlocked(new Set(data.unlocked)); })
-      .catch(() => {});
-    return () => controller.abort();
+    let loadedDay = "";
+    const refresh = () => {
+      const day = localDay();
+      if (day === loadedDay) return;
+      loadedDay = day;
+      setDailyUnlocked(new Set());
+      fetch(`/api/rewards?day=${day}`)
+        .then((response) => response.ok ? response.json() : null)
+        .then((data) => { if (loadedDay === day && Array.isArray(data?.unlocked)) setDailyUnlocked(new Set(data.unlocked)); })
+        .catch(() => {});
+    };
+    refresh();
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    const timer = setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
   const [gridMovies, setGridMovies] = useState<Movie[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
@@ -276,9 +283,8 @@ export default function ClientPage() {
   const [savedCategories, setSavedCategories] = useState<SavedSession[]>([]);
   const [categoryLimitOpen, setCategoryLimitOpen] = useState(false);
   const [sessionOfferOpen, setSessionOfferOpen] = useState(false);
-  // Features a free visitor unlocked for this picker session by watching a rewarded ad.
-  const [sessionUnlocked, setSessionUnlocked] = useState<Set<string>>(() => new Set());
-  const rewardSessionRef = useRef("");
+  // Features a free visitor unlocked today (local date) by watching a rewarded ad.
+  const [dailyUnlocked, setDailyUnlocked] = useState<Set<string>>(() => new Set());
   const [recommendationStage, setRecommendationStage] = useState<RecommendationStage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [swipingId, setSwipingId] = useState<number | null>(null);
@@ -813,7 +819,7 @@ export default function ClientPage() {
     setSearchMode("person");
     setPersonLoading(true);
     try {
-      const params = new URLSearchParams({ personId: String(person.id), rewardSession: currentRewardSession() });
+      const params = new URLSearchParams({ personId: String(person.id), rewardDay: localDay() });
       if (selectedMember?.id) params.set("memberId", String(selectedMember.id));
       const res = await fetch(`/api/movies/person?${params}`);
       if (res.status === 403) {
@@ -855,38 +861,17 @@ export default function ClientPage() {
     { display: "Inspiring 💪", value: "Inspiring" },
   ];
 
-  const currentRewardSession = () => {
-    if (!rewardSessionRef.current) {
-      let id = "";
-      try { id = sessionStorage.getItem(REWARD_SESSION_KEY) || ""; } catch {}
-      if (!/^[a-f0-9-]{36}$/i.test(id)) {
-        id = crypto.randomUUID();
-        try { sessionStorage.setItem(REWARD_SESSION_KEY, id); } catch {}
-      }
-      rewardSessionRef.current = id;
-    }
-    return rewardSessionRef.current;
-  };
-
-  /** A new picker session starts locked again: each session needs its own ads. */
-  const newRewardSession = () => {
-    rewardSessionRef.current = crypto.randomUUID();
-    try { sessionStorage.setItem(REWARD_SESSION_KEY, rewardSessionRef.current); } catch {}
-    setSessionUnlocked(new Set());
-  };
-
-  const hasFeature = (feature: string) => isPremium || sessionUnlocked.has(feature);
+  const hasFeature = (feature: string) => isPremium || dailyUnlocked.has(feature);
+  // One ad a day adds one saved session on top of the free ones.
+  const categoryAllowance = FREE_CATEGORY_LIMIT + (dailyUnlocked.has("session") ? 1 : 0);
 
   /** Free profiles keep FREE_CATEGORY_LIMIT saved sessions; a new one beyond that needs Premium. */
   const categoryBlocked = (category: string) => {
     if (!selectedMember || everyone || guestMode || isPremium) return false;
     const known = savedCategories.some((entry) => entry.category === category && entry.content_type === contentType);
-    if (known || savedCategories.length < FREE_CATEGORY_LIMIT) return false;
-    if (sessionUnlocked.has("session")) {
-      // One ad buys one extra saved session.
-      setSessionUnlocked((unlocked) => { const next = new Set(unlocked); next.delete("session"); return next; });
-      return false;
-    }
+    if (known || savedCategories.length < categoryAllowance) return false;
+    // Today's extra session is already used: the daily cap.
+    if (dailyUnlocked.has("session")) trackReward("reward_daily_cap", "session");
     setShowMoodPanel(false);
     setCategoryLimitOpen(true);
     return true;
@@ -974,7 +959,7 @@ export default function ClientPage() {
     if (filters.language) params.set("language", filters.language);
     if (filters.minRating) params.set("minRating", String(filters.minRating));
     if (filters.maxRuntime) params.set("maxRuntime", String(filters.maxRuntime));
-    if (rewardSessionRef.current) params.set("rewardSession", rewardSessionRef.current);
+    params.set("rewardDay", localDay());
     if (selectedMember?.id) {
       params.set("memberId", String(selectedMember.id));
     } else if (guestMaxRating) {
@@ -1160,7 +1145,6 @@ export default function ClientPage() {
 
   const loadSavedGenre = async (category: string, savedType: "movie" | "show" = "movie") => {
     if (!selectedMember) return;
-    newRewardSession();
     setContentType(savedType);
     setActiveCategory(category);
     setLikedStreak([]);
@@ -1698,7 +1682,6 @@ export default function ClientPage() {
   }, [lastSwipe, selectedMember, activeCategory, contentType]);
 
   const handleStartOver = (reload = true) => {
-    newRewardSession();
     setSelectedIds(new Set());
     setRecommendations([]);
     setRecBuffer([]);
@@ -1944,7 +1927,7 @@ export default function ClientPage() {
 
           <div className="mb-6 text-center">
             <button
-              onClick={() => { newRewardSession(); setStep("pick"); setActiveGenre(null); setActiveCategory("for-you"); loadGrid(); }}
+              onClick={() => { setStep("pick"); setActiveGenre(null); setActiveCategory("for-you"); loadGrid(); }}
               className="rounded-full bg-purple-600 px-8 py-3 font-semibold text-white hover:bg-purple-500"
             >
               New Picks
@@ -1999,13 +1982,12 @@ export default function ClientPage() {
           title={`Unlock ${pickerOffer.label}`}
           description={pickerOffer.description}
           feature={pickerOffer.id}
-          getSessionId={currentRewardSession}
           memberId={rewardMemberId}
           audience={adAudience ?? "adult"}
           canWatch={adAudience !== null}
           onUnlocked={(unlocked) => {
             const feature = pickerOffer;
-            setSessionUnlocked(new Set(unlocked));
+            setDailyUnlocked(new Set(unlocked));
             setPickerOffer(null);
             if (step !== "pick") setStep("pick");
             setPickerTool(feature);
@@ -2016,15 +1998,14 @@ export default function ClientPage() {
       {sessionOfferOpen && (
         <RewardedOffer
           title="Unlock 1 more saved session"
-          description="Start one more saved session for this profile."
+          description="Keep one more saved session for this profile today."
           feature="session"
-          getSessionId={currentRewardSession}
           memberId={rewardMemberId}
           audience={adAudience ?? "adult"}
           canWatch={adAudience !== null}
           watchLabel="▶ Watch an ad for 1 more session"
           onUnlocked={(unlocked) => {
-            setSessionUnlocked(new Set(unlocked));
+            setDailyUnlocked(new Set(unlocked));
             setSessionOfferOpen(false);
             setCategoryLimitOpen(false);
           }}
@@ -2670,11 +2651,13 @@ export default function ClientPage() {
               <img src="/popcorn--king.png" alt="" className="mx-auto mb-3 h-20 w-20 object-contain" />
               <h2 id="category-limit-title" className="text-xl font-bold text-white">{selectedMember.name} has {savedCategories.length} saved sessions</h2>
               <p className="mt-1 text-sm text-gray-300">
-                {adAudience !== null && REWARDED_ADS_ENABLED
-                  ? `Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Watch an ad for one more, get Premium for unlimited, or archive one you don’t need.`
-                  : `Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Get Premium for unlimited, or archive one you don’t need.`}
+                {dailyUnlocked.has("session")
+                  ? `You’ve used today’s extra session. Get Premium for unlimited, or archive one you don’t need. You can watch an ad again tomorrow.`
+                  : adAudience !== null && REWARDED_ADS_ENABLED
+                    ? `Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Watch an ad for one more today, get Premium for unlimited, or archive one you don’t need.`
+                    : `Free profiles keep ${FREE_CATEGORY_LIMIT} saved sessions. Get Premium for unlimited, or archive one you don’t need.`}
               </p>
-              {adAudience !== null && REWARDED_ADS_ENABLED && (
+              {adAudience !== null && REWARDED_ADS_ENABLED && !dailyUnlocked.has("session") && (
                 <button type="button" onClick={() => setSessionOfferOpen(true)}
                   className="mt-4 block w-full rounded-2xl bg-amber-400 py-3 font-bold text-gray-950 hover:bg-amber-300">
                   ▶ Watch an ad for 1 more session
