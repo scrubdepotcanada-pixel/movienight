@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-html-link-for-pages -- English movie pages need a new document to reset language and direction. */
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import LanguageSwitch from "@/components/LanguageSwitch";
@@ -49,10 +48,10 @@ export default async function Page({ params }: Props) {
     </header>
     <h1 className="mt-9 text-3xl font-bold leading-snug sm:text-4xl">{farhadiTitles[lang]}</h1>
     <p className="mt-4 text-lg leading-8">{copy.intro}</p>
-    <ol className="my-7 space-y-5">{picks.map(film => (
+    <ol className="my-7 space-y-5">{picks.map((film, index) => (
       <li key={film.href} className="rounded-2xl border border-gray-800 bg-gray-900 p-4 sm:p-6">
         <a href={film.href} className="flex items-center gap-4">
-          <Image src={posterUrl(film.poster)} unoptimized width={100} height={150} alt="" className="w-20 rounded-lg" />
+          <Image loading={index === 0 ? "eager" : "lazy"} src={posterUrl(film.poster)} unoptimized width={100} height={150} alt="" className="w-20 rounded-lg" />
           <div>
             <h2 className="text-xl font-bold text-purple-200 underline underline-offset-4">{film.name}</h2>
             <bdi lang="en" className="text-gray-300">{film.title}</bdi>
