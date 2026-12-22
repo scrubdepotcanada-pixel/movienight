@@ -31,6 +31,23 @@ export function dedupeProviderLabels<T extends { provider_name: string; provider
   return [...unique.values()];
 }
 
+// Saved preferences use stable app IDs. TMDB splits direct subscriptions
+// by country and plan. Never match by display name: a channel add-on can
+// share that name without being included in the standalone subscription.
+const directPlans: Record<number, number[]> = {
+  9: [9, 119, 2100],
+  531: [531, 2303, 2616],
+};
+
+export function discoveryProviderIds(id: number, region = "US"): string {
+  // TMDB uses a pipe for OR. The region filter still applies to every plan.
+  if (id === 9 && region === "CA") return "119|2100";
+  if (id === 531 && region === "US") return directPlans[id].join("|");
+  return String(id);
+}
+
 export function matchesProvider(provider: { provider_id: number; provider_ids?: number[] }, id: number) {
-  return provider.provider_id === id || provider.provider_ids?.includes(id) === true;
+  return (directPlans[id] ?? [id]).some(plan =>
+    provider.provider_id === plan || provider.provider_ids?.includes(plan) === true
+  );
 }

@@ -1,5 +1,6 @@
 import { discoverMovies, enrichWithCertifications, getWatchProviders, type DiscoverFilters, type Movie } from "./tmdb";
 
+import { providersForRegion } from "./providers";
 import { matchesProvider, providerLabel } from "./provider-label";
 
 export function uniqueProviderNames(providers: { provider_name: string }[] = []): string[] {
@@ -40,4 +41,18 @@ export async function loadBrowseMovies(filters: DiscoverFilters, limit: number, 
 function compareRecognizability(a: Movie, b: Movie) {
   const score = (movie: Movie) => Math.log1p(movie.vote_count ?? 0) * 2 + Math.log1p(movie.popularity ?? 0);
   return score(b) - score(a);
+}
+
+// The US service determines which titles to look up. Only Canadian
+// subscription listings can put a title on the Canadian results page.
+export async function canadianWatchOptions(usProviderId: number) {
+  const candidates = await loadBrowseMovies({ providerId: usProviderId, watchRegion: "US" }, 16);
+  const local = providersForRegion("CA");
+  const matches = await Promise.all(candidates.map(async movie => {
+    const offers = (await getWatchProviders(movie.id, "CA")).flatrate ?? [];
+    const providers = local.filter(service => offers.some(offer => matchesProvider(offer, service.id)))
+      .map(service => service.name);
+    return { ...movie, providers };
+  }));
+  return matches.filter(movie => movie.providers.length > 0);
 }

@@ -1,4 +1,4 @@
-import { dedupeProviderLabels } from "./provider-label";
+import { dedupeProviderLabels, discoveryProviderIds } from "./provider-label";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p";
@@ -356,7 +356,7 @@ export async function discoverMovies(filters: DiscoverFilters, locale?: string, 
   if (filters.maxRuntime) params.set("with_runtime.lte", String(filters.maxRuntime));
   if (filters.genre) params.set("with_genres", String(filters.genre));
   if (filters.excludeGenre) params.set("without_genres", String(filters.excludeGenre));
-  if (filters.providerId) params.set("with_watch_providers", String(filters.providerId));
+  if (filters.providerId) params.set("with_watch_providers", discoveryProviderIds(filters.providerId, filters.watchRegion));
   if (filters.providerId || filters.monetizationTypes) {
     params.set("watch_region", filters.watchRegion || "US");
   }
@@ -586,7 +586,7 @@ export async function discoverTVShows(filters: DiscoverFilters, locale?: string,
   if (filters.genre) params.set("with_genres", String(filters.genre));
   if (filters.excludeGenre) params.set("without_genres", String(filters.excludeGenre));
   if (filters.providerId) {
-    params.set("with_watch_providers", String(filters.providerId));
+    params.set("with_watch_providers", discoveryProviderIds(filters.providerId, filters.watchRegion));
     params.set("watch_region", filters.watchRegion || "US");
   }
   if (filters.language) params.set("with_original_language", filters.language);

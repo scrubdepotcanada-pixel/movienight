@@ -4,7 +4,7 @@ import { WATCH_REGIONS } from "@/lib/watch-region";
 import Link from "next/link";
 import BrowseHeader from "@/components/BrowseHeader";
 import SiteFooter from "@/components/SiteFooter";
-import { providersForRegion } from "@/lib/providers";
+import { canadianLookupGuides, providersForRegion } from "@/lib/providers";
 import { pageMetadata } from "@/lib/seo";
 import WhereToWatchSearch from "@/components/WhereToWatchSearch";
 
@@ -38,6 +38,21 @@ export default async function WatchPage() {
             </li>
           ))}
         </ul>
+        {region === "CA" && (
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold">Where to watch US streaming picks in Canada</h2>
+            <p className="mt-2 text-gray-300">Choose a US catalog to find the same movies on Canadian subscriptions.</p>
+            <ul className="mt-3 flex flex-wrap gap-4">
+              {canadianLookupGuides.map(service => (
+                <li key={service.slug}>
+                  <Link href={`/watch/${service.slug}`} className="text-purple-300 underline">
+                    {service.name} movies in Canada
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <h2 className="mt-10 text-xl font-semibold">US streaming guides</h2>
         <ul className="mt-3 space-y-2">
           {streamingGuides.map((guide) => (

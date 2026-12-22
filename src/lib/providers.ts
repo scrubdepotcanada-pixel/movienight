@@ -93,6 +93,12 @@ export function providersForRegion(region: WatchRegion): StreamingProvider[] {
   return region === "CA" ? [...common, CRAVE] : common;
 }
 
+// These US catalogs are useful for looking up the same movies in Canada.
+// Keep them separate from the services Canadians can select in the picker.
+export const canadianLookupGuides = US_PROVIDERS.filter(({ slug }) =>
+  ["hulu", "max", "peacock"].includes(slug)
+);
+
 export function getProviderBySlug(slug: string): StreamingProvider | undefined {
   return slug === CRAVE.slug ? CRAVE : US_PROVIDERS.find((provider) => provider.slug === slug);
 }

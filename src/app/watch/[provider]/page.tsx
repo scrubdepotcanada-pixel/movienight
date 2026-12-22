@@ -12,9 +12,9 @@ import { notFound } from "next/navigation";
 import SiteFooter from "@/components/SiteFooter";
 import AdSlot from "@/components/AdSlot";
 import { ADSENSE_CONTENT_SLOT } from "@/lib/web-ads";
-import { getProviderBySlug, providersForRegion } from "@/lib/providers";
+import { canadianLookupGuides, getProviderBySlug, providersForRegion } from "@/lib/providers";
 import BrowseHeader from "@/components/BrowseHeader";
-import { loadBrowseMovies } from "@/lib/browse-movies";
+import { canadianWatchOptions, loadBrowseMovies } from "@/lib/browse-movies";
 import { posterUrl } from "@/lib/tmdb";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,17 @@ const loadCatalog = cache(async (slug: string) => {
   const market = WATCH_REGIONS[region];
   const regionalProviders = providersForRegion(region);
   const availableInRegion = regionalProviders.some((entry) => entry.id === provider.id);
+  const lookup = region === "CA" && canadianLookupGuides.some(entry => entry.slug === slug);
+  if (lookup) {
+    const enriched = await canadianWatchOptions(provider.id);
+    return {
+      provider, regionalProviders, availableInRegion, lookup, enriched,
+      title: `Where to watch ${provider.name} US movies in Canada`,
+      description: enriched.length
+        ? `These films are on ${provider.name} in the US. In Canada, look for them on the Canadian services listed under each title. Availability varies by plan.`
+        : `We couldn’t confirm any Canadian subscriptions for these ${provider.name} US movies right now. Browse the Canadian services below.`,
+    };
+  }
   const enriched = availableInRegion ? await loadBrowseMovies({ providerId: provider.id, watchRegion: region }, 16) : [];
   const title = enriched.length
     ? `Best Movies on ${provider.name} Right Now in ${market}`
@@ -39,7 +50,7 @@ const loadCatalog = cache(async (slug: string) => {
     ? `Browse movies included with a ${provider.name} subscription in ${market}. Compare ratings and audience scores, then open a movie for runtime and watch options.`
     : `We have no current movie listings for ${provider.name} in ${market}. Browse other streaming services or change your streaming country to check another catalog.`;
 
-  return { provider, regionalProviders, availableInRegion, enriched, title, description };
+  return { provider, regionalProviders, availableInRegion, lookup, enriched, title, description };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -52,12 +63,13 @@ function certColor(c?: string): string {
 }
 
 export default async function ProviderDetailPage({ params }: Props) {
-  const { provider, regionalProviders, availableInRegion, enriched, title, description } = await loadCatalog((await params).provider);
+  const { provider, regionalProviders, availableInRegion, lookup, enriched, title, description } = await loadCatalog((await params).provider);
   const pickerHref = availableInRegion ? `/?provider=${provider.id}` : "/";
 
   const itemListSchema = {
     "@context": "https://schema.org",
     "@type": "ItemList",
+    name: title,
     itemListElement: enriched.map((m, i) => ({
       "@type": "ListItem",
       position: i + 1,
@@ -144,6 +156,11 @@ export default async function ProviderDetailPage({ params }: Props) {
                     <h2 className="text-sm font-bold text-white leading-snug line-clamp-2">
                       {movie.title}
                     </h2>
+                    {lookup && (
+                      <p className="mt-2 text-sm font-medium text-emerald-300">
+                        In Canada · {movie.providers.join(" · ")}
+                      </p>
+                    )}
                     <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                       {year && <span className="text-xs text-gray-400">{year}</span>}
                       <span className={`text-[10px] font-semibold text-white px-1.5 py-0.5 rounded ${certColor(movie.certification)}`}>
@@ -177,7 +194,7 @@ export default async function ProviderDetailPage({ params }: Props) {
             ))}
           </div>
         </section>
-        <ContextPremium placement="service" message={"Get an email when a saved movie reaches one of your services, including "+provider.name+"."} />
+        <ContextPremium placement="service" message={lookup ? "Get an email when a saved movie reaches one of your Canadian services." : "Get an email when a saved movie reaches one of your services, including "+provider.name+"."} />
         <AdSlot slot={ADSENSE_CONTENT_SLOT} className="mx-auto my-8 max-w-3xl" />
       </main>
 
