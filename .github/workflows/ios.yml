@@ -23,3 +23,18 @@ jobs:
           name: nextmovie-screenshots
           path: shots/*.png
           if-no-files-found: error
+  device:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify device Release archive without signing or uploading
+        run: |
+          xcodebuild -project ios/NextMovie.xcodeproj -scheme NextMovie -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/NextMovie.xcarchive" \
+            CURRENT_PROJECT_VERSION=2 CODE_SIGNING_ALLOWED=NO archive
+          plist="$RUNNER_TEMP/NextMovie.xcarchive/Products/Applications/NextMovie.app/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw "$plist")" = app.nextmovie
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = 2
