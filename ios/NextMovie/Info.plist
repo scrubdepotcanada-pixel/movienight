@@ -35,7 +35,9 @@
 		</dict>
 	</array>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Allow Google to measure how ads perform across apps and websites. You can decline and still earn rewards.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>$(ADMOB_APP_ID)</string>
 	<key>GADDelayAppMeasurementInit</key>

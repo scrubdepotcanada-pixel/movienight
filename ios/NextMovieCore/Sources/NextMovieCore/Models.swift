@@ -157,6 +157,8 @@ public struct SavedPick: Codable, Hashable, Identifiable, Sendable {
 }
 
 public struct SavedPicksResponse: Decodable, Sendable {
+    public struct Alerts: Decodable, Sendable { public let enabled: Bool; public let regionName: String? }
+    public var alerts: Alerts? = nil
     public let picks: [SavedPick]
     public let isPremium: Bool
 }

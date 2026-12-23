@@ -5,6 +5,8 @@ import SafariServices
 struct SavedPicksView: View {
     @Environment(SessionStore.self) private var store
     @State private var picks: [SavedPick] = []
+    @State private var alerts = false
+    @State private var changingAlerts = false
     @State private var loading = true
     @State private var error: String?
 
@@ -17,11 +19,27 @@ struct SavedPicksView: View {
                     }
                 } else if let error {
                     ErrorRetryView(message: error) { Task { await load() } }
-                } else if picks.isEmpty {
+                } else if picks.isEmpty && !alerts {
                     ContentUnavailableView("No saved picks yet", systemImage: "heart",
-                                           description: Text("Tap Save on a recommendation to keep it here. Saved picks sync with nextmovie.app."))
+                                           description: Text(store.guest ? "Guest saves stay on this device until you leave the session." : "Tap Save on a recommendation to keep it here. Saved picks sync with nextmovie.app."))
                 } else {
                     List {
+                        if store.membership?.isPremium == true {
+                            Section {
+                                Toggle("Streaming email alerts", isOn: Binding(get: { alerts }, set: { enabled in
+                                    changingAlerts = true
+                                    Task {
+                                        defer { changingAlerts = false }
+                                        do {
+                                            try await store.call { try await $0.setAlerts(enabled) }
+                                            await load()
+                                        } catch { self.error = error.localizedDescription }
+                                    }
+                                })).disabled(changingAlerts)
+                            } footer: {
+                                Text("Email me when a saved title becomes available on my services. Turn off and on again to update the country.")
+                            }
+                        }
                         ForEach(picks, id: \.mediaKey) { pick in
                             NavigationLink(value: pick) {
                                 VStack(alignment: .leading, spacing: 4) {
@@ -53,7 +71,9 @@ struct SavedPicksView: View {
     private func load() async {
         error = nil
         do {
-            picks = try await store.call { try await $0.savedPicks() }.picks
+            let response = try await store.call { try await $0.savedPicks() }
+            picks = response.picks
+            alerts = response.alerts?.enabled == true
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load saved picks.", bundle: .app)
         }

@@ -20,6 +20,13 @@ struct SignInView: View {
                 .padding(.horizontal)
             Spacer()
 
+            Button("Start as guest") {
+                working = true
+                Task { await store.startGuest(); working = false }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(working)
+
             SignInWithAppleButton(.signIn) { request in
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in
@@ -71,6 +78,11 @@ struct SignInView: View {
     }
 
     private func signInWithGoogle() {
+        guard let clientID = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String,
+              !clientID.contains("REPLACE_ME"), !clientID.isEmpty else {
+            store.signInError = "Google sign-in is not configured for this build."
+            return
+        }
         guard let presenter = UIApplication.shared.connectedScenes
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController })
             .first else { return }

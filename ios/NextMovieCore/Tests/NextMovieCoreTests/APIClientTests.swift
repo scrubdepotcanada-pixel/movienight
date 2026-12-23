@@ -380,10 +380,6 @@ extension APIClientTests {
         XCTAssertFalse(ResultsAds.eligible(member: .wholeFamily([]), status: paid))
         XCTAssertFalse(ResultsAds.eligible(member: Member(id: 1, name: "Kid", age: 12, maxRating: "ALL"), status: free))
         XCTAssertFalse(ResultsAds.eligible(member: Member(id: 1, name: "Family", maxRating: "PG"), status: free))
-        for market in ["USA","CAN","GBR",nil] {
-            XCTAssertEqual(ResultsAds.canOfferCheckout(storefront: market, status: free, email: "a@example.com"), market == "USA")
-            XCTAssertFalse(ResultsAds.canOfferCheckout(storefront: market, status: paid, email: "a@example.com"))
-        }
     }
 
     func testIndividualFilterClaimsAndAccess() async throws {
@@ -430,21 +426,8 @@ extension APIClientTests {
         XCTAssertEqual(Member.wholeFamily([Member(id: 1, name: "Kid", age: 5)]).effectiveMaxRating, .g)
     }
 
-    func testStripePlanRequestsAndPortal() async throws {
-        StubProtocol.replies["POST /api/stripe/checkout"] = .init(status: 200, body: #"{"url":"https://checkout.stripe.com/c/pay/test"}"#)
-        StubProtocol.replies["POST /api/stripe/portal"] = .init(status: 200, body: #"{"url":"https://billing.stripe.com/p/session/test"}"#)
-        for (i, plan) in PaidPlan.allCases.enumerated() {
-            let url = try await client.stripeURL(plan: plan)
-            XCTAssertEqual(url.host, "checkout.stripe.com")
-            XCTAssertEqual(try json(i)["email"] as? String, "a@example.com")
-            XCTAssertEqual(try json(i)["source"] as? String, "ios")
-            XCTAssertEqual(try json(i)["plan"] as? String, plan.rawValue)
-        }
-        let portal = try await client.stripeURL(plan: nil)
-        XCTAssertEqual(portal.host, "billing.stripe.com")
-        StubProtocol.replies["POST /api/stripe/checkout"] = .init(status: 200, body: #"{"url":"https://example.test/"}"#)
-        do { _ = try await client.stripeURL(plan: .monthly); XCTFail("Unexpected host accepted") }
-        catch APIError.invalidResponse {}
+    func testAppleProductIdentifiers() {
+        XCTAssertEqual(PaidPlan.allCases.map(\.productID), ["premium_monthly", "premium_yearly", "premium_lifetime"])
     }
 }
 
@@ -513,5 +496,54 @@ final class SearchTests: XCTestCase {
         XCTAssertEqual(up.flatrate?.first?.providerName, "Disney Plus")
         XCTAssertEqual(up.buy?.count, 1)
         XCTAssertNil(bluey.flatrate, "not available anywhere decodes as empty")
+    }
+}
+
+extension APIClientTests {
+    func testGuestPicksSurviveReloadAndStayLocal() async throws {
+        let id = "guest_" + UUID().uuidString
+        defer { UserDefaults.standard.removeObject(forKey: "guest-saves-" + id) }
+        let guest = SessionToken(token: id, cookieName: "guest_family_id", expiresAt: .distantFuture,
+                                 user: SessionUser(id: id, email: nil, name: "Guest"))
+        let first = client.withSession(guest)
+        let pick = SavedPick(id: 354912, title: "Coco")
+        try await first.save(pick)
+        try await first.save(pick)
+        let restored = client.withSession(guest)
+        let saved = try await restored.savedPicks()
+        XCTAssertEqual(saved.picks, [pick])
+        try await restored.removeSaved(pick)
+        let empty = try await first.savedPicks()
+        XCTAssertTrue(empty.picks.isEmpty)
+        XCTAssertTrue(StubProtocol.requests.isEmpty)
+    }
+
+    func testStoreKitValidationOnlySendsSignedTransaction() async throws {
+        let path = "/api/mobile/purchases"
+        let token = UUID()
+        StubProtocol.replies["GET " + path] = .init(status: 200, body: "{\"token\":\"\(token.uuidString)\"}")
+        StubProtocol.replies["POST " + path] = .init(status: 200, body: "{}")
+        let received = try await client.purchaseToken()
+        XCTAssertEqual(received, token)
+        try await client.validatePurchase("test.signed.transaction")
+        XCTAssertEqual(try json(1) as? [String: String], ["signedTransaction": "test.signed.transaction"])
+    }
+
+    func testFamilyVoteAndAlertRequests() async throws {
+        StubProtocol.replies["POST /api/swipe/create"] = .init(status: 200, body: #"{"sessionId":"s","candidates":[{"id":3,"title":"Movie"}]}"#)
+        StubProtocol.replies["POST /api/swipe/vote"] = .init(status: 200, body: "{}")
+        StubProtocol.replies["GET /api/swipe/results"] = .init(status: 200, body: #"{"perfectMatches":[{"title":"Movie"}]}"#)
+        StubProtocol.replies["PUT /api/saved-picks/alerts"] = .init(status: 200, body: "{}")
+        let round = try await client.startRound([1,2])
+        XCTAssertEqual(round.candidates.first?.id, 3)
+        try await client.vote(round.sessionId, member: 1, movie: 3, yes: true)
+        XCTAssertEqual(try json(1)["vote"] as? String, "yes")
+        let matches = try await client.matches(round.sessionId)
+        XCTAssertEqual(matches, ["Movie"])
+        var canadian = client!
+        canadian.region = "CA"
+        try await canadian.setAlerts(true)
+        XCTAssertTrue(StubProtocol.requests.last?.value(forHTTPHeaderField: "Cookie")?.contains("nextmovie_region=CA") == true)
+        XCTAssertEqual(try json(3)["enabled"] as? Bool, true)
     }
 }
