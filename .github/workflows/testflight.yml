@@ -45,15 +45,26 @@ jobs:
           echo "GOOGLE_IOS_CLIENT_ID = $GOOGLE_IOS_CLIENT_ID" > ios/Config/Secrets.xcconfig
           echo "GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}" >> ios/Config/Secrets.xcconfig
       - run: swift test --package-path ios/NextMovieCore
-      - name: Build device archive
+      - name: Build signed device archive
         env:
           BUILD_NUMBER: ${{ inputs.build }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: |
           set -eu
           [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]
+          umask 077
+          key="$RUNNER_TEMP/asc.p8"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
+          unset ASC_PRIVATE_KEY
+          # Sign while archiving so the app keeps its entitlements (Sign in with Apple).
           xcodebuild -project ios/NextMovie.xcodeproj -scheme NextMovie -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/NextMovie.xcarchive" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" CODE_SIGNING_ALLOWED=NO archive
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive
           plist="$RUNNER_TEMP/NextMovie.xcarchive/Products/Applications/NextMovie.app/Info.plist"
           [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == app.nextmovie ]]
           [[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$BUILD_NUMBER" ]]
