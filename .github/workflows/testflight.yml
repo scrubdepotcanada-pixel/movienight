@@ -74,12 +74,40 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          IOS_DISTRIBUTION_P12: ${{ secrets.IOS_DISTRIBUTION_P12 }}
+          IOS_DISTRIBUTION_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_PASSWORD }}
           UPLOAD: ${{ inputs.upload }}
         run: |
           set -eu
           umask 077
           key="$RUNNER_TEMP/asc.p8"
-          trap 'rm -f "$key"' EXIT
+          : "${IOS_DISTRIBUTION_P12:?Missing IOS_DISTRIBUTION_P12}"
+          : "${IOS_DISTRIBUTION_PASSWORD:?Missing IOS_DISTRIBUTION_PASSWORD}"
+          p12="$RUNNER_TEMP/distribution.p12"
+          chain="$RUNNER_TEMP/distribution.keychain-db"
+          original=()
+          while IFS= read -r item; do
+            original+=("$item")
+          done < <(security list-keychains -d user | sed -E 's/^[[:space:]]*"//;s/"$//')
+          cleanup() {
+            rm -f "$key" "$p12"
+            security list-keychains -d user -s "${original[@]}" || true
+            security delete-keychain "$chain" || true
+          }
+          trap cleanup EXIT
+          password=$(openssl rand -hex 32)
+          security create-keychain -p "$password" "$chain"
+          security unlock-keychain -p "$password" "$chain"
+          printf '%s' "$IOS_DISTRIBUTION_P12" | base64 -D > "$p12"
+          security import "$p12" -k "$chain" -P "$IOS_DISTRIBUTION_PASSWORD" -T /usr/bin/codesign
+          unset IOS_DISTRIBUTION_P12 IOS_DISTRIBUTION_PASSWORD
+          rm -f "$p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$chain" >/dev/null
+          unset password
+          security list-keychains -d user -s "$chain" "${original[@]}"
+          security find-identity -v -p codesigning "$chain" | grep -Eq '(Apple|iPhone) Distribution: .*[(]AU775HR459[)]' || {
+            echo "::error::Expected a valid distribution identity and private key for the Next Movie team"; exit 1;
+          }
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
           unset ASC_PRIVATE_KEY
           destination=export
