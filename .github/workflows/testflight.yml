@@ -33,13 +33,15 @@ jobs:
         run: |
           set -eu
           missing=0
-          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY GOOGLE_IOS_CLIENT_ID; do
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
             if [[ -z "${!name:-}" ]]; then echo "::error::Missing $name"; missing=1; fi
           done
           if [[ -n "$ASC_PRIVATE_KEY" ]]; then
             printf '%s\n' "$ASC_PRIVATE_KEY" | openssl pkey -noout >/dev/null 2>&1 || { echo "::error::Invalid ASC_PRIVATE_KEY PEM"; exit 1; }
           fi
           [[ $missing == 0 ]] || exit 1
+          node ios/scripts/check-app-store.mjs
+          [[ -n "$GOOGLE_IOS_CLIENT_ID" ]] || { echo "::error::Missing GOOGLE_IOS_CLIENT_ID"; exit 1; }
           [[ "$GOOGLE_IOS_CLIENT_ID" =~ ^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$ ]] || { echo "::error::Expected Google iOS OAuth client ID"; exit 1; }
           umask 077
           echo "GOOGLE_IOS_CLIENT_ID = $GOOGLE_IOS_CLIENT_ID" > ios/Config/Secrets.xcconfig
