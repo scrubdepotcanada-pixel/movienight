@@ -148,12 +148,21 @@ final class ScreenshotTests: XCTestCase {
             field.typeText("Inside Out 2")
             sleep(5)
             shot("10-search")
-            if tapIfPresent(app.cells.firstMatch, timeout: 20) {
+            // iOS keyboard tips can cover the screen on a fresh simulator.
+            _ = tapIfPresent(app.buttons["Continue"], timeout: 2)
+            let result = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Inside Out 2", "2024")).firstMatch
+            if tapIfPresent(result, timeout: 20) {
                 sleep(6)
                 shot("11-where-to-watch")
+                XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "JustWatch")).firstMatch.exists,
+                              "Where to watch: JustWatch credit missing")
+            } else {
+                XCTFail("Search: no result row for Inside Out 2")
             }
         }
 
+        _ = tapIfPresent(app.buttons["Not Now"], timeout: 2)
+        _ = tapIfPresent(app.buttons["Continue"], timeout: 2)
         app.tabBars.buttons["Settings"].tap()
         sleep(2)
         shot("12-settings")
@@ -162,6 +171,8 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         sleep(1)
         shot("13-settings-data-sources")
+        XCTAssertTrue(app.staticTexts["This product uses the TMDB API but is not endorsed or certified by TMDB."].exists,
+                      "Settings: TMDB notice missing")
     }
 
     /// Premium purchase screen with the three in-app purchases, for App Review's IAP screenshot.
