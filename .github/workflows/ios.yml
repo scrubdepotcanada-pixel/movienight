@@ -1,0 +1,18 @@
+name: Native iOS verification
+on:
+  push:
+    branches: [ios-ci-nextmovie]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: swift test --package-path ios/NextMovieCore
+      - run: xcodebuild -project ios/NextMovie.xcodeproj -scheme NextMovie -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build
