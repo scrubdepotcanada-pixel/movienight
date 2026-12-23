@@ -109,6 +109,10 @@ jobs:
             echo "::error::Expected a valid distribution identity and private key for the Next Movie team"; exit 1;
           }
           printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
+          export SIGNING_SHA=$(security find-identity -v -p codesigning "$chain" | awk '/Distribution: .*[(]AU775HR459[)]/{print $2; exit}')
+          export PROFILE_DIR="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+          mkdir -p "$PROFILE_DIR"
+          profile=$(node ios/scripts/distribution-profile.mjs)
           unset ASC_PRIVATE_KEY
           destination=export
           if [[ "$UPLOAD" == true ]]; then destination=upload; fi
@@ -117,7 +121,10 @@ jobs:
           plutil -insert method -string app-store-connect "$options"
           plutil -insert destination -string "$destination" "$options"
           plutil -insert teamID -string AU775HR459 "$options"
-          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert signingStyle -string manual "$options"
+          plutil -insert signingCertificate -string "$SIGNING_SHA" "$options"
+          plutil -insert provisioningProfiles -dictionary "$options"
+          /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:app.nextmovie string $profile" "$options"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/NextMovie.xcarchive" \
             -exportPath "$RUNNER_TEMP/Export" -exportOptionsPlist "$options" \
