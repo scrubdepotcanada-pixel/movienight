@@ -18,6 +18,19 @@ struct NextMovieApp: App {
 }
 
 struct RootView: View {
+    @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
+
+    var body: some View {
+        let chosen = AppLanguage(rawValue: language) ?? .system
+        // Changing the language rebuilds the screens, so text and movie data reload in it at once.
+        LanguageRoot()
+            .environment(\.locale, chosen.locale)
+            .environment(\.layoutDirection, chosen.isRightToLeft ? .rightToLeft : .leftToRight)
+            .id(language)
+    }
+}
+
+private struct LanguageRoot: View {
     @Environment(SessionStore.self) private var store
     @AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
 

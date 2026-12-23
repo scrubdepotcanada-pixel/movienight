@@ -57,7 +57,7 @@ struct PickerView: View {
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        GenreChip(title: String(localized: "All"), selected: genre == nil) { genre = nil }
+                        GenreChip(title: String(localized: "All", bundle: .app), selected: genre == nil) { genre = nil }
                         ForEach(Genre.all(for: kind)) { item in
                             GenreChip(title: item.localizedName, selected: genre == item) { genre = item }
                         }
@@ -89,7 +89,7 @@ struct PickerView: View {
             }
             .padding(.horizontal)
             if let existing {
-                Button(String(localized: "Continue \(existing.localizedTitle)")) { onOpen(kind, existing.source) }
+                Button(String(localized: "Continue \(existing.localizedTitle)", bundle: .app)) { onOpen(kind, existing.source) }
                     .buttonStyle(.borderedProminent).padding()
             } else {
                 newPicks
@@ -129,7 +129,7 @@ struct PickerView: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(String(localized: "\(min(selected.count, minimumPicks)) of 3 picked"))
+        .accessibilityLabel(String(localized: "\(min(selected.count, minimumPicks)) of 3 picked", bundle: .app))
     }
 
     /// Step 1, shown first: what to do and how far along you are.
@@ -137,8 +137,8 @@ struct PickerView: View {
         HStack(spacing: 14) {
             Image("PopcornMascot").resizable().scaledToFit().frame(width: 46, height: 64).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text(kind == .show ? String(localized: "Pick 3 shows \(member.name) loves") :
-                        String(localized: "Pick 3 movies \(member.name) loves"))
+                Text(kind == .show ? String(localized: "Pick 3 shows \(member.name) loves", bundle: .app) :
+                        String(localized: "Pick 3 movies \(member.name) loves", bundle: .app))
                     .font(.title3.bold())
                 Text("Tap the posters below. We’ll find what to watch next.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -156,7 +156,7 @@ struct PickerView: View {
             if !ready {
                 HStack(spacing: 10) {
                     progressDots
-                    Text(String(localized: "Pick \(minimumPicks - selected.count) more"))
+                    Text(String(localized: "Pick \(minimumPicks - selected.count) more", bundle: .app))
                         .font(.headline)
                 }
                 .frame(maxWidth: .infinity, minHeight: 50)
@@ -167,7 +167,7 @@ struct PickerView: View {
                 Button {
                     onOpen(kind, .favorites(selected, genre))
                 } label: {
-                    Text(String(localized: "Get \(member.name)’s recommendations"))
+                    Text(String(localized: "Get \(member.name)’s recommendations", bundle: .app))
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
@@ -179,7 +179,7 @@ struct PickerView: View {
     }
 
     @ViewBuilder private var newPicks: some View {
-        Text(kind == .show ? String(localized: "Tap 3 or more shows \(member.name) loves.") : String(localized: "Tap 3 or more movies \(member.name) loves."))
+        Text(kind == .show ? String(localized: "Tap 3 or more shows \(member.name) loves.", bundle: .app) : String(localized: "Tap 3 or more movies \(member.name) loves.", bundle: .app))
             .font(.headline)
             .padding(.horizontal)
         LazyVGrid(columns: columns, spacing: 10) {
@@ -210,13 +210,13 @@ struct PickerView: View {
         } else if loading {
             ProgressView().padding()
         } else if !movies.isEmpty {
-            Button(kind == .show ? String(localized: "Show more shows") : String(localized: "Show more movies")) { Task { await loadPage() } }.padding()
+            Button(kind == .show ? String(localized: "Show more shows", bundle: .app) : String(localized: "Show more movies", bundle: .app)) { Task { await loadPage() } }.padding()
         }
     }
 
     private var servicesSummary: String {
         let names = StreamingService.names(for: member.serviceIds, region: store.country)
-        return names.isEmpty ? String(localized: "Your streaming services") : names.joined(separator: ", ")
+        return names.isEmpty ? String(localized: "Your streaming services", bundle: .app) : names.joined(separator: ", ")
     }
 
     private func toggle(_ movie: Movie) {
@@ -256,7 +256,7 @@ struct PickerView: View {
             page += 1
         } catch {
             guard token == loadToken, !Task.isCancelled else { return }
-            self.error = (error as? LocalizedError)?.errorDescription ?? (kind == .show ? String(localized: "Couldn't load shows.") : String(localized: "Couldn't load movies."))
+            self.error = (error as? LocalizedError)?.errorDescription ?? (kind == .show ? String(localized: "Couldn't load shows.", bundle: .app) : String(localized: "Couldn't load movies.", bundle: .app))
         }
         if token == loadToken { loading = false }
     }
@@ -340,7 +340,7 @@ struct ServicesSheet: View {
             onSave(member.withServices(ids))
             dismiss()
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't save your services.")
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't save your services.", bundle: .app)
         }
     }
 }

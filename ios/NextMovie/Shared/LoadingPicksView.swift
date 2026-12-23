@@ -12,15 +12,15 @@ struct LoadingPicksView: View {
     @State private var bouncing = false
     @State private var line = 0
 
-    private let lines = [String(localized: "Matching your taste"), String(localized: "Checking ratings and where it streams"), String(localized: "Preparing your picks")]
+    private let lines = [String(localized: "Matching your taste", bundle: .app), String(localized: "Checking ratings and where it streams", bundle: .app), String(localized: "Preparing your picks", bundle: .app)]
 
     private var basis: String {
         switch source {
         case .favorites(let favorites, let genre):
             let names = titleList(favorites.prefix(3).map(\.title))
-            return genre.map { String(localized: "\($0.localizedName) picks like \(names)") } ?? String(localized: "Based on \(names)")
+            return genre.map { String(localized: "\($0.localizedName) picks like \(names)", bundle: .app) } ?? String(localized: "Based on \(names)", bundle: .app)
         case .mood(let mood):
-            return String(localized: "For the mood “\(mood)”")
+            return String(localized: "For the mood “\(mood)”", bundle: .app)
         }
     }
 
@@ -32,7 +32,7 @@ struct LoadingPicksView: View {
                 .frame(height: 170)
                 .offset(y: bouncing ? -16 : 0)
                 .accessibilityHidden(true)
-            Text(kind == .show ? String(localized: "Finding \(member.name)’s perfect shows…") : String(localized: "Finding \(member.name)’s perfect movies…"))
+            Text(kind == .show ? String(localized: "Finding \(member.name)’s perfect shows…", bundle: .app) : String(localized: "Finding \(member.name)’s perfect movies…", bundle: .app))
                 .font(.title2.bold())
                 .multilineTextAlignment(.center)
             Text(basis)

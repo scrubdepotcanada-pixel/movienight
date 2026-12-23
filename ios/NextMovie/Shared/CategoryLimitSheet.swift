@@ -107,7 +107,7 @@ struct CategoryLimitSheet: View {
             extraToday = access.current && access.extraCategory
             roomMade()
         } catch {
-            ad.issue = String(localized: "Couldn’t save this unlock. Please try again.")
+            ad.issue = String(localized: "Couldn’t save this unlock. Please try again.", bundle: .app)
         }
     }
 
@@ -154,7 +154,7 @@ final class RewardedUnlock: NSObject, FullScreenContentDelegate {
     }
 
     private func unavailable() {
-        issue = String(localized: "Ad unavailable right now. Please try again in a moment.")
+        issue = String(localized: "Ad unavailable right now. Please try again in a moment.", bundle: .app)
         ad = nil
         busy = false
     }

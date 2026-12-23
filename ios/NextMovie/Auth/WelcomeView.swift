@@ -28,6 +28,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
+                LanguageMenu().padding(.leading)
                 Spacer()
                 if !isLast {
                     Button("Skip", action: onFinish)

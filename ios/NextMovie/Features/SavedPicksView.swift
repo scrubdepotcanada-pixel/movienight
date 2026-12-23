@@ -55,7 +55,7 @@ struct SavedPicksView: View {
         do {
             picks = try await store.call { try await $0.savedPicks() }.picks
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load saved picks.")
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load saved picks.", bundle: .app)
         }
         loading = false
     }
@@ -90,7 +90,7 @@ private struct SavedTitleView: View {
             if let details {
                 content(details)
             } else if failed {
-                ErrorRetryView(message: String(localized: "Couldn’t load details for \(pick.title).")) {
+                ErrorRetryView(message: String(localized: "Couldn’t load details for \(pick.title).", bundle: .app)) {
                     Task { await load() }
                 }
             } else {
@@ -106,8 +106,8 @@ private struct SavedTitleView: View {
         let movie = Movie(id: pick.id, title: pick.title, posterPath: details.posterPath,
                           releaseDate: details.releaseDate)
         let facts = [movie.year, details.certification,
-                     details.runtime.map { pick.kind == .movie ? String(localized: "\($0) min") : String(localized: "\($0) min per episode") },
-                     details.seasons.map { $0 == 1 ? String(localized: "1 season") : String(localized: "\($0) seasons") },
+                     details.runtime.map { pick.kind == .movie ? String(localized: "\($0) min", bundle: .app) : String(localized: "\($0) min per episode", bundle: .app) },
+                     details.seasons.map { $0 == 1 ? String(localized: "1 season", bundle: .app) : String(localized: "\($0) seasons", bundle: .app) },
                      details.voteAverage.flatMap { $0 > 0 ? String(format: "★ %.1f", $0) : nil }]
             .compactMap { $0 }.joined(separator: " · ")
         return ScrollView {
@@ -125,7 +125,7 @@ private struct SavedTitleView: View {
                     }
                 }
                 if let services = pick.streamingOn, !services.isEmpty {
-                    Label(String(localized: "Stream on \(services.joined(separator: ", "))"), systemImage: "tv")
+                    Label(String(localized: "Stream on \(services.joined(separator: ", "))", bundle: .app), systemImage: "tv")
                         .foregroundStyle(.green)
                 }
                 Button {

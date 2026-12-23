@@ -10,8 +10,8 @@ struct MoodSearchView: View {
     let onSubmit: (MediaKind, String) -> Void
     @FocusState private var focused: Bool
 
-    private let examples = [String(localized: "Funny but not dumb"), String(localized: "Cozy rainy day"), String(localized: "Edge-of-your-seat thriller"),
-                            String(localized: "Feel-good family adventure"), String(localized: "Mind-bending sci-fi")]
+    private let examples = [String(localized: "Funny but not dumb", bundle: .app), String(localized: "Cozy rainy day", bundle: .app), String(localized: "Edge-of-your-seat thriller", bundle: .app),
+                            String(localized: "Feel-good family adventure", bundle: .app), String(localized: "Mind-bending sci-fi", bundle: .app)]
 
     init(member: Member, kind: MediaKind, onSubmit: @escaping (MediaKind, String) -> Void) {
         self.onSubmit = onSubmit

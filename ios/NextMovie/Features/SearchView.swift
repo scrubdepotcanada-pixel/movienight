@@ -28,7 +28,7 @@ struct SearchView: View {
                                            description: Text("Search any movie or show to see if it’s streaming on Netflix, Disney+, Prime Video and more in your country."))
                         .listRowSeparator(.hidden)
                 } else if failed {
-                    ErrorRetryView(message: String(localized: "Search didn’t work. Please try again.")) { failed = false; rerun.toggle() }
+                    ErrorRetryView(message: String(localized: "Search didn’t work. Please try again.", bundle: .app)) { failed = false; rerun.toggle() }
                         .listRowSeparator(.hidden)
                 } else if results.isEmpty && !searching {
                     ContentUnavailableView.search(text: trimmed).listRowSeparator(.hidden)
@@ -102,7 +102,7 @@ struct WhereToWatchView: View {
                     PosterView(movie: movie, width: 185).frame(width: 100)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(movie.title).font(.title3.bold())
-                        Text([movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min") }]
+                        Text([movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min", bundle: .app) }]
                             .compactMap { $0 }.joined(separator: " · "))
                             .font(.subheadline).foregroundStyle(.secondary)
                         HStack(spacing: 14) {
@@ -143,7 +143,7 @@ struct WhereToWatchView: View {
                     Text("Availability for \(countryName). Change your streaming country in Settings.")
                 }
             } else if failed {
-                ErrorRetryView(message: String(localized: "Couldn’t check where it’s streaming.")) { Task { await load() } }
+                ErrorRetryView(message: String(localized: "Couldn’t check where it’s streaming.", bundle: .app)) { Task { await load() } }
             } else {
                 Section { ProgressView("Checking where it’s streaming…") }
             }

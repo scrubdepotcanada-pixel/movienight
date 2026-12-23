@@ -138,7 +138,7 @@ struct HomeView: View {
             members = updated
         } catch {
             guard token == loadID else { return }
-            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load profiles.")
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't load profiles.", bundle: .app)
         }
         loading = false
     }
@@ -226,7 +226,7 @@ struct NewProfileView: View {
         } catch APIError.premiumRequired {
             limitReached = true
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't save the profile.")
+            self.error = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't save the profile.", bundle: .app)
         }
     }
 }
@@ -259,7 +259,7 @@ struct ProfilePicks: View {
             if history.needsImport {
                 if importFailed {
                     VStack(spacing: 16) {
-                        ErrorRetryView(message: String(localized: "Couldn’t restore picks.")) { Task { await restore() } }
+                        ErrorRetryView(message: String(localized: "Couldn’t restore picks.", bundle: .app)) { Task { await restore() } }
                         Button("Continue without importing older picks") { history.importOnce([]) }
                     }
                 } else {
@@ -479,8 +479,8 @@ private struct CategoryCard: View {
 
     private var basis: String {
         switch entry.source {
-        case .favorites(let favorites, _): return String(localized: "Like \(titleList(favorites.prefix(2).map(\.title)))")
-        case .mood(let mood): return String(localized: "Mood: \(mood)")
+        case .favorites(let favorites, _): return String(localized: "Like \(titleList(favorites.prefix(2).map(\.title)))", bundle: .app)
+        case .mood(let mood): return String(localized: "Mood: \(mood)", bundle: .app)
         }
     }
 

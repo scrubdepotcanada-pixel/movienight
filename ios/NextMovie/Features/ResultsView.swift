@@ -52,9 +52,9 @@ struct ResultsView: View {
         switch session.source {
         case .favorites(let favorites, _):
             let names = favorites.prefix(3).map(\.title)
-            return String(localized: "Because you liked \(titleList(names))")
+            return String(localized: "Because you liked \(titleList(names))", bundle: .app)
         case .mood(let mood):
-            return String(localized: "For the mood “\(mood)”")
+            return String(localized: "For the mood “\(mood)”", bundle: .app)
         }
     }
 
@@ -89,7 +89,7 @@ struct ResultsView: View {
     private func selectedValue(_ feature: PickFilter) -> String? {
         guard access.contains(feature) else { return nil }
         switch feature {
-        case .runtime: return filters.minutes > 0 ? String(localized: "\(filters.minutes) min") : nil
+        case .runtime: return filters.minutes > 0 ? String(localized: "\(filters.minutes) min", bundle: .app) : nil
         case .rating: return filters.minimum > 0 ? "\(filters.minimum)+" : nil
         case .language:
             guard !filters.language.isEmpty else { return nil }
@@ -101,7 +101,7 @@ struct ResultsView: View {
     private var filterBar: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: onEditServices) {
-                Label(member.serviceIds.isEmpty ? String(localized: "Your services") :
+                Label(member.serviceIds.isEmpty ? String(localized: "Your services", bundle: .app) :
                         StreamingService.names(for: member.serviceIds, region: store.country).joined(separator: ", "),
                       systemImage: "tv")
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -437,7 +437,7 @@ struct ResultRow: View {
     }
 
     private var facts: String {
-        [movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min") },
+        [movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min", bundle: .app) },
          movie.voteAverage.map { String(format: "★ %.1f", $0) }]
             .compactMap { $0 }.joined(separator: " · ")
     }
@@ -470,7 +470,7 @@ struct ResultRow: View {
             PosterView(movie: movie, width: 185).frame(width: 90)
             VStack(alignment: .leading, spacing: 6) {
                 Text(movie.title).font(.headline)
-                Text([movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min") },
+                Text([movie.year, movie.certification, details?.runtime.map { String(localized: "\($0) min", bundle: .app) },
                       movie.voteAverage.map { String(format: "★ %.1f", $0) }]
                     .compactMap { $0 }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -612,10 +612,10 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
             state = result
             earned = nil
             if let feature, !result.unlocked.contains(feature) {
-                issue = String(localized: "Couldn’t unlock this filter. Please try again.")
+                issue = String(localized: "Couldn’t unlock this filter. Please try again.", bundle: .app)
             }
         } catch {
-            issue = earned == nil ? String(localized: "Couldn’t check your unlocks.") : String(localized: "Couldn’t save this unlock. Try again here.")
+            issue = earned == nil ? String(localized: "Couldn’t check your unlocks.", bundle: .app) : String(localized: "Couldn’t save this unlock. Try again here.", bundle: .app)
         }
     }
 
@@ -658,7 +658,7 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
     }
 
     private func unavailable() {
-        issue = String(localized: "Test ad unavailable. Your picks and unlocks are unchanged.")
+        issue = String(localized: "Test ad unavailable. Your picks and unlocks are unchanged.", bundle: .app)
         ad = nil
         busy = false
     }

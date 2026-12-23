@@ -822,28 +822,6 @@
         }
       }
     },
-    "Change the app’s language in iPhone Settings. Movie titles, descriptions and picks follow it too.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "زبان برنامه را در تنظیمات آیفون تغییر دهید. نام فیلم‌ها، توضیحات و پیشنهادها هم از آن پیروی می‌کنند."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambia el idioma de la app en Ajustes del iPhone. Los títulos, las descripciones y las selecciones también lo seguirán."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Changez la langue de l’app dans les Réglages de l’iPhone. Les titres, descriptions et choix suivent aussi."
-          }
-        }
-      }
-    },
     "Check availability": {
       "localizations": {
         "fa": {
@@ -6411,6 +6389,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regardez une pub de test pour utiliser ce filtre jusqu’à ce soir dans toutes vos sélections. Un déblocage par filtre et par jour. Sans pub, gardez toutes vos sélections gratuites."
+          }
+        }
+      }
+    },
+    "iPhone language": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زبان آیفون"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Idioma del iPhone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Langue de l’iPhone"
+          }
+        }
+      }
+    },
+    "Movie titles, descriptions and picks change to this language too.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نام فیلم‌ها، توضیحات و پیشنهادها هم به این زبان تغییر می‌کنند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los títulos, descripciones y recomendaciones también cambian a este idioma."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les titres, descriptions et suggestions passent aussi dans cette langue."
           }
         }
       }

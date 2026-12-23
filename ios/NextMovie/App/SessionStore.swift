@@ -48,8 +48,8 @@ final class SessionStore {
     }
 
     var client: APIClient { APIClient(session: session, language: Self.contentLanguage) }
-    /// Movie content follows the app's language (the iPhone language, or the one chosen for Next Movie in Settings).
-    static let contentLanguage = APIClient.contentLanguage(for: Bundle.main.preferredLocalizations)
+    /// Movie content follows the app's language: the one chosen in Next Movie's Settings, or the iPhone's.
+    static var contentLanguage: String? { APIClient.contentLanguage(for: [AppLanguage.current.code]) }
     var isSignedIn: Bool { session != nil }
 
     func signIn(provider: IdentityProvider, identityToken: String, fullName: String?) async {
@@ -59,7 +59,7 @@ final class SessionStore {
             SessionKeychain.save(newSession)
             session = newSession
         } catch {
-            signInError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Sign-in failed. Please try again.")
+            signInError = (error as? LocalizedError)?.errorDescription ?? String(localized: "Sign-in failed. Please try again.", bundle: .app)
         }
     }
 
