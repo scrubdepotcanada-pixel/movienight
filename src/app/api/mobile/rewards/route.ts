@@ -13,7 +13,7 @@ const failure = (error: string, status: number) => NextResponse.json({ error }, 
 // Use AdMob server-side verification for live reward claims before enabling paid inventory.
 async function access(req: NextRequest, claim: boolean) {
   const account = await auth();
-  if (!account?.user?.id) return failure("Sign in required.", 401);
+  if (!account?.user?.id && !req.cookies.get("guest_family_id")?.value.startsWith("guest_")) return failure("Sign in required.", 401);
   const body = claim ? await req.json().catch(() => null) : Object.fromEntries(req.nextUrl.searchParams);
   const memberId = Number(body?.memberId);
   const sessionId = body?.sessionId;

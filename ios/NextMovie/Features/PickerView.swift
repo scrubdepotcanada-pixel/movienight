@@ -164,6 +164,12 @@ struct PickerView: View {
                 .overlay(Capsule().stroke(Color.accentColor, lineWidth: 1.5))
                 .accessibilityElement(children: .combine)
             } else {
+                if selected.count < 5 {
+                    Text(selected.count == 3 ? "Add up to 2 more for better picks — optional" : "Add one more if you like")
+                        .font(.footnote).foregroundStyle(.secondary)
+                } else {
+                    Text("5 of 5 picked").font(.footnote)
+                }
                 Button {
                     onOpen(kind, .favorites(selected, genre))
                 } label: {
@@ -179,7 +185,7 @@ struct PickerView: View {
     }
 
     @ViewBuilder private var newPicks: some View {
-        Text(kind == .show ? String(localized: "Tap 3 or more shows \(member.name) loves.", bundle: .app) : String(localized: "Tap 3 or more movies \(member.name) loves.", bundle: .app))
+        Text(kind == .show ? String(localized: "Tap 3 to 5 shows \(member.name) loves.", bundle: .app) : String(localized: "Tap 3 to 5 movies \(member.name) loves.", bundle: .app))
             .font(.headline)
             .padding(.horizontal)
         LazyVGrid(columns: columns, spacing: 10) {
@@ -200,6 +206,7 @@ struct PickerView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : .clear, lineWidth: 3))
                 }
                 .buttonStyle(.plain)
+                .disabled(!isSelected && selected.count >= 5)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
@@ -222,7 +229,7 @@ struct PickerView: View {
     private func toggle(_ movie: Movie) {
         if let index = selected.firstIndex(of: movie) {
             selected.remove(at: index)
-        } else {
+        } else if selected.count < 5 {
             selected.append(movie)
         }
     }

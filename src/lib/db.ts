@@ -12,7 +12,27 @@ export function getDB(): Client {
   return _db;
 }
 
+// Some existing catalog routes resolve membership without first calling initDB.
+let appleSchema: Promise<unknown> | undefined;
+export function ensureAppleSchema() {
+  return appleSchema ??= getDB().batch([
+    `CREATE TABLE IF NOT EXISTS apple_accounts (
+      family_id TEXT PRIMARY KEY, token TEXT UNIQUE NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS apple_purchases (
+      environment TEXT NOT NULL, transaction_id TEXT NOT NULL, token TEXT NOT NULL,
+      plan TEXT NOT NULL, expires INTEGER, revoked INTEGER NOT NULL, signed_at INTEGER NOT NULL,
+      PRIMARY KEY (environment, transaction_id)
+    )`,
+    "CREATE INDEX IF NOT EXISTS apple_by_token ON apple_purchases(token)",
+  ], "write").catch(error => {
+    appleSchema = undefined;
+    throw error;
+  });
+}
+
 export async function initDB() {
+  await ensureAppleSchema();
   const db = getDB();
   await db.batch([
     `CREATE TABLE IF NOT EXISTS families (

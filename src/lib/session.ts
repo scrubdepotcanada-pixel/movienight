@@ -157,7 +157,7 @@ export async function getOrCreateFamily(): Promise<string | null> {
   const guestId = cookieStore.get("guest_family_id")?.value;
   if (guestId) {
     const existing = await db.execute({
-      sql: "SELECT id FROM families WHERE id = ?",
+      sql: "SELECT id FROM families WHERE id = ? AND google_id IS NULL",
       args: [guestId],
     });
     if (existing.rows.length > 0) return guestId;
