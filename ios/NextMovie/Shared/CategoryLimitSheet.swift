@@ -1,4 +1,5 @@
 import GoogleMobileAds
+import UIKit
 import AppTrackingTransparency
 import NextMovieCore
 import Observation
@@ -119,6 +120,81 @@ struct CategoryLimitSheet: View {
     }
 }
 
+/// Both opt-in flows use the same consent, startup and presentation sequence.
+@MainActor
+enum TestAdLoader {
+    struct Failure: LocalizedError {
+        let stage: String
+        let code: Int?
+        init(_ stage: String, _ error: Error? = nil) {
+            self.stage = stage
+            self.code = error.map { ($0 as NSError).code }
+        }
+        var errorDescription: String? {
+            let suffix = code.map { " (code \($0))" } ?? ""
+            return "Test ad unavailable · \(stage)\(suffix). Try again. Your unlocks are unchanged."
+        }
+    }
+
+    static func presenter() throws -> UIViewController {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }.flatMap { $0.windows }
+        guard var view = windows.first(where: { $0.isKeyWindow })?.rootViewController else {
+            throw Failure("No active window")
+        }
+        while let next = view.presentedViewController { view = next }
+        guard !view.isBeingDismissed, view.viewIfLoaded?.window != nil else {
+            throw Failure("Screen is changing")
+        }
+        return view
+    }
+
+    private static var started = false
+
+    static func load(member: Member, store: SessionStore) async throws -> RewardedAd {
+        func checkAccess() throws {
+            guard ResultsAds.eligible(member: member, status: store.membership) else {
+                throw Failure("Profile no longer eligible")
+            }
+        }
+        try checkAccess()
+        let config = MobileAds.shared.requestConfiguration
+        config.publisherPrivacyPersonalizationState = .disabled
+        config.maxAdContentRating = .general
+        config.coarseLocationCollectionEnabled = false
+        config.ageRestrictedTreatment = member.isWholeFamily ? .child : .unspecified
+        let consent = ConsentInformation.shared
+        let updateError: Error? = await withCheckedContinuation { continuation in
+            consent.requestConsentInfoUpdate(with: RequestParameters()) { error in
+                continuation.resume(returning: error)
+            }
+        }
+        if let updateError {
+            throw Failure("Privacy check", updateError)
+        }
+        let host = try presenter()
+        do { try await ConsentForm.loadAndPresentIfRequired(from: host) }
+        catch { throw Failure("Privacy form", error) }
+        guard consent.canRequestAds else { throw Failure("Privacy status pending") }
+        try checkAccess()
+        if !member.isWholeFamily, let age = member.age, age >= 18,
+           ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+            _ = await ATTrackingManager.requestTrackingAuthorization()
+        }
+        try checkAccess()
+        if !started {
+            _ = await MobileAds.shared.start()
+            started = true
+        }
+        try checkAccess()
+        let loaded: RewardedAd
+        do { loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request()) }
+        catch { throw Failure("Google ad load", error) }
+        try checkAccess()
+        return loaded
+    }
+}
+
 /// Presents one Google rewarded test ad. `rewarded` turns true only on Google's earned-reward callback.
 @Observable @MainActor
 final class RewardedUnlock: NSObject, FullScreenContentDelegate {
@@ -131,35 +207,19 @@ final class RewardedUnlock: NSObject, FullScreenContentDelegate {
         guard !busy, ResultsAds.eligible(member: member, status: store.membership) else { return }
         busy = true
         issue = nil
-        let config = MobileAds.shared.requestConfiguration
-        config.publisherPrivacyPersonalizationState = .disabled
-        config.maxAdContentRating = .general
-        config.coarseLocationCollectionEnabled = false
-        config.ageRestrictedTreatment = member.isWholeFamily ? .child : .unspecified
         do {
-            let updated: Bool = await withCheckedContinuation { continuation in
-                ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
-                    continuation.resume(returning: error == nil)
-                }
-            }
-            guard updated else { unavailable(); return }
-            try await ConsentForm.loadAndPresentIfRequired(from: nil)
-            guard ConsentInformation.shared.canRequestAds else { unavailable(); return }
-            if !member.isWholeFamily, let age = member.age, age >= 18,
-               ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-                _ = await ATTrackingManager.requestTrackingAuthorization()
-            }
-            let loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request())
+            let loaded = try await TestAdLoader.load(member: member, store: store)
             ad = loaded
             loaded.fullScreenContentDelegate = self
-            loaded.present(from: nil) { [weak self] in
+            let presenter = try TestAdLoader.presenter()
+            loaded.present(from: presenter) { [weak self] in
                 self?.rewarded = true
             }
-        } catch { unavailable() }
+        } catch { unavailable(error) }
     }
 
-    private func unavailable() {
-        issue = String(localized: "Ad unavailable right now. Please try again in a moment.", bundle: .app)
+    private func unavailable(_ error: Error) {
+        issue = error.localizedDescription
         ad = nil
         busy = false
     }
@@ -170,6 +230,6 @@ final class RewardedUnlock: NSObject, FullScreenContentDelegate {
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        unavailable()
+        unavailable(TestAdLoader.Failure("Ad display", error))
     }
 }

@@ -1,7 +1,7 @@
 import NextMovieCore
 import SwiftUI
 import GoogleMobileAds
-import AppTrackingTransparency
+import UIKit
 import UserMessagingPlatform
 import Observation
 
@@ -627,43 +627,24 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
               !state.used.contains(feature), !state.unlocked.contains(feature),
               ResultsAds.eligible(member: member, status: store.membership) else { return }
         busy = true
-        let config = MobileAds.shared.requestConfiguration
-        config.publisherPrivacyPersonalizationState = .disabled
-        config.maxAdContentRating = .general
-        config.coarseLocationCollectionEnabled = false
-        config.ageRestrictedTreatment = member.isWholeFamily ? .child : .unspecified
         do {
-            let updated: Bool = await withCheckedContinuation { continuation in
-                ConsentInformation.shared.requestConsentInfoUpdate(with: RequestParameters()) { error in
-                    continuation.resume(returning: error == nil)
-                }
-            }
-            guard updated else { unavailable(); return }
-            try await ConsentForm.loadAndPresentIfRequired(from: nil)
-            guard ConsentInformation.shared.canRequestAds,
-                  ResultsAds.eligible(member: member, status: store.membership) else { unavailable(); return }
-            if !member.isWholeFamily, let age = member.age, age >= 18,
-               ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
-                _ = await ATTrackingManager.requestTrackingAuthorization()
-            }
-            let loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request())
-            guard ResultsAds.eligible(member: member, status: store.membership), state.current else {
-                unavailable(); return
-            }
+            let loaded = try await TestAdLoader.load(member: member, store: store)
+            guard state.current else { throw TestAdLoader.Failure("Daily reset") }
             ad = loaded
             loaded.fullScreenContentDelegate = self
             // Only Google's earned-reward callback authorizes a claim. Dismissal alone never does.
-            loaded.present(from: nil) { [weak self] in
+            let presenter = try TestAdLoader.presenter()
+            loaded.present(from: presenter) { [weak self] in
                 guard let self else { return }
                 self.earned = feature
                 self.busy = false
                 Task { await self.sync(store, member, session) }
             }
-        } catch { unavailable() }
+        } catch { unavailable(error) }
     }
 
-    private func unavailable() {
-        issue = String(localized: "Test ad unavailable. Your picks and unlocks are unchanged.", bundle: .app)
+    private func unavailable(_ error: Error) {
+        issue = error.localizedDescription
         ad = nil
         busy = false
     }
@@ -674,7 +655,7 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        unavailable()
+        unavailable(TestAdLoader.Failure("Ad display", error))
     }
 }
 
