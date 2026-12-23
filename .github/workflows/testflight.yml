@@ -42,10 +42,8 @@ jobs:
           [[ $missing == 0 ]] || exit 1
           node ios/scripts/check-app-store.mjs
           [[ -n "$GOOGLE_IOS_CLIENT_ID" ]] || { echo "::error::Missing GOOGLE_IOS_CLIENT_ID"; exit 1; }
-          [[ "$GOOGLE_IOS_CLIENT_ID" =~ ^[0-9]+-[a-zA-Z0-9_-]+\.apps\.googleusercontent\.com$ ]] || { echo "::error::Expected Google iOS OAuth client ID"; exit 1; }
           umask 077
-          echo "GOOGLE_IOS_CLIENT_ID = $GOOGLE_IOS_CLIENT_ID" > ios/Config/Secrets.xcconfig
-          echo "GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID%.apps.googleusercontent.com}" >> ios/Config/Secrets.xcconfig
+          python3 ios/scripts/google-config.py
       - run: swift test --package-path ios/NextMovieCore
       - name: Build signed device archive
         env:
