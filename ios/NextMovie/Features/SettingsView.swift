@@ -6,9 +6,10 @@ struct SettingsView: View {
     @Environment(SessionStore.self) private var store
     @State private var showPlans = false
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
-    @State private var billing: PremiumStatus?
-    @State private var portalError = false
-    @Environment(\.openURL) private var openURL
+    @State private var subscriptions = false
+    @State private var confirmGuestExit = false
+    @State private var restoring = false
+    @State private var restoreMessage: String?
     @State private var confirmingDelete = false
     @State private var deleting = false
     @State private var deleteError: String?
@@ -35,15 +36,25 @@ struct SettingsView: View {
                 if store.offersCheckout {
                     Button("All filters without ads · Premium") { showPlans = true }
                 }
-                if store.storefront == "USA" && billing?.canManage == true {
-                    Button("Manage billing") {
+                if !store.guest {
+                    Button("Restore Purchases") {
+                        restoring = true
                         Task {
+                            defer { restoring = false }
                             do {
-                                let url = try await store.call { try await $0.stripeURL(plan: nil) }
-                                openURL(url)
-                            } catch { portalError = true }
+                                try await AppStore.sync()
+                                await store.syncPurchases()
+                                restoreMessage = store.membership?.isPremium == true ? "Premium is active." : "No active purchase confirmed for this account. Try the original Next Movie sign-in."
+                            } catch { restoreMessage = error.localizedDescription }
                         }
-                    }
+                    }.disabled(restoring)
+                    if let restoreMessage { Text(restoreMessage) }
+                    Button("Manage Apple subscriptions") { subscriptions = true }
+                }
+                Picker("Streaming country", selection: Binding(get: { store.country }, set: { store.selectRegion($0) })) {
+                    if !["US", "CA"].contains(store.country) { Text(store.country).tag(store.country) }
+                    Text("United States").tag("US")
+                    Text("Canada").tag("CA")
                 }
                 Button("Check Premium status") { Task { await store.refreshMembership() } }
                 AdPrivacyOptions()
@@ -54,9 +65,12 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Button("Sign out") { store.signOut() }
+                    if store.guest {
+                        Button("Leave guest session") { confirmGuestExit = true }
+                    } else { Button("Sign out") { store.signOut() } }
                 }
 
+                if !store.guest {
                 Section {
                     Button("Delete account", role: .destructive) { confirmingDelete = true }
                         .disabled(deleting)
@@ -66,21 +80,20 @@ struct SettingsView: View {
                 } footer: {
                     Text("Permanently deletes your profiles, picks, history and saved picks on all devices. Payment records are kept as required by law.")
                 }
+                }
             }
             .navigationTitle("Settings")
-            .task(id: store.membership?.isPremium) {
-                billing = try? await store.call { try await $0.premium(billing: true) }
-            }
+            .manageSubscriptionsSheet(isPresented: $subscriptions)
             .sheet(isPresented: $showPlans) { PremiumPlansView() }
-            .alert("Couldn’t open billing. Please try again.", isPresented: $portalError) {
-                Button("OK", role: .cancel) {}
+            .confirmationDialog("Leave guest session? Local picks and saves will be cleared.", isPresented: $confirmGuestExit, titleVisibility: .visible) {
+                Button("Clear guest session", role: .destructive) { store.signOut() }
             }
             .confirmationDialog("Delete your Next Movie account?", isPresented: $confirmingDelete, titleVisibility: .visible) {
                 Button("Delete account permanently", role: .destructive) {
                     Task { await deleteAccount() }
                 }
             } message: {
-                Text("This can't be undone. Any website subscription is canceled.")
+                Text("This can't be undone. Manage Apple subscriptions separately before deleting your account.")
             }
         }
     }
@@ -100,75 +113,81 @@ struct SettingsView: View {
 struct PremiumPlansView: View {
     @Environment(SessionStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @State private var selected: PaidPlan = .monthly
+    @State private var products: [Product] = []
     @State private var working = false
     @State private var message: String?
 
     var body: some View {
         NavigationStack {
-            Form {
-                if store.offersCheckout {
-                    Section("All four filters, every day") {
-                        Text("Use runtime, rating, language and actor/director filters without ads. Keep your picks and history.")
-                        Text("Account: \(store.session?.user.email ?? "")")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                    Section {
-                        ForEach(PaidPlan.allCases) { plan in
-                            Button {
-                                selected = plan
-                            } label: {
-                                HStack {
-                                    Text(plan.localizedLabel).foregroundStyle(.primary)
-                                    Spacer()
-                                    Image(systemName: selected == plan ? "checkmark.circle.fill" : "circle")
+            List {
+                Section("Next Movie Premium") {
+                    Text("All filters, Family Swipe and streaming alerts. No rewarded ads.")
+                    if store.membership?.isPremium == true {
+                        Label("Premium active", systemImage: "checkmark.circle.fill")
+                    } else if store.guest {
+                        Text("Sign in with Apple or Google to subscribe.")
+                    } else {
+                        ForEach(products, id: \.id) { product in
+                            Button { Task { await purchase(product) } } label: {
+                                VStack(alignment: .leading) {
+                                    Text(product.displayName).font(.headline)
+                                    Text(product.displayPrice + period(product))
                                 }
-                            }
-                            .accessibilityAddTraits(selected == plan ? .isSelected : [])
+                            }.disabled(working || !store.offersCheckout)
                         }
-                    } footer: {
-                        Text(selected == .lifetime ? "One payment. No renewal." :
-                            "Renews automatically until canceled. Cancel in Settings → Manage billing before your next payment.")
                     }
-                    Section {
-                        Button("Continue to Stripe") { Task { await checkout() } }
-                        if working { ProgressView() }
-                        if let message { Text(message).foregroundStyle(.red) }
-                    } footer: {
-                        Text("Payment opens in your browser. Return to Next Movie after checkout to update your plan. Currency conversion may apply.")
+                    if working { ProgressView() }
+                    if let message { Text(message) }
+                    if !working && products.isEmpty && store.offersCheckout {
+                        Button("Reload products") { Task { await load() } }
                     }
-                } else {
-                    Text(store.membership?.isPremium == true ? "Premium is active." : "Checkout is unavailable.")
+                }
+                Section {
+                    Text("Monthly and yearly plans renew automatically until canceled. Cancel in Apple subscriptions at least 24 hours before renewal. Lifetime is a one-time purchase.")
+                    Link("Privacy policy", destination: URL(string: "https://www.nextmovie.app/privacy")!)
+                    Link("Terms of use", destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!)
                 }
             }
-            .disabled(working)
-            .navigationTitle("Next Movie Premium")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .navigationTitle("Premium")
+            .toolbar { Button("Done") { dismiss() } }
+            .task { await load() }
         }
     }
 
-    private func checkout() async {
-        guard !working, store.offersCheckout else { return }
+    private func period(_ product: Product) -> String {
+        switch product.id {
+        case PaidPlan.monthly.productID: return " / month"
+        case PaidPlan.yearly.productID: return " / year"
+        default: return " once"
+        }
+    }
+
+    private func load() async {
+        guard store.offersCheckout else { return }
         working = true
         defer { working = false }
-        guard await Storefront.current?.countryCode == "USA" else {
-            message = String(localized: "Checkout is unavailable in this storefront.", bundle: .app)
-            return
-        }
         do {
-            let url = try await store.call { try await $0.stripeURL(plan: selected) }
-            store.awaitingCheckout = true
-            openURL(url) { opened in
-                if opened { dismiss() }
-                else {
-                    store.awaitingCheckout = false
-                    message = String(localized: "Couldn’t open Stripe. Try again.", bundle: .app)
-                }
+            let available = try await Product.products(for: PaidPlan.allCases.map(\.productID))
+            products = PaidPlan.allCases.compactMap { plan in available.first { $0.id == plan.productID } }
+            message = products.isEmpty ? "Apple products are currently unavailable." : nil
+        } catch { message = error.localizedDescription }
+    }
+
+    private func purchase(_ product: Product) async {
+        guard !working, store.offersCheckout else { return }
+        working = true
+        message = nil
+        defer { working = false }
+        do {
+            let token = try await store.call { try await $0.purchaseToken() }
+            switch try await product.purchase(options: [.appAccountToken(token)]) {
+            case .success(let verified):
+                do { try await store.deliver(verified) }
+                catch { message = "Purchase awaiting verification. Use Restore Purchases in Settings. Do not purchase again." }
+            case .pending: message = "Waiting for Apple approval."
+            case .userCancelled: break
+            @unknown default: message = "Check your purchase status in Settings."
             }
-        } catch {
-            message = (error as? LocalizedError)?.errorDescription ?? String(localized: "Checkout is unavailable. Try again.", bundle: .app)
-        }
+        } catch { message = error.localizedDescription }
     }
 }

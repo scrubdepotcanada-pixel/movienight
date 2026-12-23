@@ -10,13 +10,11 @@ public enum ResultsAds {
         return [.r, .nc17, .all].contains(member.effectiveMaxRating)
     }
 
-    public static func canOfferCheckout(storefront: String?, status: PremiumStatus?, email: String?) -> Bool {
-        storefront == "USA" && status?.isPremium == false && email?.isEmpty == false
-    }
 }
 
 public enum PaidPlan: String, CaseIterable, Identifiable, Sendable {
     case monthly, yearly, lifetime
+    public var productID: String { "premium_" + rawValue }
     public var id: String { rawValue }
     public var label: String {
         switch self {

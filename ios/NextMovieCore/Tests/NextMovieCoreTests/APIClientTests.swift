@@ -380,10 +380,6 @@ extension APIClientTests {
         XCTAssertFalse(ResultsAds.eligible(member: .wholeFamily([]), status: paid))
         XCTAssertFalse(ResultsAds.eligible(member: Member(id: 1, name: "Kid", age: 12, maxRating: "ALL"), status: free))
         XCTAssertFalse(ResultsAds.eligible(member: Member(id: 1, name: "Family", maxRating: "PG"), status: free))
-        for market in ["USA","CAN","GBR",nil] {
-            XCTAssertEqual(ResultsAds.canOfferCheckout(storefront: market, status: free, email: "a@example.com"), market == "USA")
-            XCTAssertFalse(ResultsAds.canOfferCheckout(storefront: market, status: paid, email: "a@example.com"))
-        }
     }
 
     func testIndividualFilterClaimsAndAccess() async throws {
@@ -430,21 +426,8 @@ extension APIClientTests {
         XCTAssertEqual(Member.wholeFamily([Member(id: 1, name: "Kid", age: 5)]).effectiveMaxRating, .g)
     }
 
-    func testStripePlanRequestsAndPortal() async throws {
-        StubProtocol.replies["POST /api/stripe/checkout"] = .init(status: 200, body: #"{"url":"https://checkout.stripe.com/c/pay/test"}"#)
-        StubProtocol.replies["POST /api/stripe/portal"] = .init(status: 200, body: #"{"url":"https://billing.stripe.com/p/session/test"}"#)
-        for (i, plan) in PaidPlan.allCases.enumerated() {
-            let url = try await client.stripeURL(plan: plan)
-            XCTAssertEqual(url.host, "checkout.stripe.com")
-            XCTAssertEqual(try json(i)["email"] as? String, "a@example.com")
-            XCTAssertEqual(try json(i)["source"] as? String, "ios")
-            XCTAssertEqual(try json(i)["plan"] as? String, plan.rawValue)
-        }
-        let portal = try await client.stripeURL(plan: nil)
-        XCTAssertEqual(portal.host, "billing.stripe.com")
-        StubProtocol.replies["POST /api/stripe/checkout"] = .init(status: 200, body: #"{"url":"https://example.test/"}"#)
-        do { _ = try await client.stripeURL(plan: .monthly); XCTFail("Unexpected host accepted") }
-        catch APIError.invalidResponse {}
+    func testAppleProductIdentifiers() {
+        XCTAssertEqual(PaidPlan.allCases.map(\.productID), ["premium_monthly", "premium_yearly", "premium_lifetime"])
     }
 }
 

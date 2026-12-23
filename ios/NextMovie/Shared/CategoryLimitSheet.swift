@@ -1,4 +1,5 @@
 import GoogleMobileAds
+import AppTrackingTransparency
 import NextMovieCore
 import Observation
 import SwiftUI
@@ -144,6 +145,10 @@ final class RewardedUnlock: NSObject, FullScreenContentDelegate {
             guard updated else { unavailable(); return }
             try await ConsentForm.loadAndPresentIfRequired(from: nil)
             guard ConsentInformation.shared.canRequestAds else { unavailable(); return }
+            if !member.isWholeFamily, let age = member.age, age >= 18,
+               ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+                _ = await ATTrackingManager.requestTrackingAuthorization()
+            }
             let loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request())
             ad = loaded
             loaded.fullScreenContentDelegate = self

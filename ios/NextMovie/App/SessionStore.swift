@@ -12,29 +12,52 @@ final class SessionStore {
     private(set) var session: SessionToken?
     var signInError: String?
     private(set) var membership: PremiumStatus?
-    private(set) var storefront: String?
-    var awaitingCheckout = false
     private var membershipRequest = UUID()
-    var offersCheckout: Bool {
-        ResultsAds.canOfferCheckout(storefront: storefront, status: membership, email: session?.user.email)
-    }
+    var guest: Bool { session?.cookieName == "guest_family_id" }
+    var offersCheckout: Bool { isSignedIn && !guest && membership?.isPremium == false }
 
     func refreshMembership() async {
         guard let account = session?.user.id else { return }
         let request = UUID()
         membershipRequest = request
-        let market = await Storefront.current?.countryCode
-        for attempt in 0..<(awaitingCheckout ? 5 : 1) {
-            if attempt > 0 { try? await Task.sleep(for: .seconds(2)) }
-            guard !Task.isCancelled, request == membershipRequest, session?.user.id == account else { return }
-            let status = try? await call { try await $0.premium() }
-            guard !Task.isCancelled, request == membershipRequest, session?.user.id == account else { return }
-            storefront = market
-            membership = status
-            if status?.isPremium == true { break }
-        }
-        awaitingCheckout = false
+        let status = try? await call { try await $0.premium() }
+        guard request == membershipRequest, session?.user.id == account else { return }
+        membership = status
     }
+
+    func startGuest() async {
+        do {
+            let guest = try await APIClient().guestSession()
+            SessionKeychain.save(guest)
+            session = guest
+        } catch { signInError = error.localizedDescription }
+    }
+
+    func deliver(_ result: VerificationResult<Transaction>) async throws {
+        guard case let .verified(transaction) = result, !guest, session != nil,
+              PaidPlan.allCases.contains(where: { $0.productID == transaction.productID }) else {
+            throw APIError.invalidResponse
+        }
+        try await call { try await $0.validatePurchase(result.jwsRepresentation) }
+        await transaction.finish()
+        await refreshMembership()
+    }
+
+    func syncPurchases() async {
+        guard !guest, session != nil else { return }
+        for await result in Transaction.currentEntitlements {
+            try? await deliver(result)
+        }
+        await refreshMembership()
+    }
+
+    func listenForPurchases() async {
+        for await result in Transaction.updates {
+            guard !Task.isCancelled else { return }
+            try? await deliver(result)
+        }
+    }
+
     /// Streaming country detected by the website (drives which services are offered).
     private(set) var country = "US"
     private var countryLoaded = false
@@ -47,7 +70,18 @@ final class SessionStore {
         }
     }
 
-    var client: APIClient { APIClient(session: session, language: Self.contentLanguage) }
+    var client: APIClient {
+        var api = APIClient(session: session, language: Self.contentLanguage)
+        api.region = UserDefaults.standard.string(forKey: "watch-region")
+        return api
+    }
+
+    func selectRegion(_ region: String) {
+        guard ["US", "CA"].contains(region) else { return }
+        UserDefaults.standard.set(region, forKey: "watch-region")
+        country = region
+        countryLoaded = true
+    }
     /// Movie content follows the app's language: the one chosen in Next Movie's Settings, or the iPhone's.
     static var contentLanguage: String? { APIClient.contentLanguage(for: [AppLanguage.current.code]) }
     var isSignedIn: Bool { session != nil }
@@ -82,8 +116,10 @@ final class SessionStore {
     func signOut() {
         membershipRequest = UUID()
         membership = nil
-        storefront = nil
-        awaitingCheckout = false
+        if guest, let id = session?.user.id {
+            UserDefaults.standard.removeObject(forKey: "guest-saves-" + id)
+            PickHistory.eraseAccount(id)
+        }
         histories.removeAll()
         GIDSignIn.sharedInstance.signOut()
         SessionKeychain.clear()
@@ -102,7 +138,9 @@ final class SessionStore {
 
     func loadCountryIfNeeded() async {
         guard !countryLoaded else { return }
+        if let region = UserDefaults.standard.string(forKey: "watch-region") { selectRegion(region); return }
         if let detected = try? await APIClient(language: Self.contentLanguage).country() {
+            guard !countryLoaded else { return }
             country = detected
             countryLoaded = true
         }

@@ -30,6 +30,7 @@ public struct APIClient: Sendable {
     public let session: SessionToken?
     /// Website language for titles, overviews and AI reasons ("fa", "es", "fr"); nil means English.
     public let language: String?
+    public var region: String?
     private let urlSession: URLSession
 
     /// Languages the website translates content into (src/lib/locales.ts).
@@ -157,16 +158,37 @@ public struct APIClient: Sendable {
         return try await send("GET", Self.base(kind) + "/providers", query: [URLQueryItem(name: param, value: String(id))])
     }
 
+    private var guestKey: String? {
+        guard let session, session.cookieName == "guest_family_id" else { return nil }
+        return "guest-saves-" + session.user.id
+    }
+
+    private func guestPicks(_ key: String) throws -> [SavedPick] {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+        return try JSONDecoder().decode([SavedPick].self, from: data)
+    }
+
     public func savedPicks() async throws -> SavedPicksResponse {
-        try await send("GET", "/api/saved-picks")
+        if let guestKey { return SavedPicksResponse(picks: try guestPicks(guestKey), isPremium: false) }
+        return try await send("GET", "/api/saved-picks")
     }
 
     public func save(_ pick: SavedPick) async throws {
+        if let guestKey {
+            let prior = try guestPicks(guestKey).filter { $0.id != pick.id || $0.kind != pick.kind }
+            UserDefaults.standard.set(try JSONEncoder().encode([pick] + prior), forKey: guestKey)
+            return
+        }
         struct Body: Encodable { let id: Int; let title: String; let kind: MediaKind }
         let _: EmptyResponse = try await send("POST", "/api/saved-picks", body: Body(id: pick.id, title: pick.title, kind: pick.kind))
     }
 
     public func removeSaved(_ pick: SavedPick) async throws {
+        if let guestKey {
+            let prior = try guestPicks(guestKey).filter { $0.id != pick.id || $0.kind != pick.kind }
+            UserDefaults.standard.set(try JSONEncoder().encode(prior), forKey: guestKey)
+            return
+        }
         struct Body: Encodable { let id: Int; let kind: MediaKind }
         let _: EmptyResponse = try await send("DELETE", "/api/saved-picks", body: Body(id: pick.id, kind: pick.kind))
     }
@@ -194,20 +216,46 @@ public struct APIClient: Sendable {
         ])
     }
 
-    public func stripeURL(plan: PaidPlan?) async throws -> URL {
-        struct Destination: Decodable { let url: URL }
-        struct Checkout: Encodable { let email: String; let plan: String; let source = "ios" }
-        guard let email = session?.user.email, !email.isEmpty else { throw APIError.unauthorized }
-        let target: Destination
-        if let plan {
-            target = try await send("POST", "/api/stripe/checkout",
-                                    body: Checkout(email: email, plan: plan.rawValue))
-        } else {
-            target = try await send("POST", "/api/stripe/portal")
-        }
-        guard target.url.scheme == "https", target.url.host == (plan == nil ? "billing.stripe.com" : "checkout.stripe.com")
-        else { throw APIError.invalidResponse }
-        return target.url
+    public func guestSession() async throws -> SessionToken {
+        try await send("POST", "/api/mobile/guest", authenticated: false)
+    }
+
+    public func purchaseToken() async throws -> UUID {
+        struct Result: Decodable { let token: UUID }
+        let value: Result = try await send("GET", "/api/mobile/purchases")
+        return value.token
+    }
+
+    public func validatePurchase(_ signedTransaction: String) async throws {
+        struct Body: Encodable { let signedTransaction: String }
+        let _: EmptyResponse = try await send("POST", "/api/mobile/purchases", body: Body(signedTransaction: signedTransaction))
+    }
+
+    public func setAlerts(_ enabled: Bool) async throws {
+        struct Body: Encodable { let enabled: Bool }
+        let _: EmptyResponse = try await send("PUT", "/api/saved-picks/alerts", body: Body(enabled: enabled))
+    }
+
+    public struct Round: Decodable, Sendable {
+        public let sessionId: String
+        public let candidates: [Movie]
+    }
+
+    public func startRound(_ ids: [Int]) async throws -> Round {
+        struct Body: Encodable { let memberIds: [Int] }
+        return try await send("POST", "/api/swipe/create", body: Body(memberIds: ids), timeout: 120)
+    }
+
+    public func vote(_ session: String, member: Int, movie: Int, yes: Bool) async throws {
+        struct Body: Encodable { let sessionId: String; let memberId: Int; let tmdbId: Int; let vote: String }
+        let _: EmptyResponse = try await send("POST", "/api/swipe/vote", body: Body(sessionId: session, memberId: member, tmdbId: movie, vote: yes ? "yes" : "no"))
+    }
+
+    public func matches(_ session: String) async throws -> [String] {
+        struct Match: Decodable { let title: String }
+        struct Tally: Decodable { let perfectMatches: [Match] }
+        let tally: Tally = try await send("GET", "/api/swipe/results", query: [URLQueryItem(name: "sessionId", value: session)])
+        return tally.perfectMatches.map(\.title)
     }
 
     public func premium(billing: Bool = false) async throws -> PremiumStatus {
@@ -279,6 +327,7 @@ public struct APIClient: Sendable {
         if authenticated, let session { cookies.append("\(session.cookieName)=\(session.token)") }
         // Same cookie the website sets for its language switcher.
         if let language { cookies.append("locale=\(language)") }
+        if let region, ["US", "CA"].contains(region) { cookies.append("nextmovie_region=" + region) }
         if !cookies.isEmpty { request.setValue(cookies.joined(separator: "; "), forHTTPHeaderField: "Cookie") }
         if let body {
             request.httpBody = body

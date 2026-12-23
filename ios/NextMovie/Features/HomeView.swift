@@ -62,6 +62,9 @@ struct HomeView: View {
                             }
                         }
                         Section {
+                            if store.membership?.isPremium == true {
+                                NavigationLink("Family Swipe") { FamilyRoundView(members: members) }
+                            }
                             Button("Add a profile", systemImage: "plus") { addProfile() }
                         }
                     }
@@ -546,5 +549,92 @@ private struct ProfileLimitAlert: ViewModifier {
         } message: {
             Text("Free accounts include 2 family profiles. Premium adds unlimited profiles, each with its own age limit and picks.")
         }
+    }
+}
+
+private struct FamilyRoundView: View {
+    @Environment(SessionStore.self) private var store
+    let members: [Member]
+    @State private var participants = Set<Int>()
+    @State private var round: APIClient.Round?
+    @State private var turn = 0
+    @State private var index = 0
+    @State private var ready = false
+    @State private var busy = false
+    @State private var error: String?
+    @State private var matches: [String]?
+    private var players: [Member] { members.filter { participants.contains($0.id) } }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                if let matches {
+                    Text(matches.isEmpty ? "No unanimous picks this time" : "Everyone liked").font(.title2.bold())
+                    ForEach(matches.indices, id: \.self) { Text(matches[$0]) }
+                } else if let round {
+                    if turn >= players.count {
+                        Button("Show matches") { Task { await tally(round) } }
+                    } else if !ready {
+                        Text("Pass the phone to \(players[turn].name)").font(.title2)
+                        Button("Ready") { ready = true }
+                    } else if round.candidates.indices.contains(index) {
+                        let movie = round.candidates[index]
+                        Text("\(players[turn].name) · \(index + 1) / \(round.candidates.count)")
+                        PosterView(movie: movie).frame(width: 185)
+                            .gesture(DragGesture(minimumDistance: 35).onEnded { value in
+                                let delta = value.translation
+                                guard abs(delta.width) > abs(delta.height) else { return }
+                                Task { await vote(round, movie, delta.width > 0) }
+                            })
+                        Text(movie.title).font(.headline)
+                        Text(movie.certification ?? "")
+                        HStack {
+                            Button("← Nope") { Task { await vote(round, movie, false) } }
+                            Button("Like →") { Task { await vote(round, movie, true) } }
+                        }
+                        Text(movie.overview ?? "").font(.callout)
+                    }
+                } else {
+                    Text("Choose at least two profiles. Take turns voting on the same movies, then see which ones everyone likes.")
+                    ForEach(members) { member in
+                        Toggle(member.name, isOn: Binding(get: { participants.contains(member.id) }, set: { value in
+                            if value { participants.insert(member.id) } else { participants.remove(member.id) }
+                        }))
+                    }
+                    Button("Start Family Swipe") { Task { await start() } }.disabled(players.count < 2)
+                }
+                if busy { ProgressView() }
+                if let error { Text(error).foregroundStyle(.red) }
+            }.padding().disabled(busy).buttonStyle(.borderedProminent)
+        }.navigationTitle("Family Swipe")
+    }
+
+    private func start() async {
+        guard !busy else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            let value = try await store.call { try await $0.startRound(players.map(\.id)) }
+            if value.candidates.isEmpty { error = "No matches for these profiles." }
+            else { round = value }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func vote(_ round: APIClient.Round, _ movie: Movie, _ yes: Bool) async {
+        guard !busy, ready, turn < players.count, round.candidates[index].id == movie.id else { return }
+        busy = true; error = nil
+        defer { busy = false }
+        do {
+            try await store.call { try await $0.vote(round.sessionId, member: players[turn].id, movie: movie.id, yes: yes) }
+            index += 1
+            if index == round.candidates.count { index = 0; ready = false; turn += 1 }
+        } catch { self.error = error.localizedDescription }
+    }
+
+    private func tally(_ round: APIClient.Round) async {
+        busy = true; error = nil
+        defer { busy = false }
+        do { matches = try await store.call { try await $0.matches(round.sessionId) } }
+        catch { self.error = error.localizedDescription }
     }
 }
