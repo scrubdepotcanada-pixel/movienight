@@ -123,7 +123,7 @@ final class ScreenshotTests: XCTestCase {
                 _ = granted.waitForExistence(timeout: 60)
                 shot("08b-reward-granted")
                 for _ in 0..<5 where !(app.buttons["Done"].exists && app.buttons["Done"].isHittable) {
-                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.965, dy: 0.044)).tap()
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.944, dy: 0.0897)).tap()
                     sleep(3)
                 }
                 sleep(4)
