@@ -78,6 +78,11 @@ struct SignInView: View {
     }
 
     private func signInWithGoogle() {
+        guard let clientID = Bundle.main.object(forInfoDictionaryKey: "GIDClientID") as? String,
+              !clientID.contains("REPLACE_ME"), !clientID.isEmpty else {
+            store.signInError = "Google sign-in is not configured for this build."
+            return
+        }
         guard let presenter = UIApplication.shared.connectedScenes
             .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController })
             .first else { return }

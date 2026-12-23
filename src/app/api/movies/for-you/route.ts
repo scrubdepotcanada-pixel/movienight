@@ -46,7 +46,10 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     sql: "SELECT id FROM families WHERE google_id = ?",
     args: [identity],
   }) : null;
-  const familyId = account?.rows[0]?.id;
+  const guest = !identity && memberId ? req.cookies.get("guest_family_id")?.value : null;
+  const familyId = guest?.startsWith("guest_") ? (await db.execute({
+    sql: "SELECT id FROM families WHERE id = ? AND google_id IS NULL", args: [guest],
+  })).rows[0]?.id : account?.rows[0]?.id;
   if (memberId) {
     if (typeof familyId !== "string") return NextResponse.json({ error: "Sign in to use a profile" }, { status: 401 });
     const member = await db.execute({

@@ -45,6 +45,7 @@ export async function deleteAccount(familyId: string, accountId: string, email: 
     ...(email ? [byEmail("newsletter_subscriptions"), byEmail("feature_notifications"), byEmail("feedback")] : []),
     { sql: "DELETE FROM mobile_filter_rewards WHERE family_id = ?", args: [familyId] },
     { sql: "DELETE FROM daily_rewards WHERE family_id = ?", args: [familyId] },
+    { sql: "DELETE FROM apple_accounts WHERE family_id = ?", args: [familyId] },
     { sql: "DELETE FROM families WHERE id = ?", args: [familyId] },
   ], "write");
 }

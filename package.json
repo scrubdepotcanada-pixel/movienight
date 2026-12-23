@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@apple/app-store-server-library": "^4.0.0",
     "@google-analytics/data": "^5.2.1",
     "@libsql/client": "^0.17.2",
     "@stripe/stripe-js": "^9.2.0",
