@@ -178,6 +178,7 @@ struct PickerView: View {
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("find-recommendations")
             }
         }
         .padding()
@@ -206,6 +207,7 @@ struct PickerView: View {
                         .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? Color.accentColor : .clear, lineWidth: 3))
                 }
                 .buttonStyle(.plain)
+                .accessibilityIdentifier("poster-tile")
                 .disabled(!isSelected && selected.count >= 5)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }

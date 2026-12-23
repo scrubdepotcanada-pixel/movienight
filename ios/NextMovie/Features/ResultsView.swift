@@ -127,6 +127,7 @@ struct ResultsView: View {
                         .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                         .multilineTextAlignment(.leading)
                     }
+                    .accessibilityIdentifier("filter-\(feature.rawValue)")
                 }
             }
         }
@@ -143,6 +144,7 @@ struct ResultsView: View {
         List {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Top picks for \(member.name)").font(.title2.bold())
+                    .accessibilityIdentifier("results-header")
                 Text(basis).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
                 if busy {
                     ProgressView("Updating…").font(.footnote).padding(.top, 4)
@@ -372,6 +374,7 @@ struct ResultRow: View {
                         .frame(minWidth: 32, minHeight: 44)
                 }
                 .accessibilityLabel(saved ? "Remove from saved" : "Save")
+                .accessibilityIdentifier("save-heart")
                 if kind == .movie {
                     ShareLink(item: movie.webURL) {
                         Image(systemName: "square.and.arrow.up").frame(minHeight: 44)

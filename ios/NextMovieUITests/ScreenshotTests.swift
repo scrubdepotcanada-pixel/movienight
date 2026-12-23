@@ -38,70 +38,119 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
-    /// Guest → profile → pick 3 → recommendations → where to watch.
+    /// Guest → adult profile → pick 3 → recommendations → save a pick → rewarded test ad → search → settings.
+    /// Doubles as the guest-flow, saved-picks and rewarded-ad check.
     func test2PickAndResults() {
         let app = XCUIApplication()
         app.launchArguments = english + ["-hasSeenWelcome", "YES"]
+        // Ad permission and consent prompts are dismissed without tracking.
+        addUIInterruptionMonitor(withDescription: "System alerts") { alert in
+            for label in ["Ask App Not to Track", "Don’t Allow", "Not Now", "OK"] where alert.buttons[label].exists {
+                alert.buttons[label].tap(); return true
+            }
+            return false
+        }
         app.launch()
 
-        if app.buttons["Start as guest"].waitForExistence(timeout: 15) {
+        if app.buttons["Start as guest"].waitForExistence(timeout: 20) {
             app.buttons["Start as guest"].tap()
         }
-        if tapIfPresent(app.buttons["Create a profile"], timeout: 30) {
+        if tapIfPresent(app.buttons["Create a profile"], timeout: 60) {
             let name = app.textFields["Name"]
-            XCTAssertTrue(name.waitForExistence(timeout: 10))
+            XCTAssertTrue(name.waitForExistence(timeout: 15))
             name.tap()
             name.typeText("Oreo")
+            // Adult rating, so the rewarded test ad is offered (never on kids' profiles).
+            let rating = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Highest rating")).firstMatch
+            if tapIfPresent(rating) { _ = tapIfPresent(app.buttons["R · Adults"]) }
             _ = tapIfPresent(app.buttons["Save"])
         }
-        // Open the profile (the guest profile list, or straight into the picker).
-        let profile = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Oreo")).firstMatch
-        _ = tapIfPresent(profile, timeout: 20)
 
-        let posters = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", " poster"))
-        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 60), "Poster grid did not load")
-        sleep(3)
-        shot("02-pick-3")
-        for index in 0..<3 where posters.count > index {
-            posters.element(boundBy: index).tap()
+        let posters = app.buttons.matching(identifier: "poster-tile")
+        if !posters.firstMatch.waitForExistence(timeout: 120) {
+            _ = tapIfPresent(app.buttons.matching(identifier: "profile-Oreo").firstMatch, timeout: 10)
         }
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 120), "Guest flow: poster grid did not load")
+        sleep(4)
+        shot("02-pick-3")
+        for index in 0..<3 { posters.element(boundBy: index).tap() }
         sleep(1)
         shot("03-pick-3-selected")
 
-        let find = app.buttons.containing(NSPredicate(format: "label BEGINSWITH %@", "Get ")).firstMatch
-        if tapIfPresent(find, timeout: 10) {
+        XCTAssertTrue(tapIfPresent(app.buttons["find-recommendations"], timeout: 10), "Guest flow: no recommendations button")
+        sleep(2)
+        shot("04-loading")
+        let header = app.staticTexts["results-header"]
+        XCTAssertTrue(header.waitForExistence(timeout: 180), "Guest flow: recommendations did not load")
+        sleep(5)
+        shot("05-top-picks")
+
+        // Saved picks: heart the top pick, then find it in the Saved tab.
+        let heart = app.buttons.matching(identifier: "save-heart").firstMatch
+        if heart.waitForExistence(timeout: 10) {
+            heart.tap()
             sleep(2)
-            shot("04-loading")
-            let top = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Top picks for")).firstMatch
-            XCTAssertTrue(top.waitForExistence(timeout: 120), "Recommendations did not load")
-            sleep(4)
-            shot("05-top-picks")
-            app.swipeUp()
+            XCTAssertTrue(app.buttons["Remove from saved"].waitForExistence(timeout: 15), "Saved picks: heart did not stick")
+            app.tabBars.buttons["Saved"].tap()
+            sleep(3)
+            shot("06-saved-picks")
+            XCTAssertFalse(app.staticTexts["No saved picks yet"].exists, "Saved picks: list is empty")
+            app.tabBars.buttons["Pick"].tap()
             sleep(2)
-            shot("06-more-picks")
+        } else {
+            XCTFail("Saved picks: no heart button on results")
+        }
+
+        // Rewarded test ad: unlock Runtime for today.
+        if tapIfPresent(app.buttons["filter-runtime"], timeout: 10) {
+            let watch = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch test ad")).firstMatch
+            if watch.waitForExistence(timeout: 20) {
+                shot("07-rewarded-offer")
+                watch.tap()
+                app.tap()   // lets the interruption monitor handle a tracking prompt
+                sleep(8)
+                shot("08-rewarded-ad-playing")
+                // Google's test ads can be closed after ~5–30 seconds.
+                for _ in 0..<12 {
+                    sleep(5)
+                    let close = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'close' OR identifier CONTAINS[c] 'close'")).firstMatch
+                    if close.exists && close.isHittable { close.tap(); break }
+                }
+                sleep(5)
+                shot("09-rewarded-unlocked")
+                XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch test ad")).firstMatch.exists,
+                               "Rewarded ad: filter still locked after the ad")
+            } else {
+                shot("07-rewarded-offer-missing")
+                XCTFail("Rewarded ad: no 'Watch test ad' button for an adult guest profile")
+            }
+            _ = tapIfPresent(app.buttons["Done"], timeout: 5)
+        } else {
+            XCTFail("Rewarded ad: no Runtime filter button on results")
         }
 
         // Search a title and see where it streams.
         app.tabBars.buttons["Search"].tap()
         let field = app.searchFields.firstMatch
-        if field.waitForExistence(timeout: 10) {
+        if field.waitForExistence(timeout: 15) {
             field.tap()
             field.typeText("Inside Out 2")
-            sleep(4)
-            shot("07-search")
-            let result = app.cells.firstMatch.exists ? app.cells.firstMatch : app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Inside Out")).firstMatch
-            if tapIfPresent(result, timeout: 15) {
-                sleep(5)
-                shot("08-where-to-watch")
+            sleep(5)
+            shot("10-search")
+            if tapIfPresent(app.cells.firstMatch, timeout: 20) {
+                sleep(6)
+                shot("11-where-to-watch")
             }
         }
 
         app.tabBars.buttons["Settings"].tap()
         sleep(2)
-        shot("09-settings")
+        shot("12-settings")
         app.swipeUp()
         sleep(1)
-        shot("10-settings-data-sources")
+        app.swipeUp()
+        sleep(1)
+        shot("13-settings-data-sources")
     }
 
     /// Premium purchase screen with the three in-app purchases, for App Review's IAP screenshot.
@@ -113,11 +162,11 @@ final class ScreenshotTests: XCTestCase {
         let monthly = app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Premium Monthly")).firstMatch
         _ = monthly.waitForExistence(timeout: 30)
         sleep(2)
-        shot("11-iap-premium-plans")
+        shot("14-iap-premium-plans")
         if monthly.exists {
             monthly.tap()
             sleep(4)
-            shot("12-iap-purchase-sheet")
+            shot("15-iap-purchase-sheet")
         }
     }
 }

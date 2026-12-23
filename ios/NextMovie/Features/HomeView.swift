@@ -45,6 +45,7 @@ struct HomeView: View {
                                         }
                                     }
                                     .padding(.vertical, 4)
+                                    .accessibilityIdentifier("profile-\(member.name)")
                                     .overlay(alignment: .trailing) {
                                         if deletingID == member.id { ProgressView() }
                                     }

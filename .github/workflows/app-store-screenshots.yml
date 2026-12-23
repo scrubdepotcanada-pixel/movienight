@@ -9,6 +9,9 @@ on:
       device:
         description: Simulator device name
         default: iPhone 17 Pro Max
+      tests:
+        description: Tests to run (xcodebuild -only-testing value)
+        default: NextMovieUITests
 
 permissions:
   contents: read
@@ -55,7 +58,7 @@ jobs:
           xcodebuild test \
             -project ios/NextMovie.xcodeproj -scheme NextMovie \
             -destination "id=$UDID" \
-            -only-testing:NextMovieUITests \
+            -only-testing:"${{ inputs.tests }}" \
             -resultBundlePath "$RUNNER_TEMP/Screenshots.xcresult" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tail -n 200
         continue-on-error: true
