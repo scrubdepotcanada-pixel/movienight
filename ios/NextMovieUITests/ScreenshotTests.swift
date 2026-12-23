@@ -117,14 +117,18 @@ final class ScreenshotTests: XCTestCase {
                 _ = tapIfPresent(springboard.buttons["Ask App Not to Track"], timeout: 10)
                 sleep(10)
                 shot("08-rewarded-ad-playing")
-                // Google's test ads can be closed after ~5–30 seconds.
-                for _ in 0..<12 {
-                    sleep(5)
-                    let close = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'close' OR identifier CONTAINS[c] 'close'")).firstMatch
-                    if close.exists && close.isHittable { close.tap(); break }
+                // Google's test ad: wait for "Reward granted", then close it with the ✕ in the top-right corner
+                // (a web element without an accessibility label, so it is tapped by position).
+                let granted = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Reward granted")).firstMatch
+                _ = granted.waitForExistence(timeout: 60)
+                shot("08b-reward-granted")
+                for _ in 0..<5 where !(app.buttons["Done"].exists && app.buttons["Done"].isHittable) {
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.965, dy: 0.044)).tap()
+                    sleep(3)
                 }
-                sleep(5)
+                sleep(4)
                 shot("09-rewarded-unlocked")
+                XCTAssertTrue(app.buttons["Done"].exists && app.buttons["Done"].isHittable, "Rewarded ad: the ad did not close")
                 XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch test ad")).firstMatch.exists,
                                "Rewarded ad: filter still locked after the ad")
             } else {
