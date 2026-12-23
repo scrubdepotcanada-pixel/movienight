@@ -1,5 +1,6 @@
 "use client";
 
+import DataAttribution from "@/components/DataAttribution";
 import HeroSection from "./HeroSection";
 import SocialProofStrip from "./SocialProofStrip";
 import HowItWorksSection from "./HowItWorksSection";
@@ -115,6 +116,7 @@ export default function LandingPage({ onSignIn, onGuest }: LandingPageProps) {
             </p>
           </div>
         </div>
+        <DataAttribution className="mt-8" />
       </footer>
     </div>
   );

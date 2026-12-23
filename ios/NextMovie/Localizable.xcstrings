@@ -6436,6 +6436,94 @@
           }
         }
       }
+    },
+    "About & data sources": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "درباره و منابع داده"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acerca de y fuentes de datos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À propos et sources des données"
+          }
+        }
+      }
+    },
+    "Movie and TV details and posters come from TMDB. Streaming availability data is provided by JustWatch.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اطلاعات و پوستر فیلم‌ها و سریال‌ها از TMDB است. اطلاعات پخش آنلاین را JustWatch ارائه می‌کند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los datos y pósters de películas y series provienen de TMDB. Los datos de disponibilidad en streaming los proporciona JustWatch."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les informations et affiches des films et séries viennent de TMDB. Les données de disponibilité en streaming sont fournies par JustWatch."
+          }
+        }
+      }
+    },
+    "Streaming data: JustWatch": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "داده‌های پخش: JustWatch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de streaming: JustWatch"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Données de streaming : JustWatch"
+          }
+        }
+      }
+    },
+    "Version": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نسخه"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

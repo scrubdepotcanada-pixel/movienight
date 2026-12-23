@@ -1,3 +1,4 @@
+import JustWatchCredit from "@/components/JustWatchCredit";
 import { iranianFilms } from "@/lib/iranian-cinema";
 import { BLOG_POSTS } from "@/lib/blog";
 import { films, guides } from "@/lib/similar-movies";
@@ -157,6 +158,7 @@ export default async function MovieDetailsPage({ params }: Props) {
               ))}
             </dl>
           ) : <p className="mt-3 text-gray-300">No streaming, rental, or purchase listings found for {WATCH_REGIONS[region]}.</p>}
+          <JustWatchCredit className="mt-3" />
           {availability.link?.startsWith("https://www.themoviedb.org/") && (
             <a href={availability.link} className="mt-4 inline-block text-purple-300 underline">See current options</a>
           )}

@@ -194,6 +194,11 @@ struct ResultsView: View {
                 }
                 .disabled(!pending.isEmpty)
             }
+            if !visible.isEmpty {
+                JustWatchCredit()
+                    .frame(maxWidth: .infinity, alignment: .center)
+                    .listRowSeparator(.hidden)
+            }
         }
         .listStyle(.plain)
         .alert("Filters are part of Premium", isPresented: $showLocked) {

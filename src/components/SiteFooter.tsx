@@ -1,5 +1,6 @@
 import LanguageSwitch from "./LanguageSwitch";
 import Link from "next/link";
+import DataAttribution from "./DataAttribution";
 
 export default function SiteFooter() {
   return (
@@ -36,6 +37,7 @@ export default function SiteFooter() {
           Built by thewebguys.ca
         </a>
       </div>
+      <DataAttribution className="mt-6" />
     </footer>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import DataAttribution from "@/components/DataAttribution";
 import { devicePicks, pickKey, updateDevicePick } from "@/lib/device-picks";
 import { useCardSummaries } from "@/components/useCardSummaries";
 import { useWatchRegion } from "@/components/WatchRegionProvider";
@@ -2414,6 +2415,8 @@ export default function ClientPage() {
           )}
         </div>
 
+        <DataAttribution className="px-4 pb-6" />
+
         <div className="sticky bottom-0 z-50 w-full min-w-0 border-t border-gray-800/50 bg-[#0a0a1a]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-[#0a0a1a] before:to-transparent">
           {error && <p role="alert" className="mx-auto mb-2 max-w-4xl text-sm text-red-300">{error}</p>}
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
@@ -3047,6 +3050,7 @@ export default function ClientPage() {
             )}
           </div>
         </div>
+        <DataAttribution className="px-4 pb-8" />
         {showFreeOffers && resultsOffer && <ResultsUpgradeSheet offer={resultsOffer} onClose={() => setResultsOffer(null)} />}
         {rewardOfferNode}
         {toast && <a href="/saved-picks" role="status" className="fixed bottom-6 left-1/2 z-[220] w-max max-w-[90vw] -translate-x-1/2 rounded-xl bg-purple-800 px-5 py-3 text-white shadow-lg">{toast} · View saved picks</a>}

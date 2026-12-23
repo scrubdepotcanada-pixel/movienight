@@ -1,5 +1,6 @@
 "use client";
 
+import JustWatchCredit from "@/components/JustWatchCredit";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -154,6 +155,7 @@ function ResultRow({ item, kind, countryName, expanded, onToggle }: {
               <ProviderGroup label="Rent" list={providers.rent} />
               <ProviderGroup label="Buy" list={providers.buy} />
               {empty && <p className="text-sm text-gray-300">Not available to stream, rent or buy in {countryName} right now.</p>}
+              <JustWatchCredit className="mt-2" />
             </>
           )}
           {kind === "movie" && (

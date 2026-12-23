@@ -1,5 +1,6 @@
 "use client";
 
+import JustWatchCredit from "@/components/JustWatchCredit";
 import { useEffect, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -103,6 +104,7 @@ export function LocalPicker({lang, country, details}: {lang:Translation; country
         </li>;
       })}
     </ol>
+    <JustWatchCredit className="mt-3" />
   </div>;
 
   return <fieldset disabled={busy} className="mt-6 min-w-0 space-y-4 rounded-2xl border border-gray-700 bg-gray-900 p-4 sm:p-6">

@@ -1,3 +1,4 @@
+import JustWatchCredit from "@/components/JustWatchCredit";
 import ContextPremium from "@/components/ContextPremium";
 import { guidePath, streamingGuides } from "@/lib/streaming-guides";
 import { cache } from "react";
@@ -116,6 +117,7 @@ export default async function ProviderDetailPage({ params }: Props) {
           <p className="text-gray-400 text-base leading-relaxed max-w-2xl">
             {description}
           </p>
+          <JustWatchCredit className="mt-2" />
           {guides.map(guide => (
             <Link key={guide.slug} className="mt-3 block text-purple-300 underline" href={guidePath(guide)}>
               {guide.title}

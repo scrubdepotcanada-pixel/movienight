@@ -63,6 +63,7 @@ struct SettingsView: View {
                     Link("Terms of Service", destination: URL(string: "https://www.nextmovie.app/terms")!)
                     Link("Contact support", destination: URL(string: "mailto:support@nextmovie.app")!)
                 }
+                DataSourcesSection()
 
                 Section {
                     if store.guest {

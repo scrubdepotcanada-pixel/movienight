@@ -1,5 +1,6 @@
 "use client";
 
+import JustWatchCredit from "@/components/JustWatchCredit";
 import { useWatchRegion } from "@/components/WatchRegionProvider";
 import { useCardSummaries } from "@/components/useCardSummaries";
 import { devicePicks, pickKey, updateDevicePick } from "@/lib/device-picks";
@@ -179,6 +180,7 @@ export default function SavedPicksPage() {
           </div>
         </li>;
       })}</ul> : <p className="mt-6 text-gray-300">Your saved picks will appear here.</p>)}
+      {list.length > 0 && <JustWatchCredit className="mt-3" />}
       {status==="authenticated" && data?.isPremium && <AlertsPanel alerts={data.alerts} onChange={(alerts)=>setData({...data,alerts})} />}
     </main>
   );

@@ -1,3 +1,4 @@
+import JustWatchCredit from "@/components/JustWatchCredit";
 import { shortlists } from "@/lib/genre-shortlists";
 import ContextPremium from "@/components/ContextPremium";
 import { getWatchRegion } from "@/lib/server-watch-region";
@@ -98,6 +99,7 @@ export default async function GenreDetailPage({ params }: Props) {
             {genre.description} Ratings below are MPAA certifications and TMDB
             audience scores, with streaming availability in {WATCH_REGIONS[region]}.
           </p>
+          <JustWatchCredit className="mt-2" />
         </div>
 
         {/* Picker CTA */}

@@ -1,5 +1,6 @@
 "use client";
 
+import JustWatchCredit from "@/components/JustWatchCredit";
 import { useWatchRegion } from "@/components/WatchRegionProvider";
 
 import { useState } from "react";
@@ -261,6 +262,7 @@ function ResultCard({
                 No streaming options found in your region
               </p>
             )}
+            <JustWatchCredit className="mt-2" />
           </div>
         </div>
       )}

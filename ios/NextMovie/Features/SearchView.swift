@@ -140,7 +140,10 @@ struct WhereToWatchView: View {
                 }
                 Section {
                 } footer: {
-                    Text("Availability for \(countryName). Change your streaming country in Settings.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Availability for \(countryName). Change your streaming country in Settings.")
+                        JustWatchCredit()
+                    }
                 }
             } else if failed {
                 ErrorRetryView(message: String(localized: "Couldn’t check where it’s streaming.", bundle: .app)) { Task { await load() } }
