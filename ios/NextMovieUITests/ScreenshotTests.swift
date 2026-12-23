@@ -67,8 +67,10 @@ final class ScreenshotTests: XCTestCase {
         }
 
         let posters = app.buttons.matching(identifier: "poster-tile")
-        if !posters.firstMatch.waitForExistence(timeout: 120) {
-            _ = tapIfPresent(app.buttons.matching(identifier: "profile-Oreo").firstMatch, timeout: 10)
+        // After saving, the app shows "Who's watching?" or opens the profile straight away.
+        if !posters.firstMatch.waitForExistence(timeout: 15) {
+            let profile = app.staticTexts["Oreo"].firstMatch
+            if profile.waitForExistence(timeout: 60) { profile.tap() }
         }
         XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 120), "Guest flow: poster grid did not load")
         sleep(4)
