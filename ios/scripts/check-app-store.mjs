@@ -24,6 +24,29 @@ try {
     process.exitCode = 1;
   } else {
     console.log("Apple verified Next Movie app access and bundle ID");
+    if (process.argv.includes("--builds")) {
+      const url = new URL("https://api.appstoreconnect.apple.com/v1/builds");
+      url.searchParams.set("filter[app]", "6849292557");
+      url.searchParams.set("sort", "-uploadedDate");
+      url.searchParams.set("limit", "5");
+      url.searchParams.set("include", "preReleaseVersion");
+      const builds = await fetch(url, {
+        headers: { Authorization: "Bearer " + input + "." + signature },
+        redirect: "error", signal: AbortSignal.timeout(20000)
+      });
+      if (!builds.ok) {
+        console.error("::error::Build lookup failed with HTTP " + builds.status);
+        process.exitCode = 1;
+      } else {
+        const { data, included } = await builds.json();
+        if (!data.length) console.log("No builds found");
+        for (const build of data) {
+          const version = included?.find(v => v.id === build.relationships.preReleaseVersion.data.id)?.attributes.version;
+          const { version: number, processingState, expired } = build.attributes;
+          console.log("TestFlight", version, number, processingState, expired ? "expired" : "unexpired");
+        }
+      }
+    }
   }
 } catch {
   console.error("::error::Could not sign or complete App Store Connect lookup");
