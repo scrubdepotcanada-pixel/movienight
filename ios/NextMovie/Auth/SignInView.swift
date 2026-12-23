@@ -20,6 +20,13 @@ struct SignInView: View {
                 .padding(.horizontal)
             Spacer()
 
+            Button("Start as guest") {
+                working = true
+                Task { await store.startGuest(); working = false }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(working)
+
             SignInWithAppleButton(.signIn) { request in
                 request.requestedScopes = [.fullName, .email]
             } onCompletion: { result in

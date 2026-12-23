@@ -37,6 +37,8 @@ private struct LanguageRoot: View {
     var body: some View {
         if store.isSignedIn {
             MainTabView()
+                .task { await store.listenForPurchases() }
+                .task { await store.syncPurchases() }
         } else if !hasSeenWelcome {
             WelcomeView { withAnimation { hasSeenWelcome = true } }
         } else {

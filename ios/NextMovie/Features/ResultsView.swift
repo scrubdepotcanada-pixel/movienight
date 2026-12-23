@@ -1,6 +1,7 @@
 import NextMovieCore
 import SwiftUI
 import GoogleMobileAds
+import AppTrackingTransparency
 import UserMessagingPlatform
 import Observation
 
@@ -641,6 +642,10 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
             try await ConsentForm.loadAndPresentIfRequired(from: nil)
             guard ConsentInformation.shared.canRequestAds,
                   ResultsAds.eligible(member: member, status: store.membership) else { unavailable(); return }
+            if !member.isWholeFamily, let age = member.age, age >= 18,
+               ATTrackingManager.trackingAuthorizationStatus == .notDetermined {
+                _ = await ATTrackingManager.requestTrackingAuthorization()
+            }
             let loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request())
             guard ResultsAds.eligible(member: member, status: store.membership), state.current else {
                 unavailable(); return
