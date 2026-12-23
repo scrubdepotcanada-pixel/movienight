@@ -109,8 +109,13 @@ final class ScreenshotTests: XCTestCase {
             if watch.waitForExistence(timeout: 20) {
                 shot("07-rewarded-offer")
                 watch.tap()
-                app.tap()   // lets the interruption monitor handle a tracking prompt
-                sleep(8)
+                // Google's consent explainer, then Apple's tracking prompt (answered "Ask App Not to Track").
+                if tapIfPresent(app.buttons["Continue"], timeout: 20) {
+                    shot("07b-ad-consent")
+                }
+                let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+                _ = tapIfPresent(springboard.buttons["Ask App Not to Track"], timeout: 10)
+                sleep(10)
                 shot("08-rewarded-ad-playing")
                 // Google's test ads can be closed after ~5–30 seconds.
                 for _ in 0..<12 {
