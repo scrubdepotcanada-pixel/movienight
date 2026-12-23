@@ -125,7 +125,7 @@ struct PremiumPlansView: View {
                     Text("All filters, Family Swipe and streaming alerts. No rewarded ads.")
                     if store.membership?.isPremium == true {
                         Label("Premium active", systemImage: "checkmark.circle.fill")
-                    } else if store.guest {
+                    } else if store.guest && !ScreenshotMode.plans {
                         Text("Sign in with Apple or Google to subscribe.")
                     } else {
                         ForEach(products, id: \.id) { product in
@@ -134,7 +134,7 @@ struct PremiumPlansView: View {
                                     Text(product.displayName).font(.headline)
                                     Text(product.displayPrice + period(product))
                                 }
-                            }.disabled(working || !store.offersCheckout)
+                            }.disabled(working || !(store.offersCheckout || ScreenshotMode.plans))
                         }
                     }
                     if working { ProgressView() }
@@ -164,7 +164,7 @@ struct PremiumPlansView: View {
     }
 
     private func load() async {
-        guard store.offersCheckout else { return }
+        guard store.offersCheckout || ScreenshotMode.plans else { return }
         working = true
         defer { working = false }
         do {

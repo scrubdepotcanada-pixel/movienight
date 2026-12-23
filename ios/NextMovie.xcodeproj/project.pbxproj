@@ -16,6 +16,7 @@
 		6B5489181DE417BFA255BBE1 /* NextMovieCore in Frameworks */ = {isa = PBXBuildFile; productRef = 84AC852A163769002E317773 /* NextMovieCore */; };
 		6BD19097925F2A9C65380661 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = F56A504986C30E25F2E22CCA /* GoogleMobileAds */; };
 		73034222CC6E224C17E82C74 /* LoadingPicksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5666184F65E319E2C2B35BAF /* LoadingPicksView.swift */; };
+		736461AE43C5F32DD6448DD0 /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07A6BD51BE00644453F1DC39 /* ScreenshotTests.swift */; };
 		746493360E5D4F969B566D40 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7981D94F8EE07A7B506A1173 /* Localization.swift */; };
 		7AEA63A330C119363E58FD70 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */; };
 		88928CC4E9CF934EDB8E4011 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 666EC109CC7E080DFD824516 /* Keychain.swift */; };
@@ -33,9 +34,21 @@
 		F7DDDA8B81C5AEBE0883D3B9 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C779BB132032D5BC89D0E6C9 /* HomeView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		7AA76BB0D20869DD78C49512 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B14E2BECAE7310506145F1B2 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 85F1489EF1EEB9352A6AA702;
+			remoteInfo = NextMovie;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		07A6BD51BE00644453F1DC39 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		1ADDECAACFC94AEAB953F52F /* CategoryLimitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryLimitSheet.swift; sourceTree = "<group>"; };
 		22088150E29149A140B4D5C6 /* NextMovieCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextMovieCore; path = NextMovieCore; sourceTree = SOURCE_ROOT; };
+		231D8B3D31B3A2B9818704D4 /* NextMovieUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NextMovieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		2CB1E6A43D50103EB0F10A4E /* NextMovie.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = NextMovie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3AC378F87132D5046F9A5074 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
@@ -80,6 +93,7 @@
 			isa = PBXGroup;
 			children = (
 				2CB1E6A43D50103EB0F10A4E /* NextMovie.app */,
+				231D8B3D31B3A2B9818704D4 /* NextMovieUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -113,11 +127,20 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		7E576654A6638C5EEEE99536 /* NextMovieUITests */ = {
+			isa = PBXGroup;
+			children = (
+				07A6BD51BE00644453F1DC39 /* ScreenshotTests.swift */,
+			);
+			path = NextMovieUITests;
+			sourceTree = "<group>";
+		};
 		8982287708123BD4F6DC0EC5 = {
 			isa = PBXGroup;
 			children = (
 				C2FC3E02A4AB3CD320665D9E /* Config */,
 				DE40B22692D401CF0D58B39B /* NextMovie */,
+				7E576654A6638C5EEEE99536 /* NextMovieUITests */,
 				5B7CBEC38FF53523FDD1C30A /* Packages */,
 				24BEC0E4AF7F3C3EFF5FBD48 /* Products */,
 			);
@@ -175,6 +198,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		1F405630F499D69ACFA6495E /* NextMovieUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 368C361D12CC5662843BF6CA /* Build configuration list for PBXNativeTarget "NextMovieUITests" */;
+			buildPhases = (
+				18D717EEB2BF95920C063BE4 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				17F9A82FC83AA998400F6815 /* PBXTargetDependency */,
+			);
+			name = NextMovieUITests;
+			packageProductDependencies = (
+			);
+			productName = NextMovieUITests;
+			productReference = 231D8B3D31B3A2B9818704D4 /* NextMovieUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		85F1489EF1EEB9352A6AA702 /* NextMovie */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 9DD9C5A21F5C6A2451B59B59 /* Build configuration list for PBXNativeTarget "NextMovie" */;
@@ -206,6 +247,11 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					1F405630F499D69ACFA6495E = {
+						DevelopmentTeam = AU775HR459;
+						ProvisioningStyle = Automatic;
+						TestTargetID = 85F1489EF1EEB9352A6AA702;
+					};
 					85F1489EF1EEB9352A6AA702 = {
 						DevelopmentTeam = AU775HR459;
 						ProvisioningStyle = Automatic;
@@ -235,6 +281,7 @@
 			projectRoot = "";
 			targets = (
 				85F1489EF1EEB9352A6AA702 /* NextMovie */,
+				1F405630F499D69ACFA6495E /* NextMovieUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -278,9 +325,45 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		18D717EEB2BF95920C063BE4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				736461AE43C5F32DD6448DD0 /* ScreenshotTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		17F9A82FC83AA998400F6815 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 85F1489EF1EEB9352A6AA702 /* NextMovie */;
+			targetProxy = 7AA76BB0D20869DD78C49512 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		2A70C5D38AAA5204C8226C18 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = AU775HR459;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.nextmovie.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = NextMovie;
+			};
+			name = Release;
+		};
 		2B5A36726BCDC2C165B8EEDC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -384,6 +467,26 @@
 			};
 			name = Release;
 		};
+		91C2A4F87A5B52D25BB584C5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = AU775HR459;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = app.nextmovie.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = NextMovie;
+			};
+			name = Debug;
+		};
 		CB7FA501B1133FB6E4937819 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = A4C3072641F418E24DCBFFDB /* App.xcconfig */;
@@ -451,6 +554,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		368C361D12CC5662843BF6CA /* Build configuration list for PBXNativeTarget "NextMovieUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				91C2A4F87A5B52D25BB584C5 /* Debug */,
+				2A70C5D38AAA5204C8226C18 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		9DD9C5A21F5C6A2451B59B59 /* Build configuration list for PBXNativeTarget "NextMovie" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

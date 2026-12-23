@@ -23,7 +23,11 @@ targets:
   NextMovie:
     type: application
     platform: iOS
-    scheme: {}
+    scheme:
+      testTargets:
+        - NextMovieUITests
+      # Local StoreKit products for simulator runs and the screenshot UI tests (no App Store account needed).
+      storeKitConfiguration: Config/NextMovie.storekit
     sources:
       - path: NextMovie
     dependencies:
@@ -64,3 +68,19 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: AU775HR459
+  NextMovieUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: NextMovieUITests
+    dependencies:
+      - target: NextMovie
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.nextmovie.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: AU775HR459
+        TEST_TARGET_NAME: NextMovie

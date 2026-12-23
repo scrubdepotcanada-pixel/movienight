@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Links between locales must reload the document to reset HTML language and direction. */
+import DataAttribution from "@/components/DataAttribution";
 import { persianGuides, guidePathFa } from "@/lib/persian-guides";
 import { farhadiPath, farhadiTitles } from "@/lib/farhadi";
 import { iranCopy } from "@/lib/iranian-cinema";
@@ -116,5 +117,6 @@ export default async function LocalPage(props: Props) {
       <a href={home+"/faq"}>{t.faq}</a><a href="/">{t.advanced}</a><PremiumLink lang={lang} />
       <a href="/privacy">Privacy (EN)</a><a href="/terms">Terms (EN)</a>
     </footer>
+    <div dir="ltr" lang="en"><DataAttribution className="mt-6" /></div>
   </main>;
 }

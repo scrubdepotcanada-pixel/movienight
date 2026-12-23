@@ -47,9 +47,19 @@ private struct LanguageRoot: View {
     }
 }
 
+/// Debug-only launch switches used by the App Store screenshot UI tests. Compiled out of App Store builds.
+enum ScreenshotMode {
+    #if DEBUG
+    static let plans = ProcessInfo.processInfo.arguments.contains("-ScreenshotPlans")
+    #else
+    static let plans = false
+    #endif
+}
+
 struct MainTabView: View {
     @Environment(SessionStore.self) private var store
     @Environment(\.scenePhase) private var phase
+    @State private var screenshotPlans = ScreenshotMode.plans
     var body: some View {
         TabView {
             HomeView()
@@ -64,5 +74,6 @@ struct MainTabView: View {
         .task(id: phase) {
             if phase == .active { await store.refreshMembership() }
         }
+        .sheet(isPresented: $screenshotPlans) { PremiumPlansView() }
     }
 }
