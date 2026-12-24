@@ -55,6 +55,15 @@ final class ScreenshotTests: XCTestCase {
         if app.buttons["Start as guest"].waitForExistence(timeout: 20) {
             app.buttons["Start as guest"].tap()
         }
+        // Home tab: Tonight's pick and Trending now.
+        let tonight = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Tonight")).firstMatch
+        XCTAssertTrue(tonight.waitForExistence(timeout: 90), "Home: Tonight's pick did not load")
+        sleep(5)
+        shot("00-home")
+        app.swipeUp()
+        sleep(2)
+        shot("00-home-trending")
+        app.tabBars.buttons["Pick"].tap()
         if tapIfPresent(app.buttons["Create a profile"], timeout: 60) {
             let name = app.textFields["Name"]
             XCTAssertTrue(name.waitForExistence(timeout: 15))

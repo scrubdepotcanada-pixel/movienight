@@ -222,6 +222,15 @@ public struct APIClient: Sendable {
         try await send("POST", "/api/mobile/guest", authenticated: false)
     }
 
+    /// Tonight's pick and a trending row for a Home tab, within `maxRating` (family-safe PG by default).
+    /// `seed` (a title the viewer liked) personalizes "For you".
+    public func home(tab: HomeTab, maxRating: MaxRating? = nil, seed: (id: Int, kind: MediaKind)? = nil) async throws -> HomeFeed {
+        var query = [URLQueryItem(name: "tab", value: tab.rawValue)]
+        if let maxRating { query.append(URLQueryItem(name: "maxRating", value: maxRating.rawValue)) }
+        if let seed { query.append(URLQueryItem(name: "seed", value: "\(seed.kind.rawValue):\(seed.id)")) }
+        return try await send("GET", "/api/home", query: query)
+    }
+
     public func purchaseToken() async throws -> UUID {
         struct Result: Decodable { let token: UUID }
         let value: Result = try await send("GET", "/api/mobile/purchases")

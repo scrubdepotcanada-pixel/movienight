@@ -60,16 +60,24 @@ struct MainTabView: View {
     @Environment(SessionStore.self) private var store
     @Environment(\.scenePhase) private var phase
     @State private var screenshotPlans = ScreenshotMode.plans
+    @State private var selectedTab = 0
     var body: some View {
-        TabView {
+        TabView(selection: $selectedTab) {
+            DiscoverHomeView(onPick: { selectedTab = 1 })
+                .tabItem { Label("Home", systemImage: "house") }
+                .tag(0)
             HomeView()
                 .tabItem { Label("Pick", systemImage: "popcorn") }
+                .tag(1)
             SearchView()
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                .tag(2)
             SavedPicksView()
                 .tabItem { Label("Saved", systemImage: "heart") }
+                .tag(3)
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
+                .tag(4)
         }
         .task(id: phase) {
             if phase == .active { await store.refreshMembership() }

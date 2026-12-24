@@ -560,3 +560,28 @@ final class RewardedUnitTests: XCTestCase {
         XCTAssertNil(ResultsAds.rewardedUnit(configured: "ca-app-pub-7449494514130870~2804082997", useTestAds: false))
     }
 }
+
+final class HomeFeedTests: XCTestCase {
+    override func setUp() { StubProtocol.replies = [:]; StubProtocol.requests = []; StubProtocol.bodies = [] }
+
+    func testHomeFeedDecodesAndSendsTabRatingSeed() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        let client = APIClient(baseURL: URL(string: "https://example.test")!, urlSession: URLSession(configuration: config))
+        StubProtocol.replies["GET /api/home"] = .init(status: 200, body: """
+        {"tab":"movies","region":"US","pick":{"id":693134,"kind":"movie","title":"Dune: Part Two","poster_path":"/p.jpg",
+        "backdrop_path":"/b.jpg","release_date":"2024-02-27","genre_ids":[878,12],"vote_average":8.1,"overview":"x","certification":"PG-13"},
+        "trending":[{"id":1396,"kind":"show","title":"Bluey","poster_path":"/q.jpg","backdrop_path":null,"release_date":"2018-10-01",
+        "genre_ids":[16,10751],"vote_average":8.7,"overview":"y","certification":"TV-Y"}]}
+        """)
+        let feed = try await client.home(tab: .movies, maxRating: .pg13, seed: (id: 27205, kind: .movie))
+        XCTAssertEqual(feed.pick?.title, "Dune: Part Two")
+        XCTAssertEqual(feed.pick?.year, "2024")
+        XCTAssertEqual(feed.pick?.backdropURL()?.absoluteString, "https://image.tmdb.org/t/p/w1280/b.jpg")
+        XCTAssertEqual(feed.pick?.genres.map(\.name), ["Sci-Fi", "Adventure"])
+        XCTAssertEqual(feed.trending.first?.kind, .show)
+        XCTAssertEqual(feed.trending.first?.genres.map(\.name), ["Animation", "Family"])
+        let query = StubProtocol.requests.last?.url?.query ?? ""
+        XCTAssertTrue(query.contains("tab=movies") && query.contains("maxRating=PG-13") && query.contains("seed=movie:27205"), query)
+    }
+}

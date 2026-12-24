@@ -1,0 +1,247 @@
+import NextMovieCore
+import SwiftUI
+
+/// The Home tab: "What are we watching tonight?" with Tonight's pick, a trending row and a way into Pick 3.
+/// Uses the website's purple-to-pink brand colors. Family-safe by default (the Whole Family age cap).
+struct DiscoverHomeView: View {
+    @Environment(SessionStore.self) private var store
+    /// Switches the app to the Pick tab.
+    let onPick: () -> Void
+
+    @State private var tab: HomeTab = .forYou
+    @State private var feeds: [HomeTab: HomeFeed] = [:]
+    @State private var failed = false
+    @State private var cap: MaxRating = .pg
+    @State private var seed: (id: Int, kind: MediaKind)?
+    @State private var saved = Set<String>()
+    @State private var prepared = false
+
+    static let brand = LinearGradient(colors: [Color(red: 0.75, green: 0.52, blue: 0.99), Color(red: 0.96, green: 0.45, blue: 0.71)],
+                                      startPoint: .leading, endPoint: .trailing)
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    header
+                    tabs
+                    content
+                    pickCard
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 24)
+            }
+            .navigationDestination(for: HomeTitle.self) { title in
+                WhereToWatchView(movie: title.movie, kind: title.kind)
+            }
+            .refreshable { await load(force: true) }
+        }
+        .task { await prepare() }
+        .task(id: tab) { await load() }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "Next Movie")
+                .font(.title3.weight(.heavy))
+                .foregroundStyle(Self.brand)
+                .accessibilityAddTraits(.isHeader)
+            Text("What are we watching tonight?")
+                .font(.largeTitle.bold())
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Less scrolling. More watching.")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.top, 8)
+    }
+
+    private var tabs: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(HomeTab.allCases) { option in
+                    Button { tab = option } label: {
+                        Text(NSLocalizedString(option.label, bundle: .app, comment: "Home tab"))
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 40)
+                            .foregroundStyle(tab == option ? Color.white : Color.primary)
+                            .background(tab == option ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(white: 0.16)),
+                                        in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(tab == option ? .isSelected : [])
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let feed = feeds[tab] {
+            if let pick = feed.pick { hero(pick) }
+            if !feed.trending.isEmpty { trending(feed.trending) }
+            if feed.pick == nil && feed.trending.isEmpty {
+                Text("Nothing to show here right now.").foregroundStyle(.secondary)
+            }
+        } else if failed {
+            ErrorRetryView(message: String(localized: "Couldn’t load tonight’s picks.", bundle: .app)) {
+                Task { await load(force: true) }
+            }
+        } else {
+            RoundedRectangle(cornerRadius: 24).fill(Color(white: 0.12)).frame(height: 420)
+                .overlay(ProgressView())
+                .accessibilityLabel(Text("Loading"))
+        }
+    }
+
+    private func hero(_ pick: HomeTitle) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            AsyncImage(url: pick.backdropURL()) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                Color(white: 0.12)
+            }
+            .frame(height: 440)
+            .frame(maxWidth: .infinity)
+            .clipped()
+            .accessibilityHidden(true)
+
+            LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Label("TONIGHT’S PICK", systemImage: "sparkles")
+                    .font(.caption.weight(.bold))
+                    .tracking(1.5)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(.black.opacity(0.55), in: Capsule())
+                Spacer()
+                Text(pick.title)
+                    .font(.system(size: 34, weight: .heavy))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                Text(facts(pick))
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.85))
+                HStack(spacing: 12) {
+                    NavigationLink(value: pick) {
+                        Text("Explore").font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Self.brand, in: RoundedRectangle(cornerRadius: 14))
+                            .foregroundStyle(.white)
+                    }
+                    saveButton(pick)
+                }
+            }
+            .padding(20)
+            .foregroundStyle(.white)
+        }
+        .frame(height: 440)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func saveButton(_ title: HomeTitle) -> some View {
+        let isSaved = saved.contains(key(title))
+        return Button { Task { await toggleSave(title) } } label: {
+            Image(systemName: isSaved ? "heart.fill" : "plus")
+                .font(.title3.weight(.semibold))
+                .frame(width: 56, height: 50)
+                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 14))
+                .foregroundStyle(isSaved ? Color.pink : Color.white)
+        }
+        .accessibilityLabel(isSaved ? Text("Saved") : Text("Save"))
+    }
+
+    private func trending(_ titles: [HomeTitle]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Trending now").font(.title2.bold())
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(titles) { title in
+                        NavigationLink(value: title) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                PosterView(movie: title.movie, width: 342)
+                                    .frame(width: 130, height: 195)
+                                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                                Text(title.title).font(.footnote.weight(.semibold)).lineLimit(1)
+                                Text(facts(title, genres: 1)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            .frame(width: 130)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            JustWatchCredit()
+        }
+    }
+
+    private var pickCard: some View {
+        Button(action: onPick) {
+            HStack(spacing: 14) {
+                Image("PopcornMascot").resizable().scaledToFit().frame(width: 44, height: 62).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Get picks made for you").font(.headline)
+                    Text("Pick 3 favorites and we’ll find what to watch next.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            }
+            .padding(16)
+            .background(Color.accentColor.opacity(0.18), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.accentColor.opacity(0.6)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home-pick-3")
+    }
+
+    // MARK: - Data
+
+    private func facts(_ title: HomeTitle, genres count: Int = 2) -> String {
+        ([title.year] + title.genres.prefix(count).map { Optional($0.localizedName) }).compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func key(_ title: HomeTitle) -> String { "\(title.kind.rawValue)-\(title.id)" }
+
+    /// Family-safe cap from the family's profiles, and a "For you" seed from the latest saved pick.
+    private func prepare() async {
+        guard !prepared else { return }
+        prepared = true
+        if let members = try? await store.call({ try await $0.members() }), !members.isEmpty {
+            cap = Member.wholeFamily(members).effectiveMaxRating
+        }
+        if let savedPicks = try? await store.call({ try await $0.savedPicks() }) {
+            saved = Set(savedPicks.picks.map { "\($0.kind.rawValue)-\($0.id)" })
+            if let latest = savedPicks.picks.first { seed = (latest.id, latest.kind) }
+        }
+        await load(force: true)
+    }
+
+    private func load(force: Bool = false) async {
+        guard force || feeds[tab] == nil else { return }
+        let current = tab
+        let rating = cap
+        let forYouSeed = current == .forYou ? seed : nil
+        failed = false
+        do {
+            let feed = try await store.call { client in try await client.home(tab: current, maxRating: rating, seed: forYouSeed) }
+            feeds[current] = feed
+        } catch {
+            if !Task.isCancelled && feeds[current] == nil { failed = true }
+        }
+    }
+
+    private func toggleSave(_ title: HomeTitle) async {
+        let pick = SavedPick(id: title.id, title: title.title, kind: title.kind)
+        let wasSaved = saved.contains(key(title))
+        if wasSaved { saved.remove(key(title)) } else { saved.insert(key(title)) }
+        do {
+            if wasSaved { try await store.call { try await $0.removeSaved(pick) } }
+            else { try await store.call { try await $0.save(pick) } }
+        } catch {
+            if wasSaved { saved.insert(key(title)) } else { saved.remove(key(title)) }
+        }
+    }
+}
