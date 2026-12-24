@@ -95,49 +95,54 @@ struct DiscoverHomeView: View {
     }
 
     private func hero(_ pick: HomeTitle) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            AsyncImage(url: pick.backdropURL()) { image in
-                image.resizable().scaledToFill()
-            } placeholder: {
-                Color(white: 0.12)
-            }
-            .frame(height: 440)
+        // A fixed-size card: the backdrop fills it without widening the screen.
+        Color(white: 0.12)
             .frame(maxWidth: .infinity)
-            .clipped()
-            .accessibilityHidden(true)
-
-            LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom)
-
-            VStack(alignment: .leading, spacing: 12) {
+            .frame(height: 440)
+            .overlay {
+                AsyncImage(url: pick.backdropURL()) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Color(white: 0.12)
+                }
+                .accessibilityHidden(true)
+            }
+            .overlay {
+                LinearGradient(colors: [.clear, .black.opacity(0.35), .black.opacity(0.92)], startPoint: .top, endPoint: .bottom)
+            }
+            .overlay(alignment: .topLeading) {
                 Label("TONIGHT’S PICK", systemImage: "sparkles")
                     .font(.caption.weight(.bold))
                     .tracking(1.5)
                     .padding(.horizontal, 12).padding(.vertical, 7)
                     .background(.black.opacity(0.55), in: Capsule())
-                Spacer()
-                Text(pick.title)
-                    .font(.system(size: 34, weight: .heavy))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                Text(facts(pick))
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.85))
-                HStack(spacing: 12) {
-                    NavigationLink(value: pick) {
-                        Text("Explore").font(.headline)
-                            .frame(maxWidth: .infinity, minHeight: 50)
-                            .background(Self.brand, in: RoundedRectangle(cornerRadius: 14))
-                            .foregroundStyle(.white)
-                    }
-                    saveButton(pick)
-                }
+                    .foregroundStyle(.white)
+                    .padding(20)
             }
-            .padding(20)
-            .foregroundStyle(.white)
-        }
-        .frame(height: 440)
-        .clipShape(RoundedRectangle(cornerRadius: 24))
-        .accessibilityElement(children: .contain)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(pick.title)
+                        .font(.system(size: 34, weight: .heavy))
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                    Text(facts(pick))
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.85))
+                    HStack(spacing: 12) {
+                        NavigationLink(value: pick) {
+                            Text("Explore").font(.headline)
+                                .frame(maxWidth: .infinity, minHeight: 50)
+                                .background(Self.brand, in: RoundedRectangle(cornerRadius: 14))
+                                .foregroundStyle(.white)
+                        }
+                        saveButton(pick)
+                    }
+                }
+                .padding(20)
+                .foregroundStyle(.white)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .accessibilityElement(children: .contain)
     }
 
     private func saveButton(_ title: HomeTitle) -> some View {

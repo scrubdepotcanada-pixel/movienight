@@ -163,8 +163,10 @@ final class ScreenshotTests: XCTestCase {
             if tapIfPresent(result, timeout: 20) {
                 sleep(6)
                 shot("11-where-to-watch")
-                XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "JustWatch")).firstMatch.exists,
-                              "Where to watch: JustWatch credit missing")
+                // The JustWatch credit is the list's last line.
+                let credit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "JustWatch")).firstMatch
+                for _ in 0..<4 where !credit.exists { app.swipeUp(); sleep(1) }
+                XCTAssertTrue(credit.exists, "Where to watch: JustWatch credit missing")
             } else {
                 XCTFail("Search: no result row for Inside Out 2")
             }

@@ -1,0 +1,5 @@
+// Debug builds (Xcode runs and simulator tests) use Google's test AdMob app and rewarded unit.
+// Release / App Store builds use App.xcconfig's real Next Movie IDs; the TestFlight workflow enforces that.
+#include "App.xcconfig"
+ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
+ADMOB_REWARDED_UNIT = ca-app-pub-3940256099942544/1712485313

@@ -2,8 +2,8 @@
 // Optional local overrides go in Secrets.xcconfig (git-ignored).
 GOOGLE_IOS_CLIENT_ID = REPLACE_ME.apps.googleusercontent.com
 GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
-// The app uses Google’s sample rewarded unit in ALL builds until launch.
-// Google sample app and rewarded unit for test builds only.
+// Real Next Movie AdMob app and rewarded unit for Release / App Store builds.
+// Debug builds override these with Google's test IDs in Debug.xcconfig.
 ADMOB_APP_ID = ca-app-pub-7449494514130870~2804082997
 ADMOB_REWARDED_UNIT = ca-app-pub-7449494514130870/8479594851
 #include? "Secrets.xcconfig"

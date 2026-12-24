@@ -8,7 +8,7 @@ options:
     iOS: "17.0"
   createIntermediateGroups: true
 configFiles:
-  Debug: Config/App.xcconfig
+  Debug: Config/Debug.xcconfig
   Release: Config/App.xcconfig
 packages:
   GoogleMobileAds:

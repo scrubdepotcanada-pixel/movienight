@@ -64,6 +64,7 @@
 		8032102BA217E971E8D40FD7 /* MoodSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodSearchView.swift; sourceTree = "<group>"; };
 		8953D7DE64CD7298BEF992A9 /* ResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsView.swift; sourceTree = "<group>"; };
 		9B33D008182AAAFC5B1D4506 /* DataSources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataSources.swift; sourceTree = "<group>"; };
+		9F25E08CCDB82C3ED33225AD /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		A4C3072641F418E24DCBFFDB /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		B69521C0700879FC5A7EBEB3 /* PickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PickerView.swift; sourceTree = "<group>"; };
 		C4EC676BD915B8BB104A9BF4 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
@@ -152,6 +153,7 @@
 			isa = PBXGroup;
 			children = (
 				A4C3072641F418E24DCBFFDB /* App.xcconfig */,
+				9F25E08CCDB82C3ED33225AD /* Debug.xcconfig */,
 			);
 			path = Config;
 			sourceTree = "<group>";
@@ -493,7 +495,7 @@
 		};
 		CB7FA501B1133FB6E4937819 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = A4C3072641F418E24DCBFFDB /* App.xcconfig */;
+			baseConfigurationReference = 9F25E08CCDB82C3ED33225AD /* Debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
