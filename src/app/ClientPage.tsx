@@ -13,6 +13,7 @@ import { getUpgradePlacement, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPic
 import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
 import WelcomeCard from "@/components/WelcomeCard";
+import HomeDiscover from "@/components/HomeDiscover";
 import RewardedOffer from "@/components/RewardedOffer";
 import AdSlot from "@/components/AdSlot";
 import { ADSENSE_RESULTS_SLOT, REWARDED_ADS_ENABLED, adsAllowedFor, localDay, trackReward } from "@/lib/web-ads";
@@ -605,7 +606,11 @@ export default function ClientPage() {
   }
 
   async function saveResult(movie: Movie) {
-    const pick: SavedPick = { id: movie.id, title: movie.title, kind: contentType };
+    await savePick({ id: movie.id, title: movie.title, kind: contentType });
+  }
+
+  async function savePick(pick: SavedPick) {
+    const movie = { title: pick.title };
     trackResults("tap", "save_heart");
     setSaveError("");
     const key=pickKey(pick);
@@ -2113,7 +2118,18 @@ export default function ClientPage() {
 
           <WelcomeCard />
 
-          <div className="text-center mb-4">
+          <HomeDiscover
+            maxRating={everyone ? "PG" : selectedMember ? (selectedMember.max_rating || defaultMaxRatingForAge(selectedMember.age) || "PG") : (guestRatingTouched ? guestMaxRating : "PG")}
+            seed={(() => {
+              const [kind, id] = ([...savedKeys][0] ?? "").split("-");
+              return (kind === "movie" || kind === "show") && Number(id) > 0 ? { kind, id: Number(id), title: "" } : null;
+            })()}
+            savedKeys={savedKeys}
+            onSave={(pick) => void savePick(pick)}
+            onPick={() => document.getElementById("picker-start")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+          />
+
+          <div id="picker-start" className="text-center mb-4 scroll-mt-24">
             <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
               Find something to watch
             </h2>

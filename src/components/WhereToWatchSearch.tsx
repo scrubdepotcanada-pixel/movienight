@@ -32,9 +32,11 @@ interface Providers {
 const IMAGE = "https://image.tmdb.org/t/p";
 
 /** Search any movie or show and see where it streams, rents or sells in the visitor's country. */
-export default function WhereToWatchSearch({ countryName }: { countryName: string }) {
-  const [kind, setKind] = useState<Kind>("movie");
-  const [query, setQuery] = useState("");
+export default function WhereToWatchSearch({ countryName, initialQuery = "", initialKind = "movie" }: {
+  countryName: string; initialQuery?: string; initialKind?: Kind;
+}) {
+  const [kind, setKind] = useState<Kind>(initialKind);
+  const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<Result[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
