@@ -58,18 +58,34 @@ function toTitle(raw: Record<string, unknown>, fallbackKind: "movie" | "show"): 
   };
 }
 
+async function pages(path: string, kind: "movie" | "show", locale?: string) {
+  const sep = path.includes("?") ? "&" : "?";
+  const results = await Promise.all([1, 2].map((page) => tmdb(`${path}${sep}page=${page}`, locale)));
+  return results.flat().map((r) => toTitle(r, kind));
+}
+
+/** Popular titles already rated within the cap, to fill rows when trending is mostly PG-13/R. */
+function familyTopUp(tab: HomeTab, maxRating: MaxRating | null, region: string, locale?: string) {
+  if (!maxRating || ["R", "NC-17", "ALL"].includes(maxRating)) return Promise.resolve([] as (HomeTitle | null)[]);
+  if (tab === "shows") return pages("/discover/tv?with_genres=10751|16&sort_by=popularity.desc&vote_count.gte=50", "show", locale);
+  const theaters = tab === "theaters"
+    ? `&with_release_type=3|2&release_date.gte=${new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10)}&region=${encodeURIComponent(region)}`
+    : "";
+  return pages(`/discover/movie?certification_country=US&certification.lte=${encodeURIComponent(maxRating)}&sort_by=popularity.desc&vote_count.gte=${theaters ? 0 : 100}${theaters}`, "movie", locale);
+}
+
 async function source(tab: HomeTab, region: string, seed: { id: number; kind: "movie" | "show" } | null, locale?: string) {
   switch (tab) {
-    case "movies": return (await tmdb("/trending/movie/week", locale)).map((r) => toTitle(r, "movie"));
-    case "shows": return (await tmdb("/trending/tv/week", locale)).map((r) => toTitle(r, "show"));
-    case "theaters": return (await tmdb(`/movie/now_playing?region=${encodeURIComponent(region)}`, locale)).map((r) => toTitle(r, "movie"));
+    case "movies": return pages("/trending/movie/week", "movie", locale);
+    case "shows": return pages("/trending/tv/week", "show", locale);
+    case "theaters": return pages(`/movie/now_playing?region=${encodeURIComponent(region)}`, "movie", locale);
     case "for-you": {
       if (seed) {
         const path = seed.kind === "show" ? `/tv/${seed.id}/recommendations` : `/movie/${seed.id}/recommendations`;
         const recommended = (await tmdb(path, locale)).map((r) => toTitle(r, seed.kind));
         if (recommended.filter(Boolean).length >= 6) return recommended;
       }
-      return (await tmdb("/trending/all/week", locale)).map((r) => toTitle(r, "movie"));
+      return pages("/trending/all/week", "movie", locale);
     }
   }
 }
@@ -78,15 +94,22 @@ async function source(tab: HomeTab, region: string, seed: { id: number; kind: "m
 export async function homeFeed(tab: HomeTab, options: {
   region: string; maxRating: MaxRating | null; seed: { id: number; kind: "movie" | "show" } | null; locale?: string;
 }): Promise<HomeFeed> {
-  const candidates = (await source(tab, options.region, options.seed, options.locale))
+  const seen = new Set<string>();
+  const usable = (titles: (HomeTitle | null)[]) => titles
     .filter((title): title is HomeTitle => title !== null)
     .filter((title) => !(options.seed && title.id === options.seed.id && title.kind === options.seed.kind))
-    .slice(0, 16);
-  const rated = await Promise.all(candidates.map(async (title) => ({
+    .filter((title) => { const key = `${title.kind}-${title.id}`; if (seen.has(key)) return false; seen.add(key); return true; });
+  const rate = (titles: HomeTitle[]) => Promise.all(titles.map(async (title) => ({
     ...title,
     certification: await (title.kind === "show" ? getTVShowCertification(title.id) : getMovieCertification(title.id)).catch(() => ""),
   })));
-  const allowed = rated.filter((title) => isMovieAllowed(title.certification, options.maxRating));
+
+  let allowed = (await rate(usable(await source(tab, options.region, options.seed, options.locale)).slice(0, 30)))
+    .filter((title) => isMovieAllowed(title.certification, options.maxRating));
+  if (allowed.length < 10) {
+    const extra = usable(await familyTopUp(tab, options.maxRating, options.region, options.locale)).slice(0, 24);
+    allowed = allowed.concat((await rate(extra)).filter((title) => isMovieAllowed(title.certification, options.maxRating)));
+  }
   const pick = allowed.find((title) => title.backdrop_path) ?? null;
   return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, 12) };
 }
