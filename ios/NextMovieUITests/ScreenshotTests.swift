@@ -105,7 +105,7 @@ final class ScreenshotTests: XCTestCase {
 
         // Rewarded test ad: unlock Runtime for today.
         if tapIfPresent(app.buttons["filter-runtime"], timeout: 10) {
-            let watch = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch test ad")).firstMatch
+            let watch = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch a short ad")).firstMatch
             if watch.waitForExistence(timeout: 20) {
                 shot("07-rewarded-offer")
                 watch.tap()
@@ -129,11 +129,11 @@ final class ScreenshotTests: XCTestCase {
                 sleep(4)
                 shot("09-rewarded-unlocked")
                 XCTAssertTrue(app.buttons["Done"].exists && app.buttons["Done"].isHittable, "Rewarded ad: the ad did not close")
-                XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch test ad")).firstMatch.exists,
+                XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Watch a short ad")).firstMatch.exists,
                                "Rewarded ad: filter still locked after the ad")
             } else {
                 shot("07-rewarded-offer-missing")
-                XCTFail("Rewarded ad: no 'Watch test ad' button for an adult guest profile")
+                XCTFail("Rewarded ad: no 'Watch a short ad' button for an adult guest profile")
             }
             _ = tapIfPresent(app.buttons["Done"], timeout: 5)
         } else {

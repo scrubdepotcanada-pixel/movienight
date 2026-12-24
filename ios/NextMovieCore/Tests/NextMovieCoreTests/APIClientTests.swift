@@ -547,3 +547,16 @@ extension APIClientTests {
         XCTAssertEqual(try json(3)["enabled"] as? Bool, true)
     }
 }
+
+final class RewardedUnitTests: XCTestCase {
+    func testRealUnitInAppStoreBuildsTestUnitInDebug() {
+        let real = "ca-app-pub-7449494514130870/8479594851"
+        XCTAssertEqual(ResultsAds.rewardedUnit(configured: real, useTestAds: true), ResultsAds.testUnit)
+        XCTAssertEqual(ResultsAds.rewardedUnit(configured: real, useTestAds: false), real)
+        // Never ship Google's test unit, an unset build setting or a malformed value as a live unit.
+        XCTAssertNil(ResultsAds.rewardedUnit(configured: ResultsAds.testUnit, useTestAds: false))
+        XCTAssertNil(ResultsAds.rewardedUnit(configured: "$(ADMOB_REWARDED_UNIT)", useTestAds: false))
+        XCTAssertNil(ResultsAds.rewardedUnit(configured: nil, useTestAds: false))
+        XCTAssertNil(ResultsAds.rewardedUnit(configured: "ca-app-pub-7449494514130870~2804082997", useTestAds: false))
+    }
+}

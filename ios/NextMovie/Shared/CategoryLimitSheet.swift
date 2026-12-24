@@ -104,7 +104,7 @@ struct CategoryLimitSheet: View {
         defer { claiming = false }
         do {
             let access = try await store.call {
-                try await $0.rewards(member: member.id, sessionID: UUID(), extraCategory: true)
+                try await $0.rewards(member: member.id, sessionID: UUID(), extraCategory: true, mode: RewardedAdConfig.mode)
             }
             extraToday = access.current && access.extraCategory
             roomMade()
@@ -120,9 +120,24 @@ struct CategoryLimitSheet: View {
     }
 }
 
+/// Which rewarded ads this build shows: Google's test ads in Debug builds and the simulator,
+/// the real AdMob unit (Info.plist NextMovieRewardedUnit) in App Store / TestFlight builds.
+enum RewardedAdConfig {
+    #if DEBUG || targetEnvironment(simulator)
+    static let useTestAds = true
+    #else
+    static let useTestAds = false
+    #endif
+    static let unit = ResultsAds.rewardedUnit(
+        configured: Bundle.main.object(forInfoDictionaryKey: "NextMovieRewardedUnit") as? String,
+        useTestAds: useTestAds)
+    /// Sent with each unlock so the server can tell real ad rewards from test ones.
+    static var mode: String { useTestAds ? "test" : "live" }
+}
+
 /// Both opt-in flows use the same consent, startup and presentation sequence.
 @MainActor
-enum TestAdLoader {
+enum RewardedAdLoader {
     struct Failure: LocalizedError {
         let stage: String
         let code: Int?
@@ -132,7 +147,7 @@ enum TestAdLoader {
         }
         var errorDescription: String? {
             let suffix = code.map { " (code \($0))" } ?? ""
-            return "Test ad unavailable · \(stage)\(suffix). Try again. Your unlocks are unchanged."
+            return "Ad unavailable · \(stage)\(suffix). Try again. Your unlocks are unchanged."
         }
     }
 
@@ -158,6 +173,7 @@ enum TestAdLoader {
             }
         }
         try checkAccess()
+        guard let unit = RewardedAdConfig.unit else { throw Failure("Ads not configured") }
         let config = MobileAds.shared.requestConfiguration
         config.publisherPrivacyPersonalizationState = .disabled
         config.maxAdContentRating = .general
@@ -188,14 +204,14 @@ enum TestAdLoader {
         }
         try checkAccess()
         let loaded: RewardedAd
-        do { loaded = try await RewardedAd.load(with: ResultsAds.testUnit, request: Request()) }
+        do { loaded = try await RewardedAd.load(with: unit, request: Request()) }
         catch { throw Failure("Google ad load", error) }
         try checkAccess()
         return loaded
     }
 }
 
-/// Presents one Google rewarded test ad. `rewarded` turns true only on Google's earned-reward callback.
+/// Presents one Google rewarded ad. `rewarded` turns true only on Google's earned-reward callback.
 @Observable @MainActor
 final class RewardedUnlock: NSObject, FullScreenContentDelegate {
     var busy = false
@@ -208,10 +224,10 @@ final class RewardedUnlock: NSObject, FullScreenContentDelegate {
         busy = true
         issue = nil
         do {
-            let loaded = try await TestAdLoader.load(member: member, store: store)
+            let loaded = try await RewardedAdLoader.load(member: member, store: store)
             ad = loaded
             loaded.fullScreenContentDelegate = self
-            let presenter = try TestAdLoader.presenter()
+            let presenter = try RewardedAdLoader.presenter()
             loaded.present(from: presenter) { [weak self] in
                 self?.rewarded = true
             }
@@ -230,6 +246,6 @@ final class RewardedUnlock: NSObject, FullScreenContentDelegate {
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        unavailable(TestAdLoader.Failure("Ad display", error))
+        unavailable(RewardedAdLoader.Failure("Ad display", error))
     }
 }

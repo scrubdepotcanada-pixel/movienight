@@ -4,6 +4,6 @@ GOOGLE_IOS_CLIENT_ID = REPLACE_ME.apps.googleusercontent.com
 GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
 // The app uses Google’s sample rewarded unit in ALL builds until launch.
 // Google sample app and rewarded unit for test builds only.
-ADMOB_APP_ID = ca-app-pub-3940256099942544~1458002511
-ADMOB_REWARDED_UNIT = ca-app-pub-3940256099942544/1712485313
+ADMOB_APP_ID = ca-app-pub-7449494514130870~2804082997
+ADMOB_REWARDED_UNIT = ca-app-pub-7449494514130870/8479594851
 #include? "Secrets.xcconfig"

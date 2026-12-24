@@ -534,7 +534,7 @@ private struct RefineSheet: View {
             Form {
                 if eligible && !access.contains(feature) {
                     Section {
-                        Text("Watch one test ad to use this filter for the rest of today, in all your picks. One unlock per filter each day. Skip ads and keep all your free picks.")
+                        Text("Watch one short ad to use this filter for the rest of today, in all your picks. One unlock per filter each day. Skip ads and keep all your free picks.")
                             .font(.subheadline)
                         if rewards.busy { ProgressView("Checking unlocks…") }
                         if let issue = rewards.issue {
@@ -548,7 +548,7 @@ private struct RefineSheet: View {
                 if access.contains(feature) {
                     Section(feature.localizedLabel) { control(feature) }
                 } else if eligible {
-                    Button("Watch test ad · Unlock \(feature.localizedLabel)", systemImage: "play.rectangle") {
+                    Button("Watch a short ad to unlock", systemImage: "play.rectangle") {
                         Task { await rewards.watch(feature, store, member, sessionID) }
                     }
                     .disabled(rewards.busy || rewards.state == nil || rewards.earned != nil)
@@ -616,7 +616,7 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
         do {
             let feature = earned
             let result = try await store.call {
-                try await $0.rewards(member: member.id, sessionID: session, earned: feature)
+                try await $0.rewards(member: member.id, sessionID: session, earned: feature, mode: RewardedAdConfig.mode)
             }
             state = result
             earned = nil
@@ -636,12 +636,12 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
               ResultsAds.eligible(member: member, status: store.membership) else { return }
         busy = true
         do {
-            let loaded = try await TestAdLoader.load(member: member, store: store)
-            guard state.current else { throw TestAdLoader.Failure("Daily reset") }
+            let loaded = try await RewardedAdLoader.load(member: member, store: store)
+            guard state.current else { throw RewardedAdLoader.Failure("Daily reset") }
             ad = loaded
             loaded.fullScreenContentDelegate = self
             // Only Google's earned-reward callback authorizes a claim. Dismissal alone never does.
-            let presenter = try TestAdLoader.presenter()
+            let presenter = try RewardedAdLoader.presenter()
             loaded.present(from: presenter) { [weak self] in
                 guard let self else { return }
                 self.earned = feature
@@ -663,7 +663,7 @@ private final class FilterRewards: NSObject, FullScreenContentDelegate {
     }
 
     func ad(_ ad: FullScreenPresentingAd, didFailToPresentFullScreenContentWithError error: Error) {
-        unavailable(TestAdLoader.Failure("Ad display", error))
+        unavailable(RewardedAdLoader.Failure("Ad display", error))
     }
 }
 

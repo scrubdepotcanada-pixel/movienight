@@ -1,8 +1,18 @@
 import Foundation
 
 public enum ResultsAds {
-    // Google's dedicated iOS rewarded demo unit. No live fallback, including Release.
+    /// Google's dedicated iOS rewarded demo unit, used only in Debug builds and the simulator.
     public static let testUnit = "ca-app-pub-3940256099942544/1712485313"
+
+    /// The rewarded unit to load: Google's test unit when `useTestAds`, otherwise the configured
+    /// AdMob unit. Returns nil (no ad offered) if the configured unit is missing or is a Google test unit.
+    public static func rewardedUnit(configured: String?, useTestAds: Bool) -> String? {
+        if useTestAds { return testUnit }
+        guard let unit = configured?.trimmingCharacters(in: .whitespaces),
+              unit.range(of: #"^ca-app-pub-\d+/\d+$"#, options: .regularExpression) != nil,
+              !unit.hasPrefix("ca-app-pub-3940256099942544/") else { return nil }
+        return unit
+    }
     public static func eligible(member: Member, status: PremiumStatus?) -> Bool {
         guard let status, !status.isPremium else { return false }
         if member.isWholeFamily { return true }

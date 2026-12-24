@@ -195,19 +195,21 @@ public struct APIClient: Sendable {
 
     /// Today's unlocks, or claims one after a rewarded ad: `earned` is a filter, `extraCategory` one more saved category.
     /// Unlocks last until local midnight, once per feature per day.
+    /// `mode` is "live" for real ads in App Store builds and "test" for Google's test ads.
     public func rewards(member: Int, sessionID: UUID, earned: PickFilter? = nil, extraCategory: Bool = false,
-                        day: String = RewardAccess.today()) async throws -> RewardAccess {
+                        day: String = RewardAccess.today(), mode: String = "test") async throws -> RewardAccess {
         if earned != nil || extraCategory {
             struct Claim: Encodable {
                 let memberId: Int
                 let sessionId: UUID
                 let feature: String
                 let day: String
-                let mode = "test"
+                let mode: String
             }
             return try await send("POST", "/api/mobile/rewards",
                                   body: Claim(memberId: member, sessionId: sessionID,
-                                              feature: earned?.rawValue ?? "session", day: day))
+                                              feature: earned?.rawValue ?? "session", day: day,
+                                              mode: mode == "live" ? "live" : "test"))
         }
         return try await send("GET", "/api/mobile/rewards", query: [
             URLQueryItem(name: "memberId", value: String(member)),

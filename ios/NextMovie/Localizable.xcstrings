@@ -5028,28 +5028,6 @@
         }
       }
     },
-    "Watch test ad · Unlock %@": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "دیدن تبلیغ آزمایشی · باز کردن %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver anuncio de prueba · Desbloquear %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regarder une pub de test · Débloquer %@"
-          }
-        }
-      }
-    },
     "Watch trailer": {
       "localizations": {
         "fa": {
@@ -6371,28 +6349,6 @@
         }
       }
     },
-    "Watch one test ad to use this filter for the rest of today, in all your picks. One unlock per filter each day. Skip ads and keep all your free picks.": {
-      "localizations": {
-        "fa": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "یک تبلیغ آزمایشی ببینید تا این فیلتر تا پایان امروز در همه انتخاب‌هایتان باز باشد. هر فیلتر روزی یک بار. بدون تبلیغ هم همه انتخاب‌های رایگان را دارید."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mira un anuncio de prueba para usar este filtro el resto del día en todas tus selecciones. Un desbloqueo por filtro al día. Sin anuncios conservas todas tus selecciones gratis."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Regardez une pub de test pour utiliser ce filtre jusqu’à ce soir dans toutes vos sélections. Un déblocage par filtre et par jour. Sans pub, gardez toutes vos sélections gratuites."
-          }
-        }
-      }
-    },
     "iPhone language": {
       "localizations": {
         "fa": {
@@ -6521,6 +6477,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Version"
+          }
+        }
+      }
+    },
+    "Watch a short ad to unlock": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک تبلیغ کوتاه ببینید تا باز شود"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira un anuncio corto para desbloquear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regardez une courte pub pour débloquer"
+          }
+        }
+      }
+    },
+    "Watch one short ad to use this filter for the rest of today, in all your picks. One unlock per filter each day. Skip ads and keep all your free picks.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "یک تبلیغ کوتاه ببینید تا این فیلتر تا پایان امروز در همه انتخاب‌هایتان باز باشد. هر فیلتر روزی یک بار. بدون تبلیغ هم همه انتخاب‌های رایگان را دارید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira un anuncio corto para usar este filtro el resto del día en todas tus selecciones. Un desbloqueo por filtro al día. Sin anuncios conservas todas tus selecciones gratis."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regardez une courte pub pour utiliser ce filtre jusqu’à ce soir dans toutes vos sélections. Un déblocage par filtre et par jour. Sans pub, gardez toutes vos sélections gratuites."
           }
         }
       }

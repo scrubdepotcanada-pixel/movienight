@@ -9,8 +9,9 @@ import { claimDailyUnlock, dailyUnlocks, validRewardDay } from "@/lib/web-reward
 const features = new Set(["runtime", "rating", "language", "person", "session"]);
 const failure = (error: string, status: number) => NextResponse.json({ error }, { status });
 
-// Test ads only. A claim unlocks a local result filter, never a billing entitlement.
-// Use AdMob server-side verification for live reward claims before enabling paid inventory.
+// "live" claims come from the real AdMob unit in App Store builds, "test" from Google's test ads in
+// Debug/simulator builds. A claim unlocks a feature for today, never a billing entitlement.
+// Claims are trusted like the client's other choices; AdMob server-side verification could harden this.
 async function access(req: NextRequest, claim: boolean) {
   const account = await auth();
   if (!account?.user?.id && !req.cookies.get("guest_family_id")?.value.startsWith("guest_")) return failure("Sign in required.", 401);
@@ -19,7 +20,7 @@ async function access(req: NextRequest, claim: boolean) {
   const sessionId = body?.sessionId;
   if (body?.memberId == null || !Number.isSafeInteger(memberId) || memberId < 0 ||
       typeof sessionId !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(sessionId) ||
-      (claim && (!features.has(body.feature) || body.mode !== "test"))) {
+      (claim && (!features.has(body.feature) || !["test", "live"].includes(body.mode)))) {
     return failure("Invalid filter session.", 400);
   }
   const familyId = await getOrCreateFamily();

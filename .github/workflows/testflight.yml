@@ -69,6 +69,11 @@ jobs:
           [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == app.nextmovie ]]
           [[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$BUILD_NUMBER" ]]
           [[ "$(plutil -extract GIDClientID raw "$plist")" != *REPLACE_ME* ]]
+          # App Store builds must carry the real AdMob app and rewarded unit, never Google's test IDs.
+          for key in GADApplicationIdentifier NextMovieRewardedUnit; do
+            value="$(plutil -extract "$key" raw "$plist")"
+            [[ "$value" == ca-app-pub-7449494514130870* ]] || { echo "::error::$key is not the Next Movie AdMob ID"; exit 1; }
+          done
       - name: Sign with Apple and export or upload
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
