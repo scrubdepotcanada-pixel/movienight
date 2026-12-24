@@ -56,6 +56,8 @@ public struct HomeTitle: Decodable, Hashable, Identifiable, Sendable {
 
 public struct HomeFeed: Decodable, Sendable {
     public let tab: String
+    /// The country the feed was made for, e.g. "CA" (In theaters is that country's now-playing list).
+    public let region: String?
     public let pick: HomeTitle?
     public let trending: [HomeTitle]
 }

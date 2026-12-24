@@ -576,6 +576,7 @@ final class HomeFeedTests: XCTestCase {
         """)
         let feed = try await client.home(tab: .movies, maxRating: .pg13, seed: (id: 27205, kind: .movie))
         XCTAssertEqual(feed.pick?.title, "Dune: Part Two")
+        XCTAssertEqual(feed.region, "US")
         XCTAssertEqual(feed.pick?.year, "2024")
         XCTAssertEqual(feed.pick?.backdropURL()?.absoluteString, "https://image.tmdb.org/t/p/w1280/b.jpg")
         XCTAssertEqual(feed.pick?.genres.map(\.name), ["Sci-Fi", "Adventure"])

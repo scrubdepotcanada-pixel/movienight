@@ -63,6 +63,14 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         sleep(2)
         shot("00-home-trending")
+        // In theaters: every movie now playing, with nearby showtimes.
+        app.swipeDown(); app.swipeDown()
+        if tapIfPresent(app.buttons["In theaters"], timeout: 5) {
+            let showtimes = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Showtimes near you")).firstMatch
+            XCTAssertTrue(showtimes.waitForExistence(timeout: 60), "In theaters: no showtimes buttons")
+            sleep(4)
+            shot("00-home-in-theaters")
+        }
         app.tabBars.buttons["Pick"].tap()
         if tapIfPresent(app.buttons["Create a profile"], timeout: 60) {
             let name = app.textFields["Name"]

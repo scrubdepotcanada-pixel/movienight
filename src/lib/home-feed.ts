@@ -58,9 +58,9 @@ function toTitle(raw: Record<string, unknown>, fallbackKind: "movie" | "show"): 
   };
 }
 
-async function pages(path: string, kind: "movie" | "show", locale?: string) {
+async function pages(path: string, kind: "movie" | "show", locale?: string, count = 2) {
   const sep = path.includes("?") ? "&" : "?";
-  const results = await Promise.all([1, 2].map((page) => tmdb(`${path}${sep}page=${page}`, locale)));
+  const results = await Promise.all(Array.from({ length: count }, (_, i) => i + 1).map((page) => tmdb(`${path}${sep}page=${page}`, locale)));
   return results.flat().map((r) => toTitle(r, kind));
 }
 
@@ -78,7 +78,8 @@ async function source(tab: HomeTab, region: string, seed: { id: number; kind: "m
   switch (tab) {
     case "movies": return pages("/trending/movie/week", "movie", locale);
     case "shows": return pages("/trending/tv/week", "show", locale);
-    case "theaters": return pages(`/movie/now_playing?region=${encodeURIComponent(region)}`, "movie", locale);
+    // Every movie now playing in the viewer's country (up to three pages).
+    case "theaters": return pages(`/movie/now_playing?region=${encodeURIComponent(region)}`, "movie", locale, 3);
     case "for-you": {
       if (seed) {
         const path = seed.kind === "show" ? `/tv/${seed.id}/recommendations` : `/movie/${seed.id}/recommendations`;
@@ -104,12 +105,13 @@ export async function homeFeed(tab: HomeTab, options: {
     certification: await (title.kind === "show" ? getTVShowCertification(title.id) : getMovieCertification(title.id)).catch(() => ""),
   })));
 
-  let allowed = (await rate(usable(await source(tab, options.region, options.seed, options.locale)).slice(0, 30)))
+  const limit = tab === "theaters" ? 40 : 12;
+  let allowed = (await rate(usable(await source(tab, options.region, options.seed, options.locale)).slice(0, tab === "theaters" ? 60 : 30)))
     .filter((title) => isMovieAllowed(title.certification, options.maxRating));
   if (allowed.length < 10) {
     const extra = usable(await familyTopUp(tab, options.maxRating, options.region, options.locale)).slice(0, 24);
     allowed = allowed.concat((await rate(extra)).filter((title) => isMovieAllowed(title.certification, options.maxRating)));
   }
   const pick = allowed.find((title) => title.backdrop_path) ?? null;
-  return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, 12) };
+  return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, limit) };
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import JustWatchCredit from "@/components/JustWatchCredit";
 import type { SavedPick } from "@/lib/results-funnel";
+import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
 
 type Tab = "for-you" | "movies" | "shows" | "theaters";
 type Kind = "movie" | "show";
@@ -19,7 +20,18 @@ interface HomeTitle {
   certification: string;
 }
 
-interface Feed { pick: HomeTitle | null; trending: HomeTitle[] }
+interface Feed { pick: HomeTitle | null; trending: HomeTitle[]; region?: string }
+
+/** Google lists nearby theaters and times for a movie using the viewer's location. */
+function showtimesUrl(title: string) {
+  return `https://www.google.com/search?q=${encodeURIComponent(`${title} showtimes near me`)}`;
+}
+
+function since(date: string) {
+  const parsed = new Date(`${date}T12:00:00`);
+  if (!date || Number.isNaN(parsed.getTime())) return null;
+  return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "for-you", label: "For you" },
@@ -99,7 +111,8 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
         <p role="alert" className="mt-4 text-sm text-red-300">Couldn&apos;t load tonight&apos;s picks. <button type="button" className="underline" onClick={() => setFailed(null)}>Try again</button></p>
       )}
 
-      {pick && (
+      {/* In theaters shows every movie as a list with showtimes instead of one featured card. */}
+      {pick && tab !== "theaters" && (
         <article className="relative mt-4 overflow-hidden rounded-3xl bg-gray-900">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`${IMG}/w1280${pick.backdrop_path}`} alt="" className="h-72 w-full object-cover sm:h-96" />
@@ -126,7 +139,40 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
         </article>
       )}
 
-      {feed && feed.trending.length > 0 && (
+      {tab === "theaters" && feed && feed.trending.length > 0 && (
+        <div className="mt-6">
+          <h3 className="text-xl font-bold text-white">
+            Now playing in {WATCH_REGIONS[(feed.region ?? "US") as WatchRegion] ?? feed.region}
+          </h3>
+          <p className="mt-1 text-sm text-gray-400">Tap Showtimes to see theaters and times near you.</p>
+          <ul className="mt-3 space-y-3">
+            {[pick, ...feed.trending].filter((title): title is HomeTitle => Boolean(title)).map((title) => (
+              <li key={`theater-${title.id}`} className="flex gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-3">
+                {title.poster_path
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={`${IMG}/w185${title.poster_path}`} alt="" loading="lazy" className="h-28 w-[75px] shrink-0 rounded-lg object-cover" />
+                  : <span className="flex h-28 w-[75px] shrink-0 items-center justify-center rounded-lg bg-gray-800">🎬</span>}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold text-white">{title.title}</p>
+                  <p className="text-sm text-gray-400">
+                    {[title.certification && title.certification !== "NR" ? title.certification : null, since(title.release_date) ? `In theaters since ${since(title.release_date)}` : null].filter(Boolean).join(" · ")}
+                  </p>
+                  <p className="text-xs text-gray-500">{facts(title, 2).split(" · ").slice(1).join(" · ")}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <a href={showtimesUrl(title.title)} target="_blank" rel="noopener noreferrer"
+                      className="rounded-full bg-purple-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-purple-500">
+                      🎟️ Showtimes near you
+                    </a>
+                    <Link href={detailsHref(title)} className="rounded-full border border-gray-700 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-800">Details</Link>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {tab !== "theaters" && feed && feed.trending.length > 0 && (
         <div className="mt-6">
           <h3 className="text-xl font-bold text-white">Trending now</h3>
           <ul className="mt-3 flex gap-3 overflow-x-auto pb-2">

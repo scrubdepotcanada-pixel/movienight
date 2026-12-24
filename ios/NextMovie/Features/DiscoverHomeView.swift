@@ -78,8 +78,13 @@ struct DiscoverHomeView: View {
 
     @ViewBuilder private var content: some View {
         if let feed = feeds[tab] {
-            if let pick = feed.pick { hero(pick) }
-            if !feed.trending.isEmpty { trending(feed.trending) }
+            if tab == .theaters {
+                // Every movie now playing in the viewer's country, each with nearby showtimes.
+                theaterList(([feed.pick].compactMap { $0 }) + feed.trending, region: feed.region ?? store.country)
+            } else {
+                if let pick = feed.pick { hero(pick) }
+                if !feed.trending.isEmpty { trending(feed.trending) }
+            }
             if feed.pick == nil && feed.trending.isEmpty {
                 Text("Nothing to show here right now.").foregroundStyle(.secondary)
             }
@@ -181,6 +186,75 @@ struct DiscoverHomeView: View {
         }
     }
 
+    private func theaterList(_ titles: [HomeTitle], region: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Now playing in \(Locale.current.localizedString(forRegionCode: region) ?? region)")
+                .font(.title2.bold())
+            Text("Tap Showtimes to see theaters and times near you.")
+                .font(.subheadline).foregroundStyle(.secondary)
+            ForEach(titles) { title in
+                HStack(alignment: .top, spacing: 12) {
+                    NavigationLink(value: title) {
+                        PosterView(movie: title.movie, width: 185)
+                            .frame(width: 75, height: 112)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                    }
+                    .buttonStyle(.plain)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(title.title).font(.headline).lineLimit(2)
+                        if let line = theaterLine(title) {
+                            Text(line).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Text(title.genres.prefix(2).map(\.localizedName).joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary)
+                        HStack(spacing: 8) {
+                            Link(destination: Self.showtimesURL(title.title)) {
+                                Label("Showtimes near you", systemImage: "ticket")
+                                    .font(.subheadline.weight(.semibold))
+                                    .padding(.horizontal, 12).frame(minHeight: 36)
+                                    .background(Color.accentColor, in: Capsule())
+                                    .foregroundStyle(.white)
+                            }
+                            NavigationLink(value: title) {
+                                Text("Details").font(.subheadline)
+                                    .padding(.horizontal, 12).frame(minHeight: 36)
+                                    .overlay(Capsule().stroke(Color.secondary.opacity(0.5)))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.top, 4)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+            }
+        }
+    }
+
+    /// Google lists nearby theaters and times for a movie using the viewer's location.
+    static func showtimesURL(_ title: String) -> URL {
+        var components = URLComponents(string: "https://www.google.com/search")!
+        components.queryItems = [URLQueryItem(name: "q", value: "\(title) showtimes near me")]
+        return components.url!
+    }
+
+    private func theaterLine(_ title: HomeTitle) -> String? {
+        var parts: [String] = []
+        if let rating = title.certification, !rating.isEmpty, rating != "NR" { parts.append(rating) }
+        if let date = title.releaseDate, let parsed = Self.dayFormat.date(from: date) {
+            parts.append(String(localized: "In theaters since \(parsed.formatted(.dateTime.month(.abbreviated).day().year()))", bundle: .app))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private static let dayFormat: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
     private var pickCard: some View {
         Button(action: onPick) {
             HStack(spacing: 14) {
@@ -214,6 +288,7 @@ struct DiscoverHomeView: View {
     private func prepare() async {
         guard !prepared else { return }
         prepared = true
+        await store.loadCountryIfNeeded()
         if let members = try? await store.call({ try await $0.members() }), !members.isEmpty {
             cap = Member.wholeFamily(members).effectiveMaxRating
         }

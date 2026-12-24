@@ -6832,6 +6832,94 @@
           }
         }
       }
+    },
+    "Now playing in %@": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال اکران در %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cartelera en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’affiche en %@"
+          }
+        }
+      }
+    },
+    "Tap Showtimes to see theaters and times near you.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای دیدن سینماها و سانس‌های نزدیک، روی «سانس‌ها» بزنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca Horarios para ver cines y horarios cerca de ti."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez Séances pour voir les cinémas et horaires près de chez vous."
+          }
+        }
+      }
+    },
+    "Showtimes near you": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سانس‌های نزدیک شما"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horarios cerca de ti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séances près de chez vous"
+          }
+        }
+      }
+    },
+    "In theaters since %@": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در سینما از %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cines desde el %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au cinéma depuis le %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
