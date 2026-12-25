@@ -40,9 +40,12 @@ export async function getFamilyPremiumStatus(familyId: string): Promise<PremiumS
   await ensureAppleSchema();
   const apple = (await db.execute({
     sql: `SELECT p.plan, p.expires FROM apple_purchases p JOIN apple_accounts a ON a.token=p.token
-          WHERE a.family_id=? AND p.revoked=0 AND (p.environment='Production' OR (p.environment='Sandbox' AND ?=1))
+          WHERE a.family_id=? AND p.revoked=0
+          AND (p.environment='Production' OR (p.environment='Sandbox' AND (p.plan<>'lifetime' OR ?=1 OR p.signed_at>?)))
           AND (p.plan='lifetime' OR p.expires>?) ORDER BY (p.plan='lifetime') DESC, p.expires DESC LIMIT 1`,
-    args: [familyId, Number(allowSandbox(String(row.rows[0].google_id ?? ""))), Date.now()],
+    // Sandbox (TestFlight / App Review) purchases count for anyone. Sandbox subscriptions renew every few
+    // minutes and stop on their own; a sandbox lifetime purchase lasts 7 days unless the account is a listed tester.
+    args: [familyId, Number(allowSandbox(String(row.rows[0].google_id ?? ""))), Date.now() - 7 * 86_400_000, Date.now()],
   })).rows[0];
   if (apple && (!hasPaidAccess || plan === "trial" || plan === "gifted" || apple.plan === "lifetime")) {
     return { isPremium: true, plan: apple.plan as PremiumStatus["plan"],
