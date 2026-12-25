@@ -120,3 +120,25 @@ final class CategoryLimitTests: XCTestCase {
         XCTAssertTrue(history.canStartCategory(premium: false))
     }
 }
+
+final class LikeThisTests: XCTestCase {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+
+    @MainActor func testMoreLikeThisIsItsOwnCategoryPerTitle() async throws {
+        let history = PickHistory(account: "A", member: 1, directory: directory)
+        history.importOnce([])
+        let inception = Movie(id: 27205, title: "Inception")
+        let favorites = [inception, Movie(id: 1, title: "Interstellar"), Movie(id: 2, title: "Tenet")]
+        history.open(kind: .movie, source: .favorites(favorites, nil), cap: .pg13)
+        history.open(kind: .movie, source: .like(favorites), cap: .pg13)
+        history.open(kind: .movie, source: .like([Movie(id: 603, title: "The Matrix")]), cap: .pg13)
+        history.open(kind: .movie, source: .like([inception]), cap: .pg13)   // same seed reopens
+        XCTAssertEqual(history.sessions.count, 3)
+        XCTAssertEqual(history.sessions.first?.source.favorites.first?.id, 27205)
+        XCTAssertEqual(history.sessions.first?.title, "Like Inception · Movies")
+        XCTAssertEqual(PickSource.like(favorites).category, "for-you")
+        // Saved history with the new case round-trips.
+        let reopened = PickHistory(account: "A", member: 1, directory: directory)
+        XCTAssertEqual(reopened.sessions.count, 3)
+    }
+}

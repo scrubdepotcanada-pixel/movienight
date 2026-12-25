@@ -647,7 +647,12 @@ export default function ClientPage() {
       const params = new URLSearchParams(window.location.search);
       const genre = params.get("genre");
       const movie = params.get("movie");
-      if (movie && /^\d+$/.test(movie)) sessionStorage.setItem("nextmovie_pending_movie", movie);
+      if (movie && /^\d+$/.test(movie)) {
+        sessionStorage.setItem("nextmovie_pending_movie", movie);
+        // ?like=1 ("More movies like this"): also add two similar titles and start the picks.
+        if (params.get("like") === "1") sessionStorage.setItem("nextmovie_pending_like", "1");
+        else sessionStorage.removeItem("nextmovie_pending_like");
+      }
       const mood = params.get("mood");
       const provider = params.get("provider");
       if (provider && /^\d+$/.test(provider)) sessionStorage.setItem("nextmovie_pending_provider", provider);
@@ -665,7 +670,7 @@ export default function ClientPage() {
         // which looked exactly like "nothing happens when I click sign in".
         setAuthError(AUTH_ERROR_MESSAGES[authErrorCode] || AUTH_ERROR_MESSAGES.Default);
       }
-      if (genre || mood || provider || movie || authErrorCode) {
+      if (genre || mood || provider || movie || params.get("like") || authErrorCode) {
         window.history.replaceState(window.history.state, "", window.location.pathname);
       }
     } catch {}
@@ -1026,7 +1031,9 @@ export default function ClientPage() {
 
   const openPendingMovie = (maxRating = guestMaxRating) => {
     const id = Number(sessionStorage.getItem("nextmovie_pending_movie"));
+    const like = sessionStorage.getItem("nextmovie_pending_like") === "1";
     sessionStorage.removeItem("nextmovie_pending_movie");
+    sessionStorage.removeItem("nextmovie_pending_like");
     if (!id) return false;
     setContentType("movie");
     setActiveGenre(null);
@@ -1037,17 +1044,43 @@ export default function ClientPage() {
       .then(async (movie: Movie | null) => {
         await grid;
         if (movie?.id !== id) return;
-        if (!isMovieAllowed(movie.certification, maxRating === "ALL" ? null : maxRating as MaxRating | null)) {
+        // For "More movies like this" the movie is only the starting point; the results still follow the age cap.
+        if (!like && !isMovieAllowed(movie.certification, maxRating === "ALL" ? null : maxRating as MaxRating | null)) {
           setError("This movie is above the current age cap or has no rating. You can choose another pick below.");
           return;
         }
         rememberMovies([movie]);
         setSelectedIds(new Set([id]));
         setGridMovies((current) => [movie, ...current.filter((item) => item.id !== id)]);
+        if (!like) return;
+        // More like this: the movie plus its two closest recommendations, then run the picks.
+        const params = new URLSearchParams({ tab: "for-you", seed: `movie:${id}` });
+        if (maxRating) params.set("maxRating", maxRating);
+        const feed = await fetch(`/api/home?${params}`).then((response) => response.ok ? response.json() : null).catch(() => null);
+        const similar: Movie[] = [feed?.pick, ...(feed?.trending ?? [])]
+          .filter((item): item is { id: number; kind: string; title: string; poster_path: string | null; release_date: string; genre_ids: number[]; certification: string } =>
+            Boolean(item) && item.kind === "movie" && item.id !== id)
+          .slice(0, 2)
+          .map((item) => ({ id: item.id, title: item.title, poster_path: item.poster_path, release_date: item.release_date,
+            genre_ids: item.genre_ids, certification: item.certification, vote_average: 0, overview: "" } as Movie));
+        if (similar.length < 2) return;
+        rememberMovies(similar);
+        setGridMovies((current) => [movie, ...similar, ...current.filter((item) => item.id !== id && !similar.some((s) => s.id === item.id))]);
+        autoRunPicks.current = true;
+        setSelectedIds(new Set([id, ...similar.map((item) => item.id)]));
       })
       .catch(() => {});
     return true;
   };
+
+  // Runs the picks once "More movies like this" has filled in its three favorites.
+  const autoRunPicks = useRef(false);
+  useEffect(() => {
+    if (!autoRunPicks.current || selectedIds.size < MIN_PICK_COUNT || step !== "pick") return;
+    autoRunPicks.current = false;
+    void handleGetRecommendations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIds, step]);
 
   const handleSelectMember = async (member: Member) => {
     setEveryone(false);

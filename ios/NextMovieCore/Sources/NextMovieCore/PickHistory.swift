@@ -4,10 +4,21 @@ import Observation
 public enum PickSource: Codable, Hashable, Sendable {
     case favorites([Movie], Genre?)
     case mood(String)
+    /// "More like this": the first title is the one tapped, followed by its closest recommendations.
+    case like([Movie])
+
+    /// The favorites the recommendations are based on.
+    public var favorites: [Movie] {
+        switch self {
+        case .favorites(let movies, _), .like(let movies): return movies
+        case .mood: return []
+        }
+    }
 
     public var category: String {
         switch self {
         case .favorites(_, let genre): return genre.map { String($0.id) } ?? "for-you"
+        case .like: return "for-you"
         case .mood: return "mood"
         }
     }
@@ -15,6 +26,7 @@ public enum PickSource: Codable, Hashable, Sendable {
     private var key: String {
         switch self {
         case .favorites: return category
+        case .like(let movies): return "like:" + String(movies.first?.id ?? 0)
         case .mood(let text): return "mood:" + text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         }
     }
@@ -37,6 +49,7 @@ public struct PickSession: Codable, Identifiable, Sendable {
         let type = kind == .movie ? "Movies" : "Shows"
         switch source {
         case .favorites(_, let genre): return genre.map { "\($0.name) · \(type)" } ?? "All \(type)"
+        case .like(let movies): return "Like \(movies.first?.title ?? "") · \(type)"
         case .mood(let mood): return "\(mood) · \(type)"
         }
     }

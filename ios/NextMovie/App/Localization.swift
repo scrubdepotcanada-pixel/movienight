@@ -79,6 +79,8 @@ extension PickSession {
         case .favorites(_, let genre):
             if let genre { return "\(genre.localizedName) · \(kind.pluralName)" }
             return kind == .show ? String(localized: "All Shows", bundle: .app) : String(localized: "All Movies", bundle: .app)
+        case .like(let movies):
+            return String(localized: "Like \(movies.first?.title ?? "") · \(kind.pluralName)", bundle: .app)
         case .mood(let mood):
             return "\(mood) · \(kind.pluralName)"
         }

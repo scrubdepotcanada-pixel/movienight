@@ -122,6 +122,16 @@ struct WhereToWatchView: View {
                         .padding(.top, 4)
                     }
                 }
+                // Starts personal picks seeded with this title.
+                Button {
+                    store.startPicks(like: movie, kind: kind)
+                } label: {
+                    Label(kind == .show ? "More shows like this" : "More movies like this", systemImage: "sparkles")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("more-like-this")
             }
 
             if let providers {

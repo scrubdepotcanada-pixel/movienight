@@ -141,6 +141,10 @@ export default async function MovieDetailsPage({ params }: Props) {
               .filter(Boolean).join(" · ")}
           </p>
           {movie.overview && <p className="mt-5 leading-relaxed text-gray-200">{movie.overview}</p>}
+          <Link href={`/?movie=${movie.id}&like=1`}
+            className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 px-6 font-bold text-white hover:from-purple-500 hover:to-pink-500">
+            <span aria-hidden="true">✨</span> More movies like this
+          </Link>
           <div className="mt-5 flex flex-wrap gap-4 text-sm text-purple-200">
             <Link href={`/?movie=${movie.id}`} className="underline">Use this movie as a pick</Link>
             {guide && <Link href={`/movies-like/${guide.slug}`} className="underline">Movies like {movie.title}</Link>}

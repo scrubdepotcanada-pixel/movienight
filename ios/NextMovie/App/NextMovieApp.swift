@@ -83,5 +83,8 @@ struct MainTabView: View {
             if phase == .active { await store.refreshMembership() }
         }
         .sheet(isPresented: $screenshotPlans) { PremiumPlansView() }
+        .onChange(of: store.requestedTab) { _, tab in
+            if let tab { selectedTab = tab; store.requestedTab = nil }
+        }
     }
 }

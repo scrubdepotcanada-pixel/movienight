@@ -60,6 +60,17 @@ final class SessionStore {
 
     /// Streaming country detected by the website (drives which services are offered).
     private(set) var country = "US"
+
+    /// "More like this": a title to start picks from, and the tab the app should switch to.
+    struct LikeThis: Equatable { let movie: Movie; let kind: MediaKind }
+    var likeThis: LikeThis?
+    var requestedTab: Int?
+
+    /// Opens the Pick tab and starts recommendations seeded with this title.
+    func startPicks(like movie: Movie, kind: MediaKind) {
+        likeThis = LikeThis(movie: movie, kind: kind)
+        requestedTab = 1
+    }
     private var countryLoaded = false
 
     init() {

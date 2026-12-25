@@ -54,6 +54,8 @@ struct ResultsView: View {
         case .favorites(let favorites, _):
             let names = favorites.prefix(3).map(\.title)
             return String(localized: "Because you liked \(titleList(names))", bundle: .app)
+        case .like(let movies):
+            return String(localized: "More like \(movies.first?.title ?? "")", bundle: .app)
         case .mood(let mood):
             return String(localized: "For the mood “\(mood)”", bundle: .app)
         }
@@ -287,7 +289,9 @@ struct ResultsView: View {
         do {
             let response: RecommendationsResponse
             switch snapshot.source {
-            case .favorites(let favorites, let genre):
+            case .favorites, .like:
+                let favorites = snapshot.source.favorites
+                let genre: Genre? = { if case .favorites(_, let genre) = snapshot.source { return genre }; return nil }()
                 response = try await store.call {
                     try await $0.recommendations(kind: kind, favorites: favorites, memberId: profile,
                                                  genre: genre, serviceIds: member.serviceIds,

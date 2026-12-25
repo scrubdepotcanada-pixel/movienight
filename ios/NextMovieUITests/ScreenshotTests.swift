@@ -175,6 +175,16 @@ final class ScreenshotTests: XCTestCase {
                 let credit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "JustWatch")).firstMatch
                 for _ in 0..<4 where !credit.exists { app.swipeUp(); sleep(1) }
                 XCTAssertTrue(credit.exists, "Where to watch: JustWatch credit missing")
+                // "More like this" opens Pick and runs picks seeded with this title.
+                for _ in 0..<4 { app.swipeDown() }
+                if tapIfPresent(app.buttons["more-like-this"], timeout: 5) {
+                    let likeHeader = app.staticTexts["results-header"]
+                    XCTAssertTrue(likeHeader.waitForExistence(timeout: 180), "More like this: picks did not load")
+                    sleep(4)
+                    shot("11b-more-like-this")
+                } else {
+                    XCTFail("Where to watch: no More like this button")
+                }
             } else {
                 XCTFail("Search: no result row for Inside Out 2")
             }

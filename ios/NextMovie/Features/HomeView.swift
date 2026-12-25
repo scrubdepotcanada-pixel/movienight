@@ -14,9 +14,11 @@ struct HomeView: View {
     @State private var deletingID: Int?
     @State private var deletionFailed = false
     @State private var loadID = UUID()
+    @State private var path: [Member] = []
+    @State private var choosingForLike = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if loading {
                     ProgressView("Loading profiles…")
@@ -100,7 +102,27 @@ struct HomeView: View {
             .sheet(isPresented: $showingPlans) { PremiumPlansView() }
             .task { await load() }
             .refreshable { await load() }
+            // "More like this" from Home or Search: open the right profile, which starts the picks.
+            .onChange(of: store.likeThis) { _, _ in routeLikeThis() }
+            .onChange(of: members.count) { _, _ in routeLikeThis() }
+            .onChange(of: loading) { _, _ in routeLikeThis() }
+            .confirmationDialog("Who's watching?", isPresented: $choosingForLike, titleVisibility: .visible) {
+                ForEach(members) { member in
+                    Button(member.name) { path = [member] }
+                }
+                Button("Cancel", role: .cancel) { store.likeThis = nil }
+            } message: {
+                if let like = store.likeThis {
+                    Text("Picks like \(like.movie.title)")
+                }
+            }
         }
+    }
+
+    private func routeLikeThis() {
+        guard store.likeThis != nil, !loading, !members.isEmpty else { return }
+        if let open = path.last, members.contains(where: { $0.id == open.id }) { return }   // that profile handles it
+        if members.count == 1 { path = [members[0]] } else { choosingForLike = true }
     }
 
     /// Free accounts have a profile limit; explain it up front instead of letting the form fail.
@@ -311,6 +333,9 @@ struct ProfilePicks: View {
                             case .favorites(_, let genre):
                                 initialGenre = genre
                                 initialMood = false
+                            case .like:
+                                initialGenre = nil
+                                initialMood = false
                             case .mood:
                                 initialGenre = nil
                                 initialMood = true
@@ -357,6 +382,7 @@ struct ProfilePicks: View {
             }
         }
         .task { await restore() }
+        .task(id: "\(history.needsImport)-\(store.likeThis?.movie.id ?? 0)") { await startLikeThis() }
         .task { await loadExtraToday() }
     }
 
@@ -398,6 +424,21 @@ struct ProfilePicks: View {
         guard !premium, ResultsAds.eligible(member: member, status: store.membership),
               let access = try? await store.call({ try await $0.rewards(member: member.id, sessionID: UUID()) }) else { return }
         extraToday = access.current && access.extraCategory
+    }
+
+    /// Picks seeded with one title: that title plus its two closest TMDB recommendations as favorites.
+    private func startLikeThis() async {
+        guard let like = store.likeThis, !history.needsImport else { return }
+        store.likeThis = nil
+        let feed = try? await store.call { client in
+            try await client.home(tab: .forYou, maxRating: member.effectiveMaxRating, seed: (id: like.movie.id, kind: like.kind))
+        }
+        let similar = ([feed?.pick].compactMap { $0 } + (feed?.trending ?? []))
+            .filter { $0.kind == like.kind && $0.id != like.movie.id }
+            .prefix(2).map(\.movie)
+        let favorites = [like.movie] + similar
+        guard favorites.count >= 3 else { return }
+        open(like.kind, .like(favorites))
     }
 
     private func restore() async {
@@ -476,7 +517,7 @@ private struct CategoryCard: View {
     /// Posters the category is based on (favorites), or its first picks for a mood.
     private var posters: [Movie] {
         switch entry.source {
-        case .favorites(let favorites, _): return Array(favorites.prefix(3))
+        case .favorites(let favorites, _), .like(let favorites): return Array(favorites.prefix(3))
         case .mood: return Array(entry.movies.prefix(3))
         }
     }
@@ -484,6 +525,7 @@ private struct CategoryCard: View {
     private var basis: String {
         switch entry.source {
         case .favorites(let favorites, _): return String(localized: "Like \(titleList(favorites.prefix(2).map(\.title)))", bundle: .app)
+        case .like(let movies): return String(localized: "Like \(movies.first?.title ?? "")", bundle: .app)
         case .mood(let mood): return String(localized: "Mood: \(mood)", bundle: .app)
         }
     }

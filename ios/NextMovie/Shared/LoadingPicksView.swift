@@ -19,6 +19,8 @@ struct LoadingPicksView: View {
         case .favorites(let favorites, let genre):
             let names = titleList(favorites.prefix(3).map(\.title))
             return genre.map { String(localized: "\($0.localizedName) picks like \(names)", bundle: .app) } ?? String(localized: "Based on \(names)", bundle: .app)
+        case .like(let movies):
+            return String(localized: "More like \(movies.first?.title ?? "")", bundle: .app)
         case .mood(let mood):
             return String(localized: "For the mood “\(mood)”", bundle: .app)
         }

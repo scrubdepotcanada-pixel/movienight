@@ -115,9 +115,12 @@ export async function homeFeed(tab: HomeTab, options: {
     worldwide = true;
     candidates = candidates.concat(usable(await pages("/movie/now_playing", "movie", options.locale, 3)));
   }
+  // In theaters lists every current movie (like a cinema listing) with its rating shown;
+  // the other tabs stay within the viewer's age cap.
+  const cap = tab === "theaters" ? null : options.maxRating;
   let allowed = (await rate(candidates.slice(0, tab === "theaters" ? 60 : 30)))
-    .filter((title) => isMovieAllowed(title.certification, options.maxRating));
-  if (allowed.length < 10) {
+    .filter((title) => isMovieAllowed(title.certification, cap));
+  if (tab !== "theaters" && allowed.length < 10) {
     const extra = usable(await familyTopUp(tab, options.maxRating, options.region, options.locale)).slice(0, 24);
     allowed = allowed.concat((await rate(extra)).filter((title) => isMovieAllowed(title.certification, options.maxRating)));
   }
