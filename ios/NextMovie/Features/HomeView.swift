@@ -270,6 +270,8 @@ struct ProfilePicks: View {
     @State private var initialKind: MediaKind = .movie
     @State private var initialGenre: Genre?
     @State private var initialMood = false
+    /// "More like this": the title already picked as 1 of 3.
+    @State private var initialPick: Movie?
     /// Set once the user picks a category this visit (or there's only one to continue).
     @State private var chosen = false
     @State private var limitReached = false
@@ -328,6 +330,7 @@ struct ProfilePicks: View {
                     }
                     .confirmationDialog("Start over with \(current.localizedTitle)?", isPresented: $reset, titleVisibility: .visible) {
                         Button("Delete these picks and start over", role: .destructive) {
+                            initialPick = nil
                             initialKind = current.kind
                             switch current.source {
                             case .favorites(_, let genre):
@@ -349,7 +352,8 @@ struct ProfilePicks: View {
                     }
             } else {
                 PickerView(member: member, history: history, kind: initialKind, genre: initialGenre,
-                           showMood: initialMood, onOpen: open, onMemberChange: update)
+                           showMood: initialMood, preselected: initialPick, onOpen: open, onMemberChange: update)
+                    .id("picker-\(initialKind.rawValue)-\(initialGenre?.id ?? 0)-\(initialPick?.id ?? 0)")
                     .toolbar {
                         if let last = history.sessions.first {
                             ToolbarItem(placement: .topBarTrailing) {
@@ -397,6 +401,7 @@ struct ProfilePicks: View {
             initialKind = kind
             initialGenre = nil
             initialMood = mood
+            initialPick = nil
             chosen = true
             choosing = true
         }
@@ -426,19 +431,16 @@ struct ProfilePicks: View {
         extraToday = access.current && access.extraCategory
     }
 
-    /// Picks seeded with one title: that title plus its two closest TMDB recommendations as favorites.
+    /// "More like this": Pick 3 in the title's category with the title already picked as 1 of 3.
     private func startLikeThis() async {
         guard let like = store.likeThis, !history.needsImport else { return }
         store.likeThis = nil
-        let feed = try? await store.call { client in
-            try await client.home(tab: .forYou, maxRating: member.effectiveMaxRating, seed: (id: like.movie.id, kind: like.kind))
-        }
-        let similar = ([feed?.pick].compactMap { $0 } + (feed?.trending ?? []))
-            .filter { $0.kind == like.kind && $0.id != like.movie.id }
-            .prefix(2).map(\.movie)
-        let favorites = [like.movie] + similar
-        guard favorites.count >= 3 else { return }
-        open(like.kind, .like(favorites))
+        initialKind = like.kind
+        initialGenre = Genre.primary(of: like.movie.genreIds, kind: like.kind)
+        initialMood = false
+        initialPick = like.movie
+        chosen = true
+        choosing = true
     }
 
     private func restore() async {

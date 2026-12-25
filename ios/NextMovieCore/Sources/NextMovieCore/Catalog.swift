@@ -10,6 +10,16 @@ public struct Genre: Codable, Hashable, Identifiable, Sendable {
         self.name = name
     }
 
+    /// A title's main category for Pick 3: its first TMDB genre that the picker offers
+    /// (Home Alone: Comedy, Family → Comedy). Nil when none match.
+    public static func primary(of genreIds: [Int]?, kind: MediaKind) -> Genre? {
+        let catalog = all(for: kind)
+        for id in genreIds ?? [] {
+            if let genre = catalog.first(where: { $0.id == id }) { return genre }
+        }
+        return nil
+    }
+
     public static func all(for kind: MediaKind) -> [Genre] {
         kind == .show ? showGenres : movieGenres
     }

@@ -122,7 +122,15 @@ struct WhereToWatchView: View {
                         .padding(.top, 4)
                     }
                 }
-                // Starts personal picks seeded with this title.
+                // What the movie is about.
+                if let overview = [details?.overview, movie.overview].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
+                    Text(overview)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("overview")
+                }
+                // Opens Pick 3 in this title's category with it already picked.
                 Button {
                     store.startPicks(like: movie, kind: kind)
                 } label: {

@@ -25,10 +25,16 @@ struct PickerView: View {
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 10)]
     private let minimumPicks = 3
 
-    init(member: Member, history: PickHistory, kind: MediaKind, genre: Genre?, showMood: Bool,
+    /// "More like this": a title already chosen as 1 of 3 and shown first in the grid.
+    let preselected: Movie?
+
+    init(member: Member, history: PickHistory, kind: MediaKind, genre: Genre?, showMood: Bool, preselected: Movie? = nil,
          onOpen: @escaping (MediaKind, PickSource) -> Void, onMemberChange: @escaping (Member) -> Void) {
         self.history = history
         self.onOpen = onOpen
+        self.preselected = preselected
+        _selected = State(initialValue: preselected.map { [$0] } ?? [])
+        _lastKind = State(initialValue: kind)
         _kind = State(initialValue: kind)
         _genre = State(initialValue: genre)
         _showMood = State(initialValue: showMood)
@@ -262,6 +268,10 @@ struct PickerView: View {
             guard token == loadToken else { return }
             let known = Set(movies.map(\.id))
             movies.append(contentsOf: next.filter { !known.contains($0.id) })
+            // Keep the pre-selected title first in this category's grid.
+            if let preselected, kind == lastKind, !movies.contains(where: { $0.id == preselected.id }) {
+                movies.insert(preselected, at: 0)
+            }
             page += 1
         } catch {
             guard token == loadToken, !Task.isCancelled else { return }

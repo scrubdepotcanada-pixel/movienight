@@ -1035,10 +1035,13 @@ export default function ClientPage() {
     sessionStorage.removeItem("nextmovie_pending_movie");
     sessionStorage.removeItem("nextmovie_pending_like");
     if (!id) return false;
+    // "More movies like this": Pick 3 in the movie's category with the movie already picked as 1 of 3.
+    const category = like ? consumePendingGenre() : null;
+    const genreId = category?.type === "movie" ? category.genreId : null;
     setContentType("movie");
-    setActiveGenre(null);
+    setActiveGenre(genreId);
     setStep("pick");
-    const grid = loadGrid(1, false, null, "movie", maxRating);
+    const grid = loadGrid(1, false, genreId, "movie", maxRating);
     fetch(`/api/movies/details?movieId=${id}`)
       .then(async (response) => response.ok ? response.json() : null)
       .then(async (movie: Movie | null) => {
@@ -1052,35 +1055,10 @@ export default function ClientPage() {
         rememberMovies([movie]);
         setSelectedIds(new Set([id]));
         setGridMovies((current) => [movie, ...current.filter((item) => item.id !== id)]);
-        if (!like) return;
-        // More like this: the movie plus its two closest recommendations, then run the picks.
-        const params = new URLSearchParams({ tab: "for-you", seed: `movie:${id}` });
-        if (maxRating) params.set("maxRating", maxRating);
-        const feed = await fetch(`/api/home?${params}`).then((response) => response.ok ? response.json() : null).catch(() => null);
-        const similar: Movie[] = [feed?.pick, ...(feed?.trending ?? [])]
-          .filter((item): item is { id: number; kind: string; title: string; poster_path: string | null; release_date: string; genre_ids: number[]; certification: string } =>
-            Boolean(item) && item.kind === "movie" && item.id !== id)
-          .slice(0, 2)
-          .map((item) => ({ id: item.id, title: item.title, poster_path: item.poster_path, release_date: item.release_date,
-            genre_ids: item.genre_ids, certification: item.certification, vote_average: 0, overview: "" } as Movie));
-        if (similar.length < 2) return;
-        rememberMovies(similar);
-        setGridMovies((current) => [movie, ...similar, ...current.filter((item) => item.id !== id && !similar.some((s) => s.id === item.id))]);
-        autoRunPicks.current = true;
-        setSelectedIds(new Set([id, ...similar.map((item) => item.id)]));
       })
       .catch(() => {});
     return true;
   };
-
-  // Runs the picks once "More movies like this" has filled in its three favorites.
-  const autoRunPicks = useRef(false);
-  useEffect(() => {
-    if (!autoRunPicks.current || selectedIds.size < MIN_PICK_COUNT || step !== "pick") return;
-    autoRunPicks.current = false;
-    void handleGetRecommendations();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedIds, step]);
 
   const handleSelectMember = async (member: Member) => {
     setEveryone(false);

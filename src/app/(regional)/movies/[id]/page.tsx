@@ -122,6 +122,11 @@ export default async function MovieDetailsPage({ params }: Props) {
     ["Buy", uniqueProviderNames(availability.buy)],
   ] as const;
 
+  // "More movies like this" opens Pick 3 in the movie's first genre that the picker offers.
+  const PICKER_GENRES = [28, 35, 18, 27, 878, 10749, 53, 16, 14, 99, 10751, 9648];
+  const likeGenre = ((movie as { genres?: { id: number }[] }).genres ?? []).map((genre) => genre.id)
+    .find((genreId) => PICKER_GENRES.includes(genreId));
+
   return (
     <div className="min-h-screen bg-gray-950 text-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
@@ -141,7 +146,7 @@ export default async function MovieDetailsPage({ params }: Props) {
               .filter(Boolean).join(" · ")}
           </p>
           {movie.overview && <p className="mt-5 leading-relaxed text-gray-200">{movie.overview}</p>}
-          <Link href={`/?movie=${movie.id}&like=1`}
+          <Link href={`/?movie=${movie.id}&like=1${likeGenre ? `&genre=${likeGenre}` : ""}`}
             className="mt-5 inline-flex min-h-12 items-center gap-2 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 px-6 font-bold text-white hover:from-purple-500 hover:to-pink-500">
             <span aria-hidden="true">✨</span> More movies like this
           </Link>

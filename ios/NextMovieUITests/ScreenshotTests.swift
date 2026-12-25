@@ -175,13 +175,16 @@ final class ScreenshotTests: XCTestCase {
                 let credit = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "JustWatch")).firstMatch
                 for _ in 0..<4 where !credit.exists { app.swipeUp(); sleep(1) }
                 XCTAssertTrue(credit.exists, "Where to watch: JustWatch credit missing")
-                // "More like this" opens Pick and runs picks seeded with this title.
                 for _ in 0..<4 { app.swipeDown() }
+                // What the movie is about is on the details screen.
+                XCTAssertTrue(app.staticTexts["overview"].waitForExistence(timeout: 10), "Where to watch: no overview")
+                // "More like this" opens Pick 3 in the title's category with it already picked as 1 of 3.
                 if tapIfPresent(app.buttons["more-like-this"], timeout: 5) {
-                    // The new picks say "More like <title>"; the earlier picks' header doesn't count.
-                    let likeHeader = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "More like Inside Out")).firstMatch
-                    XCTAssertTrue(likeHeader.waitForExistence(timeout: 180), "More like this: picks for the tapped title did not load")
-                    sleep(4)
+                    let pickTwoMore = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Pick 2 more")).firstMatch
+                    XCTAssertTrue(pickTwoMore.waitForExistence(timeout: 90), "More like this: Pick 3 didn't open with the title picked")
+                    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Inside Out", "poster")).firstMatch.exists,
+                                  "More like this: the tapped title isn't in the grid")
+                    sleep(3)
                     shot("11b-more-like-this")
                 } else {
                     XCTFail("Where to watch: no More like this button")

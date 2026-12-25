@@ -142,3 +142,13 @@ final class LikeThisTests: XCTestCase {
         XCTAssertEqual(reopened.sessions.count, 3)
     }
 }
+
+final class PrimaryGenreTests: XCTestCase {
+    func testMainCategoryForPick3() {
+        XCTAssertEqual(Genre.primary(of: [35, 10751], kind: .movie)?.name, "Comedy")        // Home Alone
+        XCTAssertEqual(Genre.primary(of: [12, 878], kind: .movie)?.name, "Adventure")       // the title's first genre wins
+        XCTAssertEqual(Genre.primary(of: [16, 10751], kind: .show)?.name, "Animation")
+        XCTAssertNil(Genre.primary(of: [99999], kind: .movie))
+        XCTAssertNil(Genre.primary(of: nil, kind: .movie))
+    }
+}
