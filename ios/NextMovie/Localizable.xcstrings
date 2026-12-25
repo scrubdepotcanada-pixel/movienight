@@ -7272,6 +7272,50 @@
           }
         }
       }
+    },
+    "%@ is already picked. Pick 2 more you love.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«%@» انتخاب شده است. ۲ مورد دیگر که دوست دارید انتخاب کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ya está elegida. Elige 2 más que te encanten."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est déjà choisi. Choisissez-en 2 autres que vous aimez."
+          }
+        }
+      }
+    },
+    "Tap who's watching to pick 2 more with it.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "روی کسی که تماشا می‌کند بزنید تا ۲ مورد دیگر انتخاب کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca quién mira para elegir 2 más con esta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez qui regarde pour en choisir 2 autres avec celui-ci."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

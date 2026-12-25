@@ -62,7 +62,12 @@ final class SessionStore {
     private(set) var country = "US"
 
     /// "More like this": a title to start picks from, and the tab the app should switch to.
-    struct LikeThis: Equatable { let movie: Movie; let kind: MediaKind }
+    struct LikeThis: Equatable {
+        let movie: Movie
+        let kind: MediaKind
+        /// The profile it's for, once known (tapped in Who's watching, or the only profile).
+        var memberID: Int?
+    }
     var likeThis: LikeThis?
     var requestedTab: Int?
 

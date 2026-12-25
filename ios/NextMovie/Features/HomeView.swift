@@ -15,7 +15,6 @@ struct HomeView: View {
     @State private var deletionFailed = false
     @State private var loadID = UUID()
     @State private var path: [Member] = []
-    @State private var choosingForLike = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -35,6 +34,32 @@ struct HomeView: View {
                     }
                 } else {
                     List {
+                        // "More like this" from Home or Search: say which movie it's for until a profile is opened.
+                        if let like = store.likeThis, like.memberID == nil, members.count > 1 {
+                            Section {
+                                HStack(alignment: .top, spacing: 12) {
+                                    PosterView(movie: like.movie, width: 92)
+                                        .frame(width: 46, height: 69)
+                                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("More like \(like.movie.title)").font(.headline)
+                                        Text("Tap who's watching to pick 2 more with it.")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    }
+                                    Spacer(minLength: 0)
+                                    Button {
+                                        store.likeThis = nil
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityLabel(Text("Cancel"))
+                                }
+                                .padding(.vertical, 4)
+                                .accessibilityIdentifier("like-banner")
+                            }
+                            .listRowBackground(Color.accentColor.opacity(0.18))
+                        }
                         Section("Who's watching?") {
                             familyLink
                             ForEach(members) { member in
@@ -106,23 +131,25 @@ struct HomeView: View {
             .onChange(of: store.likeThis) { _, _ in routeLikeThis() }
             .onChange(of: members.count) { _, _ in routeLikeThis() }
             .onChange(of: loading) { _, _ in routeLikeThis() }
-            .confirmationDialog("Who's watching?", isPresented: $choosingForLike, titleVisibility: .visible) {
-                ForEach(members) { member in
-                    Button(member.name) { path = [member] }
-                }
-                Button("Cancel", role: .cancel) { store.likeThis = nil }
-            } message: {
-                if let like = store.likeThis {
-                    Text("Picks like \(like.movie.title)")
+            // The profile tapped while "More like …" is waiting is the one it's for.
+            .onChange(of: path) { _, newPath in
+                if let open = newPath.last, store.likeThis != nil, store.likeThis?.memberID == nil {
+                    store.likeThis?.memberID = open.id
                 }
             }
         }
     }
 
     private func routeLikeThis() {
-        guard store.likeThis != nil, !loading, !members.isEmpty else { return }
-        if let open = path.last, members.contains(where: { $0.id == open.id }) { return }   // that profile handles it
-        if members.count == 1 { path = [members[0]] } else { choosingForLike = true }
+        guard let like = store.likeThis, like.memberID == nil, !loading, !members.isEmpty else { return }
+        // One profile: open it with the title. Several: back to Who's watching, where a
+        // "More like …" banner stays until a profile is tapped.
+        if members.count == 1 {
+            store.likeThis?.memberID = members[0].id
+            path = [members[0]]
+        } else if !path.isEmpty {
+            path = []
+        }
     }
 
     /// Free accounts have a profile limit; explain it up front instead of letting the form fail.
@@ -386,7 +413,7 @@ struct ProfilePicks: View {
             }
         }
         .task { await restore() }
-        .task(id: "\(history.needsImport)-\(store.likeThis?.movie.id ?? 0)") { await startLikeThis() }
+        .task(id: "\(history.needsImport)-\(store.likeThis?.movie.id ?? 0)-\(store.likeThis?.memberID ?? 0)") { await startLikeThis() }
         .task { await loadExtraToday() }
     }
 
@@ -433,7 +460,8 @@ struct ProfilePicks: View {
 
     /// "More like this": Pick 3 in the title's category with the title already picked as 1 of 3.
     private func startLikeThis() async {
-        guard let like = store.likeThis, !history.needsImport else { return }
+        // Only the profile it's for takes it, so a profile closing in the background can't use it up.
+        guard let like = store.likeThis, like.memberID == member.id, !history.needsImport else { return }
         store.likeThis = nil
         initialKind = like.kind
         initialGenre = Genre.primary(of: like.movie.genreIds, kind: like.kind)

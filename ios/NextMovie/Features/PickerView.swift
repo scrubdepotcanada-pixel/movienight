@@ -192,6 +192,17 @@ struct PickerView: View {
     }
 
     @ViewBuilder private var newPicks: some View {
+        // "More like this": say which title these picks start from.
+        if let preselected, kind == lastKind, selected.contains(where: { $0.id == preselected.id }) {
+            Label(String(localized: "More like \(preselected.title)", bundle: .app), systemImage: "sparkles")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+                .padding(.horizontal)
+                .accessibilityIdentifier("like-header")
+            Text(String(localized: "\(preselected.title) is already picked. Pick 2 more you love.", bundle: .app))
+                .font(.subheadline).foregroundStyle(.secondary)
+                .padding(.horizontal)
+        }
         Text(kind == .show ? String(localized: "Tap 3 to 5 shows \(member.name) loves.", bundle: .app) : String(localized: "Tap 3 to 5 movies \(member.name) loves.", bundle: .app))
             .font(.headline)
             .padding(.horizontal)

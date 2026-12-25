@@ -180,6 +180,11 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["overview"].waitForExistence(timeout: 10), "Where to watch: no overview")
                 // "More like this" opens Pick 3 in the title's category with it already picked as 1 of 3.
                 if tapIfPresent(app.buttons["more-like-this"], timeout: 5) {
+                    // Several profiles: Who's watching says which movie it's for; tap the profile.
+                    if app.descendants(matching: .any)["like-banner"].waitForExistence(timeout: 5) {
+                        _ = tapIfPresent(app.descendants(matching: .any)["profile-Oreo"], timeout: 5)
+                    }
+                    XCTAssertTrue(app.descendants(matching: .any)["like-header"].waitForExistence(timeout: 60), "More like this: Pick 3 doesn't name the movie")
                     let pickTwoMore = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pick 2 more")).firstMatch
                     XCTAssertTrue(pickTwoMore.waitForExistence(timeout: 90), "More like this: Pick 3 didn't open with the title picked")
                     let picked = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "poster-tile", "Inside Out 2")).firstMatch
