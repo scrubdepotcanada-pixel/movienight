@@ -6920,6 +6920,28 @@
           }
         }
       }
+    },
+    "New in theaters": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تازه‌های سینما"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novedades en cines"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveautés au cinéma"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

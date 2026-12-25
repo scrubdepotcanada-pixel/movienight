@@ -194,6 +194,24 @@ final class ScreenshotTests: XCTestCase {
                       "Settings: TMDB notice missing")
     }
 
+    /// In theaters in each app language: Persian (right-to-left), Spanish and French.
+    func test4InTheatersInEveryLanguage() {
+        for language in ["fa", "es", "fr"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AppleLanguages", "(\(language))", "-appLanguage", language, "-hasSeenWelcome", "YES"]
+            app.launch()
+            _ = tapIfPresent(app.buttons["start-guest"], timeout: 15)
+            let theaters = app.buttons["home-tab-theaters"]
+            XCTAssertTrue(theaters.waitForExistence(timeout: 90), "\(language): Home tabs did not load")
+            theaters.tap()
+            let showtimes = app.descendants(matching: .any).matching(identifier: "showtimes").firstMatch
+            XCTAssertTrue(showtimes.waitForExistence(timeout: 60), "\(language): In theaters list did not load")
+            sleep(4)
+            shot("16-in-theaters-\(language)")
+            app.terminate()
+        }
+    }
+
     /// Premium purchase screen with the three in-app purchases, for App Review's IAP screenshot.
     func test3PremiumPlans() {
         let app = XCUIApplication()

@@ -58,6 +58,8 @@ public struct HomeFeed: Decodable, Sendable {
     public let tab: String
     /// The country the feed was made for, e.g. "CA" (In theaters is that country's now-playing list).
     public let region: String?
+    /// In theaters only: the country had too few listings, so the list is new releases worldwide.
+    public let worldwide: Bool?
     public let pick: HomeTitle?
     public let trending: [HomeTitle]
 }

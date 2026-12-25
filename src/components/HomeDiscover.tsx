@@ -20,7 +20,7 @@ interface HomeTitle {
   certification: string;
 }
 
-interface Feed { pick: HomeTitle | null; trending: HomeTitle[]; region?: string }
+interface Feed { pick: HomeTitle | null; trending: HomeTitle[]; region?: string; worldwide?: boolean }
 
 /** Google lists nearby theaters and times for a movie using the viewer's location. */
 function showtimesUrl(title: string) {
@@ -142,7 +142,7 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
       {tab === "theaters" && feed && feed.trending.length > 0 && (
         <div className="mt-6">
           <h3 className="text-xl font-bold text-white">
-            Now playing in {WATCH_REGIONS[(feed.region ?? "US") as WatchRegion] ?? feed.region}
+            {feed.worldwide ? "New in theaters" : `Now playing in ${WATCH_REGIONS[(feed.region ?? "US") as WatchRegion] ?? feed.region}`}
           </h3>
           <p className="mt-1 text-sm text-gray-400">Tap Showtimes to see theaters and times near you.</p>
           <ul className="mt-3 space-y-3">

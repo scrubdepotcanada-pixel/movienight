@@ -22,6 +22,8 @@ export interface HomeFeed {
   tab: HomeTab;
   pick: HomeTitle | null;
   trending: HomeTitle[];
+  /** In theaters only: true when the country had too few listings and the list is new releases worldwide. */
+  worldwide?: boolean;
 }
 
 const TMDB = "https://api.themoviedb.org/3";
@@ -106,12 +108,19 @@ export async function homeFeed(tab: HomeTab, options: {
   })));
 
   const limit = tab === "theaters" ? 40 : 12;
-  let allowed = (await rate(usable(await source(tab, options.region, options.seed, options.locale)).slice(0, tab === "theaters" ? 60 : 30)))
+  let candidates = usable(await source(tab, options.region, options.seed, options.locale));
+  // Some countries (for example Iran) have few or no theater listings on TMDB: use new releases worldwide.
+  let worldwide = false;
+  if (tab === "theaters" && candidates.length < 8) {
+    worldwide = true;
+    candidates = candidates.concat(usable(await pages("/movie/now_playing", "movie", options.locale, 3)));
+  }
+  let allowed = (await rate(candidates.slice(0, tab === "theaters" ? 60 : 30)))
     .filter((title) => isMovieAllowed(title.certification, options.maxRating));
   if (allowed.length < 10) {
     const extra = usable(await familyTopUp(tab, options.maxRating, options.region, options.locale)).slice(0, 24);
     allowed = allowed.concat((await rate(extra)).filter((title) => isMovieAllowed(title.certification, options.maxRating)));
   }
   const pick = allowed.find((title) => title.backdrop_path) ?? null;
-  return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, limit) };
+  return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, limit), ...(tab === "theaters" ? { worldwide } : {}) };
 }

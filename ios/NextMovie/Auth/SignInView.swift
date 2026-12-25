@@ -24,6 +24,7 @@ struct SignInView: View {
                 working = true
                 Task { await store.startGuest(); working = false }
             }
+            .accessibilityIdentifier("start-guest")
             .buttonStyle(.borderedProminent)
             .disabled(working)
 

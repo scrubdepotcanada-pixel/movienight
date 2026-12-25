@@ -71,6 +71,7 @@ struct DiscoverHomeView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(tab == option ? .isSelected : [])
+                    .accessibilityIdentifier("home-tab-\(option.rawValue)")
                 }
             }
         }
@@ -80,7 +81,8 @@ struct DiscoverHomeView: View {
         if let feed = feeds[tab] {
             if tab == .theaters {
                 // Every movie now playing in the viewer's country, each with nearby showtimes.
-                theaterList(([feed.pick].compactMap { $0 }) + feed.trending, region: feed.region ?? store.country)
+                theaterList(([feed.pick].compactMap { $0 }) + feed.trending, region: feed.region ?? store.country,
+                            worldwide: feed.worldwide == true)
             } else {
                 if let pick = feed.pick { hero(pick) }
                 if !feed.trending.isEmpty { trending(feed.trending) }
@@ -186,10 +188,17 @@ struct DiscoverHomeView: View {
         }
     }
 
-    private func theaterList(_ titles: [HomeTitle], region: String) -> some View {
+    private func theaterList(_ titles: [HomeTitle], region: String, worldwide: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Now playing in \(Locale.current.localizedString(forRegionCode: region) ?? region)")
-                .font(.title2.bold())
+            Group {
+                if worldwide {
+                    // The country has few theater listings, so this is new releases worldwide.
+                    Text("New in theaters")
+                } else {
+                    Text("Now playing in \(AppLanguage.current.locale.localizedString(forRegionCode: region) ?? region)")
+                }
+            }
+            .font(.title2.bold())
             Text("Tap Showtimes to see theaters and times near you.")
                 .font(.subheadline).foregroundStyle(.secondary)
             ForEach(titles) { title in
@@ -215,6 +224,7 @@ struct DiscoverHomeView: View {
                                     .background(Color.accentColor, in: Capsule())
                                     .foregroundStyle(.white)
                             }
+                            .accessibilityIdentifier("showtimes")
                             NavigationLink(value: title) {
                                 Text("Details").font(.subheadline)
                                     .padding(.horizontal, 12).frame(minHeight: 36)
@@ -232,10 +242,18 @@ struct DiscoverHomeView: View {
         }
     }
 
-    /// Google lists nearby theaters and times for a movie using the viewer's location.
-    static func showtimesURL(_ title: String) -> URL {
+    /// Google lists nearby theaters and times for a movie using the viewer's location,
+    /// searched in the app's language (e.g. "cartelera", "séances", "سانس سینما").
+    static func showtimesURL(_ title: String, language: String = AppLanguage.current.code) -> URL {
+        let phrase: String
+        switch language {
+        case "fa": phrase = "\(title) سانس سینما نزدیک من"
+        case "es": phrase = "\(title) cartelera horarios cerca de mí"
+        case "fr": phrase = "\(title) séances cinéma près de moi"
+        default: phrase = "\(title) showtimes near me"
+        }
         var components = URLComponents(string: "https://www.google.com/search")!
-        components.queryItems = [URLQueryItem(name: "q", value: "\(title) showtimes near me")]
+        components.queryItems = [URLQueryItem(name: "q", value: phrase), URLQueryItem(name: "hl", value: language)]
         return components.url!
     }
 
@@ -243,7 +261,8 @@ struct DiscoverHomeView: View {
         var parts: [String] = []
         if let rating = title.certification, !rating.isEmpty, rating != "NR" { parts.append(rating) }
         if let date = title.releaseDate, let parsed = Self.dayFormat.date(from: date) {
-            parts.append(String(localized: "In theaters since \(parsed.formatted(.dateTime.month(.abbreviated).day().year()))", bundle: .app))
+            let day = parsed.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(AppLanguage.current.locale))
+            parts.append(String(localized: "In theaters since \(day)", bundle: .app))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
