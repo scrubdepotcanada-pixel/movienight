@@ -1,4 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Links between locales must reload the document to reset HTML language and direction. */
+import LocalHome from "@/components/LocalHome";
 import DataAttribution from "@/components/DataAttribution";
 import { persianGuides, guidePathFa } from "@/lib/persian-guides";
 import { farhadiPath, farhadiTitles } from "@/lib/farhadi";
@@ -72,7 +73,8 @@ export default async function LocalPage(props: Props) {
       <h1 className="text-3xl font-bold leading-snug sm:text-4xl">{title}</h1>
       <p className="mt-3 max-w-2xl text-lg text-gray-300">{text}</p>
       {list && <p className="mt-3 text-gray-300">{movies.length ? t.list.replace("%",country) : country + " · " + t.none}</p>}
-      {path === "/" ? <LocalPicker lang={lang} country={country} details={t.details} /> :
+      {path === "/" && <div className="mt-8"><LocalHome lang={lang} /></div>}
+      {path === "/" ? <div id="local-picker" className="scroll-mt-6"><LocalPicker lang={lang} country={country} details={t.details} /></div> :
         <a className="mt-5 inline-block rounded-full bg-purple-700 px-5 py-2.5 font-bold hover:bg-purple-600" href={home}>{t.picker}</a>}
     </section>
     <a className="mb-5 block text-lg font-semibold text-purple-200 underline" href={home+"/iranian-movies"}>{iranCopy[lang].link}</a>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import JustWatchCredit from "@/components/JustWatchCredit";
 import type { SavedPick } from "@/lib/results-funnel";
-import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
+import { genreName, HOME_TEXT, type HomeLang } from "@/lib/home-i18n";
 
 type Tab = "for-you" | "movies" | "shows" | "theaters";
 type Kind = "movie" | "show";
@@ -22,35 +22,28 @@ interface HomeTitle {
 
 interface Feed { pick: HomeTitle | null; trending: HomeTitle[]; region?: string; worldwide?: boolean }
 
-/** Google lists nearby theaters and times for a movie using the viewer's location. */
-function showtimesUrl(title: string) {
-  return `https://www.google.com/search?q=${encodeURIComponent(`${title} showtimes near me`)}`;
+/** Google lists nearby theaters and times for a movie using the viewer's location, in the page's language. */
+function showtimesUrl(title: string, lang: HomeLang) {
+  const params = new URLSearchParams({ q: `${title} ${HOME_TEXT[lang].showtimesQuery}`, hl: lang });
+  return `https://www.google.com/search?${params}`;
 }
 
-function since(date: string) {
+function since(date: string, lang: HomeLang) {
   const parsed = new Date(`${date}T12:00:00`);
   if (!date || Number.isNaN(parsed.getTime())) return null;
-  return parsed.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return parsed.toLocaleDateString(HOME_TEXT[lang].locale, { month: "short", day: "numeric", year: "numeric" });
 }
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: "for-you", label: "For you" },
-  { id: "movies", label: "Movies" },
-  { id: "shows", label: "TV shows" },
-  { id: "theaters", label: "In theaters" },
-];
+function countryName(code: string, lang: HomeLang) {
+  try { return new Intl.DisplayNames([HOME_TEXT[lang].locale], { type: "region" }).of(code) ?? code; } catch { return code; }
+}
 
-const GENRES: Record<number, string> = {
-  28: "Action", 12: "Adventure", 16: "Animation", 35: "Comedy", 80: "Crime", 99: "Documentary", 18: "Drama",
-  10751: "Family", 14: "Fantasy", 36: "History", 27: "Horror", 10402: "Music", 9648: "Mystery", 10749: "Romance",
-  878: "Sci-Fi", 53: "Thriller", 10752: "War", 37: "Western", 10759: "Action & Adventure", 10762: "Kids",
-  10765: "Sci-Fi & Fantasy", 10764: "Reality", 10766: "Soap", 10768: "War & Politics",
-};
+const TABS = ["for-you", "movies", "shows", "theaters"] as const satisfies readonly Tab[];
 
 const IMG = "https://image.tmdb.org/t/p";
 
-function facts(title: HomeTitle, genres = 2) {
-  return [title.release_date.slice(0, 4), ...title.genre_ids.map((id) => GENRES[id]).filter(Boolean).slice(0, genres)]
+function facts(title: HomeTitle, lang: HomeLang, genres = 2, withYear = true) {
+  return [withYear ? title.release_date.slice(0, 4) : null, ...title.genre_ids.map((id) => genreName(id, lang)).filter(Boolean).slice(0, genres)]
     .filter(Boolean).join(" · ");
 }
 
@@ -62,7 +55,9 @@ function detailsHref(title: HomeTitle) {
  * Home: "What are we watching tonight?" with tabs, Tonight's pick and Trending now, above the picker.
  * Family-safe unless a rating cap is passed; "For you" builds on the latest saved pick.
  */
-export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPick }: {
+export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, onSave, onPick }: {
+  /** Page language: English picker, or the Persian, Spanish and French pages. */
+  lang?: HomeLang;
   maxRating: string | null;
   seed: SavedPick | null;
   savedKeys: Set<string>;
@@ -72,13 +67,14 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
   const [tab, setTab] = useState<Tab>("for-you");
   const [feeds, setFeeds] = useState<Partial<Record<string, Feed>>>({});
   const [failed, setFailed] = useState<string | null>(null);
-  const cacheKey = `${tab}|${maxRating ?? "PG"}|${tab === "for-you" && seed ? `${seed.kind}:${seed.id}` : ""}`;
+  const t = HOME_TEXT[lang];
+  const cacheKey = `${tab}|${lang}|${maxRating ?? "PG"}|${tab === "for-you" && seed ? `${seed.kind}:${seed.id}` : ""}`;
   const feed = feeds[cacheKey];
 
   useEffect(() => {
     if (feeds[cacheKey]) return;
     const controller = new AbortController();
-    const params = new URLSearchParams({ tab });
+    const params = new URLSearchParams({ tab, lang });
     if (maxRating && maxRating !== "ALL") params.set("maxRating", maxRating);
     else if (maxRating === "ALL") params.set("maxRating", "ALL");
     if (tab === "for-you" && seed) params.set("seed", `${seed.kind}:${seed.id}`);
@@ -87,28 +83,28 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
       .then((data: Feed) => setFeeds((current) => ({ ...current, [cacheKey]: data })))
       .catch(() => { if (!controller.signal.aborted) setFailed(cacheKey); });
     return () => controller.abort();
-  }, [cacheKey, feeds, tab, maxRating, seed]);
+  }, [cacheKey, feeds, tab, lang, maxRating, seed]);
 
   const pick = feed?.pick;
   const pickSaved = pick ? savedKeys.has(`${pick.kind}-${pick.id}`) : false;
 
   return (
     <section aria-labelledby="home-title" className="mb-6">
-      <h2 id="home-title" className="text-3xl font-bold leading-tight text-white sm:text-4xl">What are we watching tonight?</h2>
-      <p className="mt-1 text-base text-gray-400">Less scrolling. More watching.</p>
+      <h2 id="home-title" className="text-3xl font-bold leading-tight text-white sm:text-4xl">{t.title}</h2>
+      <p className="mt-1 text-base text-gray-400">{t.subtitle}</p>
 
-      <div role="tablist" aria-label="Home" className="mt-4 flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label={t.title} className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {TABS.map((option) => (
-          <button key={option.id} type="button" role="tab" aria-selected={tab === option.id} onClick={() => { setTab(option.id); setFailed(null); }}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${tab === option.id ? "bg-purple-600 text-white" : "bg-gray-800 text-gray-200 hover:bg-gray-700"}`}>
-            {option.label}
+          <button key={option} type="button" role="tab" aria-selected={tab === option} onClick={() => { setTab(option); setFailed(null); }}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${tab === option ? "bg-purple-600 text-white" : "bg-gray-800 text-gray-200 hover:bg-gray-700"}`}>
+            {t.tabs[option]}
           </button>
         ))}
       </div>
 
-      {!feed && failed !== cacheKey && <div aria-label="Loading" className="mt-4 h-64 animate-pulse rounded-3xl bg-gray-900 sm:h-80" />}
+      {!feed && failed !== cacheKey && <div aria-label={t.loading} className="mt-4 h-64 animate-pulse rounded-3xl bg-gray-900 sm:h-80" />}
       {failed === cacheKey && !feed && (
-        <p role="alert" className="mt-4 text-sm text-red-300">Couldn&apos;t load tonight&apos;s picks. <button type="button" className="underline" onClick={() => setFailed(null)}>Try again</button></p>
+        <p role="alert" className="mt-4 text-sm text-red-300">{t.loadError} <button type="button" className="underline" onClick={() => setFailed(null)}>{t.tryAgain}</button></p>
       )}
 
       {/* In theaters shows every movie as a list with showtimes instead of one featured card. */}
@@ -119,17 +115,17 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
           <div className="absolute inset-x-0 top-0 p-4">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-white">
-              <span aria-hidden="true">✦</span> Tonight&apos;s pick
+              <span aria-hidden="true">✦</span> {t.tonightsPick}
             </span>
           </div>
           <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
             <h3 className="text-3xl font-extrabold leading-tight text-white sm:text-4xl">{pick.title}</h3>
-            <p className="mt-1 text-sm text-gray-200">{facts(pick)}</p>
+            <p className="mt-1 text-sm text-gray-200">{facts(pick, lang)}</p>
             <div className="mt-3 flex gap-3">
               <Link href={detailsHref(pick)} className="flex min-h-12 flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-purple-600 to-pink-600 px-5 font-bold text-white hover:from-purple-500 hover:to-pink-500 sm:flex-none sm:px-10">
-                Explore
+                {t.explore}
               </Link>
-              <button type="button" aria-label={pickSaved ? `Saved ${pick.title}` : `Save ${pick.title}`} disabled={pickSaved}
+              <button type="button" aria-label={pickSaved ? t.saved(pick.title) : t.save(pick.title)} disabled={pickSaved}
                 onClick={() => onSave({ id: pick.id, title: pick.title, kind: pick.kind })}
                 className="flex min-h-12 w-14 items-center justify-center rounded-2xl bg-white/15 text-2xl text-white hover:bg-white/25">
                 {pickSaved ? <span className="text-pink-300">♥</span> : "+"}
@@ -142,9 +138,9 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
       {tab === "theaters" && feed && feed.trending.length > 0 && (
         <div className="mt-6">
           <h3 className="text-xl font-bold text-white">
-            {feed.worldwide ? "New in theaters" : `Now playing in ${WATCH_REGIONS[(feed.region ?? "US") as WatchRegion] ?? feed.region}`}
+            {feed.worldwide ? t.newInTheaters : t.nowPlayingIn(countryName(feed.region ?? "US", lang))}
           </h3>
-          <p className="mt-1 text-sm text-gray-400">Tap Showtimes to see theaters and times near you.</p>
+          <p className="mt-1 text-sm text-gray-400">{t.tapShowtimes}</p>
           <ul className="mt-3 space-y-3">
             {[pick, ...feed.trending].filter((title): title is HomeTitle => Boolean(title)).map((title) => (
               <li key={`theater-${title.id}`} className="flex gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-3">
@@ -155,15 +151,15 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold text-white">{title.title}</p>
                   <p className="text-sm text-gray-400">
-                    {[title.certification && title.certification !== "NR" ? title.certification : null, since(title.release_date) ? `In theaters since ${since(title.release_date)}` : null].filter(Boolean).join(" · ")}
+                    <bdi>{[title.certification && title.certification !== "NR" ? title.certification : null, since(title.release_date, lang) ? t.inTheatersSince(since(title.release_date, lang)!) : null].filter(Boolean).join(" · ")}</bdi>
                   </p>
-                  <p className="text-xs text-gray-500">{facts(title, 2).split(" · ").slice(1).join(" · ")}</p>
+                  <p className="text-xs text-gray-500">{facts(title, lang, 2, false)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <a href={showtimesUrl(title.title)} target="_blank" rel="noopener noreferrer"
+                    <a href={showtimesUrl(title.title, lang)} target="_blank" rel="noopener noreferrer"
                       className="rounded-full bg-purple-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-purple-500">
-                      🎟️ Showtimes near you
+                      🎟️ {t.showtimesNearYou}
                     </a>
-                    <Link href={detailsHref(title)} className="rounded-full border border-gray-700 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-800">Details</Link>
+                    <Link href={detailsHref(title)} className="rounded-full border border-gray-700 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-800">{t.details}</Link>
                   </div>
                 </div>
               </li>
@@ -174,7 +170,7 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
 
       {tab !== "theaters" && feed && feed.trending.length > 0 && (
         <div className="mt-6">
-          <h3 className="text-xl font-bold text-white">Trending now</h3>
+          <h3 className="text-xl font-bold text-white">{t.trendingNow}</h3>
           <ul className="mt-3 flex gap-3 overflow-x-auto pb-2">
             {feed.trending.map((title) => (
               <li key={`${title.kind}-${title.id}`} className="w-32 shrink-0">
@@ -184,7 +180,7 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
                     ? <img src={`${IMG}/w342${title.poster_path}`} alt="" loading="lazy" className="h-48 w-32 rounded-xl object-cover group-hover:opacity-90" />
                     : <span className="flex h-48 w-32 items-center justify-center rounded-xl bg-gray-800">🎬</span>}
                   <span className="mt-1.5 block truncate text-sm font-semibold text-white">{title.title}</span>
-                  <span className="block truncate text-xs text-gray-400">{facts(title, 1)}</span>
+                  <span className="block truncate text-xs text-gray-400">{facts(title, lang, 1)}</span>
                 </Link>
               </li>
             ))}
@@ -194,12 +190,12 @@ export default function HomeDiscover({ maxRating, seed, savedKeys, onSave, onPic
       )}
 
       <button type="button" onClick={onPick}
-        className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-purple-600/60 bg-purple-900/25 p-4 text-left hover:bg-purple-900/40">
+        className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-purple-600/60 bg-purple-900/25 p-4 text-start hover:bg-purple-900/40">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/popcorn-clapperboard.png" alt="" width={36} height={54} className="h-[54px] w-9" />
         <span className="flex-1">
-          <span className="block font-bold text-white">Get picks made for you</span>
-          <span className="block text-sm text-gray-300">Pick 3 favorites below and we&apos;ll find what to watch next.</span>
+          <span className="block font-bold text-white">{t.getPicks}</span>
+          <span className="block text-sm text-gray-300">{t.getPicksText}</span>
         </span>
         <span aria-hidden="true" className="text-purple-200">↓</span>
       </button>
