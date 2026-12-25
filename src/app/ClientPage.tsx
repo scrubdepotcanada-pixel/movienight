@@ -338,6 +338,11 @@ export default function ClientPage() {
     return ()=>clearTimeout(timer);
   },[toast]);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+  // Titles of saved picks (newest first), so Home can say what its first tab is based on.
+  const [savedTitles, setSavedTitles] = useState<Record<string, string>>(() => {
+    if (typeof window === "undefined") return {};
+    try { return Object.fromEntries(devicePicks().map((pick) => [pickKey(pick), pick.title])); } catch { return {}; }
+  });
   const [saveError, setSaveError] = useState("");
   const [memberLimit, setMemberLimit] = useState<number | null>(null);
   const [profileActionError, setProfileActionError] = useState("");
@@ -593,6 +598,7 @@ export default function ClientPage() {
       .then((result: { picks?: SavedPick[] } | null) => {
         if (result?.picks && !controller.signal.aborted) {
           setSavedKeys(old=>new Set([...old,...result.picks!.map(pickKey)]));
+          setSavedTitles((old) => ({ ...Object.fromEntries(result.picks!.map((pick) => [pickKey(pick), pick.title])), ...old }));
         }
       }).catch(() => {});
     return () => controller.abort();
@@ -611,6 +617,7 @@ export default function ClientPage() {
 
   async function savePick(pick: SavedPick) {
     const movie = { title: pick.title };
+    setSavedTitles((old) => ({ [pickKey(pick)]: pick.title, ...old }));
     trackResults("tap", "save_heart");
     setSaveError("");
     const key=pickKey(pick);
@@ -2132,8 +2139,9 @@ export default function ClientPage() {
           <HomeDiscover
             maxRating={everyone ? "PG" : selectedMember ? (selectedMember.max_rating || defaultMaxRatingForAge(selectedMember.age) || "PG") : (guestRatingTouched ? guestMaxRating : "PG")}
             seed={(() => {
-              const [kind, id] = ([...savedKeys][0] ?? "").split("-");
-              return (kind === "movie" || kind === "show") && Number(id) > 0 ? { kind, id: Number(id), title: "" } : null;
+              const key = Object.keys(savedTitles).find((k) => savedKeys.has(k)) ?? [...savedKeys][0] ?? "";
+              const [kind, id] = key.split("-");
+              return (kind === "movie" || kind === "show") && Number(id) > 0 ? { kind, id: Number(id), title: savedTitles[key] ?? "" } : null;
             })()}
             savedKeys={savedKeys}
             onSave={(pick) => void savePick(pick)}

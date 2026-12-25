@@ -5,6 +5,10 @@ export interface HomeText {
   title: string;
   subtitle: string;
   tabs: Record<"for-you" | "movies" | "shows" | "theaters", string>;
+  /** First tab when nothing is saved. */
+  popular: string;
+  /** First tab based on the latest saved title. */
+  like: (title: string) => string;
   tonightsPick: string;
   explore: string;
   save: (title: string) => string;
@@ -34,6 +38,8 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     title: "What are we watching tonight?",
     subtitle: "Less scrolling. More watching.",
     tabs: { "for-you": "For you", movies: "Movies", shows: "TV shows", theaters: "In theaters" },
+    popular: "Popular",
+    like: (t) => `Like ${t}`,
     tonightsPick: "Tonight's pick",
     explore: "Explore",
     save: (t) => `Save ${t}`,
@@ -58,6 +64,8 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     title: "امشب چه ببینیم؟",
     subtitle: "کمتر بگردید. بیشتر تماشا کنید.",
     tabs: { "for-you": "برای شما", movies: "فیلم‌ها", shows: "سریال‌ها", theaters: "در سینماها" },
+    popular: "پرطرفدار",
+    like: (t) => `شبیه ${t}`,
     tonightsPick: "پیشنهاد امشب",
     explore: "ببینید",
     save: (t) => `ذخیره ${t}`,
@@ -82,6 +90,8 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     title: "¿Qué vemos esta noche?",
     subtitle: "Menos buscar. Más ver.",
     tabs: { "for-you": "Para ti", movies: "Películas", shows: "Series", theaters: "En cines" },
+    popular: "Populares",
+    like: (t) => `Como ${t}`,
     tonightsPick: "La elección de esta noche",
     explore: "Explorar",
     save: (t) => `Guardar ${t}`,
@@ -106,6 +116,8 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     title: "On regarde quoi ce soir ?",
     subtitle: "Moins chercher. Plus regarder.",
     tabs: { "for-you": "Pour vous", movies: "Films", shows: "Séries", theaters: "Au cinéma" },
+    popular: "Populaires",
+    like: (t) => `Comme ${t}`,
     tonightsPick: "Le choix du soir",
     explore: "Découvrir",
     save: (t) => `Enregistrer ${t}`,

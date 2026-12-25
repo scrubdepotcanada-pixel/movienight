@@ -68,7 +68,9 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
   const [feeds, setFeeds] = useState<Partial<Record<string, Feed>>>({});
   const [failed, setFailed] = useState<string | null>(null);
   const t = HOME_TEXT[lang];
-  const cacheKey = `${tab}|${lang}|${maxRating ?? "PG"}|${tab === "for-you" && seed ? `${seed.kind}:${seed.id}` : ""}`;
+  // Personalize only when the tab can name the title it's based on.
+  const basis = seed?.title ? seed : null;
+  const cacheKey = `${tab}|${lang}|${maxRating ?? "PG"}|${tab === "for-you" && basis ? `${basis.kind}:${basis.id}` : ""}`;
   const feed = feeds[cacheKey];
 
   useEffect(() => {
@@ -77,13 +79,13 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
     const params = new URLSearchParams({ tab, lang });
     if (maxRating && maxRating !== "ALL") params.set("maxRating", maxRating);
     else if (maxRating === "ALL") params.set("maxRating", "ALL");
-    if (tab === "for-you" && seed) params.set("seed", `${seed.kind}:${seed.id}`);
+    if (tab === "for-you" && basis) params.set("seed", `${basis.kind}:${basis.id}`);
     fetch(`/api/home?${params}`, { signal: controller.signal })
       .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
       .then((data: Feed) => setFeeds((current) => ({ ...current, [cacheKey]: data })))
       .catch(() => { if (!controller.signal.aborted) setFailed(cacheKey); });
     return () => controller.abort();
-  }, [cacheKey, feeds, tab, lang, maxRating, seed]);
+  }, [cacheKey, feeds, tab, lang, maxRating, basis]);
 
   const pick = feed?.pick;
   const pickSaved = pick ? savedKeys.has(`${pick.kind}-${pick.id}`) : false;
@@ -97,7 +99,10 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
         {TABS.map((option) => (
           <button key={option} type="button" role="tab" aria-selected={tab === option} onClick={() => { setTab(option); setFailed(null); }}
             className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${tab === option ? "bg-purple-600 text-white" : "bg-gray-800 text-gray-200 hover:bg-gray-700"}`}>
-            {t.tabs[option]}
+            {option === "for-you"
+              // Says what it's based on, never "For you": a family account doesn't tell Home who is watching.
+              ? (seed?.title ? t.like(seed.title.length > 22 ? `${seed.title.slice(0, 21)}…` : seed.title) : t.popular)
+              : t.tabs[option]}
           </button>
         ))}
       </div>

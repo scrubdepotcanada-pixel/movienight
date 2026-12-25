@@ -13,6 +13,8 @@ struct DiscoverHomeView: View {
     @State private var failed = false
     @State private var cap: MaxRating = .pg
     @State private var seed: (id: Int, kind: MediaKind)?
+    /// The latest saved title the first tab is based on; nil means it shows what's popular.
+    @State private var seedTitle: String?
     @State private var saved = Set<String>()
     @State private var prepared = false
 
@@ -61,7 +63,8 @@ struct DiscoverHomeView: View {
             HStack(spacing: 10) {
                 ForEach(HomeTab.allCases) { option in
                     Button { tab = option } label: {
-                        Text(NSLocalizedString(option.label, bundle: .app, comment: "Home tab"))
+                        Text(tabLabel(option))
+                            .lineLimit(1)
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 16)
                             .frame(minHeight: 40)
@@ -304,6 +307,15 @@ struct DiscoverHomeView: View {
         .accessibilityIdentifier("home-pick-3")
     }
 
+    /// The first tab says what it's based on: the latest saved title, or what's popular.
+    /// It never says "For you", because a family account doesn't tell Home who is watching.
+    private func tabLabel(_ option: HomeTab) -> String {
+        guard option == .forYou else { return NSLocalizedString(option.label, bundle: .app, comment: "Home tab") }
+        guard let seedTitle, !seedTitle.isEmpty else { return String(localized: "Popular", bundle: .app) }
+        let short = seedTitle.count > 22 ? String(seedTitle.prefix(21)) + "…" : seedTitle
+        return String(localized: "Like \(short)", bundle: .app)
+    }
+
     // MARK: - Data
 
     private func facts(_ title: HomeTitle, genres count: Int = 2) -> String {
@@ -322,7 +334,7 @@ struct DiscoverHomeView: View {
         }
         if let savedPicks = try? await store.call({ try await $0.savedPicks() }) {
             saved = Set(savedPicks.picks.map { "\($0.kind.rawValue)-\($0.id)" })
-            if let latest = savedPicks.picks.first { seed = (latest.id, latest.kind) }
+            if let latest = savedPicks.picks.first { seed = (latest.id, latest.kind); seedTitle = latest.title }
         }
         await load(force: true)
     }
