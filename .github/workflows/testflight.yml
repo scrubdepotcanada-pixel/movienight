@@ -45,37 +45,9 @@ jobs:
           umask 077
           python3 ios/scripts/google-config.py
       - run: swift test --package-path ios/NextMovieCore
-      - name: Build signed device archive
+      - name: Archive, sign with the team distribution certificate, export or upload
         env:
           BUILD_NUMBER: ${{ inputs.build }}
-          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
-        run: |
-          set -eu
-          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]
-          umask 077
-          key="$RUNNER_TEMP/asc.p8"
-          trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
-          unset ASC_PRIVATE_KEY
-          # Sign while archiving so the app keeps its entitlements (Sign in with Apple).
-          xcodebuild -project ios/NextMovie.xcodeproj -scheme NextMovie -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/NextMovie.xcarchive" \
-            -allowProvisioningUpdates -authenticationKeyPath "$key" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" archive
-          plist="$RUNNER_TEMP/NextMovie.xcarchive/Products/Applications/NextMovie.app/Info.plist"
-          [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == app.nextmovie ]]
-          [[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$BUILD_NUMBER" ]]
-          [[ "$(plutil -extract GIDClientID raw "$plist")" != *REPLACE_ME* ]]
-          # App Store builds must carry the real AdMob app and rewarded unit, never Google's test IDs.
-          for key in GADApplicationIdentifier NextMovieRewardedUnit; do
-            value="$(plutil -extract "$key" raw "$plist")"
-            [[ "$value" == ca-app-pub-7449494514130870* ]] || { echo "::error::$key is not the Next Movie AdMob ID"; exit 1; }
-          done
-      - name: Sign with Apple and export or upload
-        env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
@@ -84,6 +56,7 @@ jobs:
           UPLOAD: ${{ inputs.upload }}
         run: |
           set -eu
+          [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]
           umask 077
           key="$RUNNER_TEMP/asc.p8"
           : "${IOS_DISTRIBUTION_P12:?Missing IOS_DISTRIBUTION_P12}"
@@ -100,9 +73,12 @@ jobs:
             security delete-keychain "$chain" || true
           }
           trap cleanup EXIT
+          # Import the team's existing Apple Distribution certificate first, so neither the archive
+          # nor the export asks Apple to create a new certificate (the account has a certificate limit).
           password=$(openssl rand -hex 32)
           security create-keychain -p "$password" "$chain"
           security unlock-keychain -p "$password" "$chain"
+          security set-keychain-settings -lut 3600 "$chain"
           printf '%s' "$IOS_DISTRIBUTION_P12" | base64 -D > "$p12"
           security import "$p12" -k "$chain" -P "$IOS_DISTRIBUTION_PASSWORD" -T /usr/bin/codesign
           unset IOS_DISTRIBUTION_P12 IOS_DISTRIBUTION_PASSWORD
@@ -119,6 +95,27 @@ jobs:
           mkdir -p "$PROFILE_DIR"
           profile=$(node ios/scripts/distribution-profile.mjs)
           unset ASC_PRIVATE_KEY
+
+          # Release signs with "Apple Distribution" (project.yml), so the archive uses the imported
+          # certificate and the App Store profile above, keeping entitlements such as Sign in with Apple.
+          xcodebuild -project ios/NextMovie.xcodeproj -scheme NextMovie -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/NextMovie.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" NEXTMOVIE_APPSTORE_PROFILE="$profile" archive
+          plist="$RUNNER_TEMP/NextMovie.xcarchive/Products/Applications/NextMovie.app/Info.plist"
+          [[ "$(plutil -extract CFBundleIdentifier raw "$plist")" == app.nextmovie ]]
+          [[ "$(plutil -extract CFBundleVersion raw "$plist")" == "$BUILD_NUMBER" ]]
+          [[ "$(plutil -extract GIDClientID raw "$plist")" != *REPLACE_ME* ]]
+          # App Store builds must carry the real AdMob app and rewarded unit, never Google's test IDs.
+          for item in GADApplicationIdentifier NextMovieRewardedUnit; do
+            value="$(plutil -extract "$item" raw "$plist")"
+            [[ "$value" == ca-app-pub-7449494514130870* ]] || { echo "::error::$item is not the Next Movie AdMob ID"; exit 1; }
+          done
+          # Sign in with Apple must survive signing.
+          codesign -d --entitlements :- "$RUNNER_TEMP/NextMovie.xcarchive/Products/Applications/NextMovie.app" 2>/dev/null \
+            | grep -q "com.apple.developer.applesignin" || { echo "::error::Archive lost the Sign in with Apple entitlement"; exit 1; }
+
           destination=export
           if [[ "$UPLOAD" == true ]]; then destination=upload; fi
           options="$RUNNER_TEMP/ExportOptions.plist"

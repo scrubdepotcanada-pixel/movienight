@@ -68,6 +68,14 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: AU775HR459
+      configs:
+        # App Store builds sign with the team's existing Apple Distribution certificate and the App Store
+        # profile the TestFlight workflow passes in (NEXTMOVIE_APPSTORE_PROFILE), so no new certificate is
+        # ever created. Debug (running on a phone from Xcode) stays automatic.
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: $(NEXTMOVIE_APPSTORE_PROFILE)
   NextMovieUITests:
     type: bundle.ui-testing
     platform: iOS
