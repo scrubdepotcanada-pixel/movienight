@@ -13,6 +13,8 @@ export interface HomeText {
   nowPlayingIn: (country: string) => string;
   newInTheaters: string;
   tapShowtimes: string;
+  /** Shown instead of the showtimes hint where theaters and times aren't available. */
+  noShowtimes: string;
   showtimesNearYou: string;
   details: string;
   inTheatersSince: (date: string) => string;
@@ -40,6 +42,7 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     nowPlayingIn: (c) => `Now playing in ${c}`,
     newInTheaters: "New in theaters",
     tapShowtimes: "Tap Showtimes to see theaters and times near you.",
+    noShowtimes: "Here's what's playing in theaters now.",
     showtimesNearYou: "Showtimes near you",
     details: "Details",
     inTheatersSince: (d) => `In theaters since ${d}`,
@@ -63,6 +66,7 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     nowPlayingIn: (c) => `در حال اکران در ${c}`,
     newInTheaters: "تازه‌های سینما",
     tapShowtimes: "برای دیدن سینماها و سانس‌های نزدیک، روی «سانس‌ها» بزنید.",
+    noShowtimes: "فیلم‌هایی که این روزها روی پرده‌اند.",
     showtimesNearYou: "سانس‌های نزدیک شما",
     details: "جزئیات",
     inTheatersSince: (d) => `در سینما از ${d}`,
@@ -86,6 +90,7 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     nowPlayingIn: (c) => `En cartelera en ${c}`,
     newInTheaters: "Novedades en cines",
     tapShowtimes: "Toca Horarios para ver cines y horarios cerca de ti.",
+    noShowtimes: "Esto es lo que está en cines ahora.",
     showtimesNearYou: "Horarios cerca de ti",
     details: "Detalles",
     inTheatersSince: (d) => `En cines desde el ${d}`,
@@ -109,6 +114,7 @@ export const HOME_TEXT: Record<HomeLang, HomeText> = {
     nowPlayingIn: (c) => `À l’affiche en ${c}`,
     newInTheaters: "Nouveautés au cinéma",
     tapShowtimes: "Touchez Séances pour voir les cinémas et horaires près de chez vous.",
+    noShowtimes: "Voici ce qui est à l’affiche en ce moment.",
     showtimesNearYou: "Séances près de chez vous",
     details: "Détails",
     inTheatersSince: (d) => `Au cinéma depuis le ${d}`,

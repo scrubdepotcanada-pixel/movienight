@@ -7052,6 +7052,28 @@
           }
         }
       }
+    },
+    "Here’s what’s playing in theaters now.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فیلم‌هایی که این روزها روی پرده‌اند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto es lo que está en cines ahora."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici ce qui est à l’affiche en ce moment."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

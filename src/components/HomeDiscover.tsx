@@ -20,7 +20,7 @@ interface HomeTitle {
   certification: string;
 }
 
-interface Feed { pick: HomeTitle | null; trending: HomeTitle[]; region?: string; worldwide?: boolean }
+interface Feed { pick: HomeTitle | null; trending: HomeTitle[]; region?: string; worldwide?: boolean; showtimes?: boolean }
 
 /** Google lists nearby theaters and times for a movie using the viewer's location, in the page's language. */
 function showtimesUrl(title: string, lang: HomeLang) {
@@ -140,7 +140,7 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
           <h3 className="text-xl font-bold text-white">
             {feed.worldwide ? t.newInTheaters : t.nowPlayingIn(countryName(feed.region ?? "US", lang))}
           </h3>
-          <p className="mt-1 text-sm text-gray-400">{t.tapShowtimes}</p>
+          <p className="mt-1 text-sm text-gray-400">{feed.showtimes === false ? t.noShowtimes : t.tapShowtimes}</p>
           <ul className="mt-3 space-y-3">
             {[pick, ...feed.trending].filter((title): title is HomeTitle => Boolean(title)).map((title) => (
               <li key={`theater-${title.id}`} className="flex gap-3 rounded-2xl border border-gray-800 bg-gray-900/60 p-3">
@@ -155,10 +155,12 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
                   </p>
                   <p className="text-xs text-gray-500">{facts(title, lang, 2, false)}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
+                    {feed.showtimes !== false && (
                     <a href={showtimesUrl(title.title, lang)} target="_blank" rel="noopener noreferrer"
                       className="rounded-full bg-purple-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-purple-500">
                       🎟️ {t.showtimesNearYou}
                     </a>
+                    )}
                     <Link href={detailsHref(title)} className="rounded-full border border-gray-700 px-3 py-1.5 text-sm text-gray-200 hover:bg-gray-800">{t.details}</Link>
                   </div>
                 </div>

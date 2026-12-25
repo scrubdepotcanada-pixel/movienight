@@ -82,7 +82,7 @@ struct DiscoverHomeView: View {
             if tab == .theaters {
                 // Every movie now playing in the viewer's country, each with nearby showtimes.
                 theaterList(([feed.pick].compactMap { $0 }) + feed.trending, region: feed.region ?? store.country,
-                            worldwide: feed.worldwide == true)
+                            worldwide: feed.worldwide == true, showtimes: feed.showtimes != false)
             } else {
                 if let pick = feed.pick { hero(pick) }
                 if !feed.trending.isEmpty { trending(feed.trending) }
@@ -188,7 +188,7 @@ struct DiscoverHomeView: View {
         }
     }
 
-    private func theaterList(_ titles: [HomeTitle], region: String, worldwide: Bool) -> some View {
+    private func theaterList(_ titles: [HomeTitle], region: String, worldwide: Bool, showtimes: Bool) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Group {
                 if worldwide {
@@ -199,8 +199,15 @@ struct DiscoverHomeView: View {
                 }
             }
             .font(.title2.bold())
-            Text("Tap Showtimes to see theaters and times near you.")
-                .font(.subheadline).foregroundStyle(.secondary)
+            Group {
+                if showtimes {
+                    Text("Tap Showtimes to see theaters and times near you.")
+                } else {
+                    // No theater or showtime listings for this country: just what's playing.
+                    Text("Here’s what’s playing in theaters now.")
+                }
+            }
+            .font(.subheadline).foregroundStyle(.secondary)
             ForEach(titles) { title in
                 HStack(alignment: .top, spacing: 12) {
                     NavigationLink(value: title) {
@@ -217,14 +224,16 @@ struct DiscoverHomeView: View {
                         Text(title.genres.prefix(2).map(\.localizedName).joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary)
                         HStack(spacing: 8) {
-                            Link(destination: Self.showtimesURL(title.title)) {
-                                Label("Showtimes near you", systemImage: "ticket")
-                                    .font(.subheadline.weight(.semibold))
-                                    .padding(.horizontal, 12).frame(minHeight: 36)
-                                    .background(Color.accentColor, in: Capsule())
-                                    .foregroundStyle(.white)
+                            if showtimes {
+                                Link(destination: Self.showtimesURL(title.title)) {
+                                    Label("Showtimes near you", systemImage: "ticket")
+                                        .font(.subheadline.weight(.semibold))
+                                        .padding(.horizontal, 12).frame(minHeight: 36)
+                                        .background(Color.accentColor, in: Capsule())
+                                        .foregroundStyle(.white)
+                                }
+                                .accessibilityIdentifier("showtimes")
                             }
-                            .accessibilityIdentifier("showtimes")
                             NavigationLink(value: title) {
                                 Text("Details").font(.subheadline)
                                     .padding(.horizontal, 12).frame(minHeight: 36)

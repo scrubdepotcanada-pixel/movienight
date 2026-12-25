@@ -24,6 +24,23 @@ export interface HomeFeed {
   trending: HomeTitle[];
   /** In theaters only: true when the country had too few listings and the list is new releases worldwide. */
   worldwide?: boolean;
+  /** In theaters only: whether nearby theaters and showtimes can be looked up for this country. */
+  showtimes?: boolean;
+}
+
+/**
+ * Countries where Google reliably lists nearby theaters and showtimes. Elsewhere In theaters shows
+ * only what's playing, without a showtimes button. Adjust as coverage is confirmed.
+ */
+const SHOWTIMES_COUNTRIES = new Set((
+  "US CA MX BR AR CL CO PE UY EC CR PA DO PR GT " +
+  "GB IE FR DE ES IT PT NL BE LU CH AT SE NO DK FI IS PL CZ SK HU RO BG GR HR SI RS EE LV LT CY MT TR UA " +
+  "AU NZ JP KR TW HK SG MY PH ID TH VN IN " +
+  "AE SA QA KW BH OM IL ZA EG MA NG KE"
+).split(" "));
+
+export function hasShowtimes(region: string) {
+  return SHOWTIMES_COUNTRIES.has(region.toUpperCase());
 }
 
 const TMDB = "https://api.themoviedb.org/3";
@@ -125,5 +142,5 @@ export async function homeFeed(tab: HomeTab, options: {
     allowed = allowed.concat((await rate(extra)).filter((title) => isMovieAllowed(title.certification, options.maxRating)));
   }
   const pick = allowed.find((title) => title.backdrop_path) ?? null;
-  return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, limit), ...(tab === "theaters" ? { worldwide } : {}) };
+  return { tab, pick, trending: allowed.filter((title) => title !== pick).slice(0, limit), ...(tab === "theaters" ? { worldwide, showtimes: hasShowtimes(options.region) } : {}) };
 }

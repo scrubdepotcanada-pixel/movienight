@@ -60,6 +60,8 @@ public struct HomeFeed: Decodable, Sendable {
     public let region: String?
     /// In theaters only: the country had too few listings, so the list is new releases worldwide.
     public let worldwide: Bool?
+    /// In theaters only: false where nearby theaters and showtimes can't be looked up (show only what's playing).
+    public let showtimes: Bool?
     public let pick: HomeTitle?
     public let trending: [HomeTitle]
 }
