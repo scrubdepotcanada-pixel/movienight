@@ -178,8 +178,9 @@ final class ScreenshotTests: XCTestCase {
                 // "More like this" opens Pick and runs picks seeded with this title.
                 for _ in 0..<4 { app.swipeDown() }
                 if tapIfPresent(app.buttons["more-like-this"], timeout: 5) {
-                    let likeHeader = app.staticTexts["results-header"]
-                    XCTAssertTrue(likeHeader.waitForExistence(timeout: 180), "More like this: picks did not load")
+                    // The new picks say "More like <title>"; the earlier picks' header doesn't count.
+                    let likeHeader = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "More like Inside Out")).firstMatch
+                    XCTAssertTrue(likeHeader.waitForExistence(timeout: 180), "More like this: picks for the tapped title did not load")
                     sleep(4)
                     shot("11b-more-like-this")
                 } else {
