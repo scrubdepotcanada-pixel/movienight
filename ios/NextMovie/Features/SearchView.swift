@@ -131,15 +131,11 @@ struct WhereToWatchView: View {
                         .accessibilityIdentifier("overview")
                 }
                 // Opens Pick 3 in this title's category with it already picked.
-                Button {
-                    store.startPicks(like: movie, kind: kind)
-                } label: {
-                    Label(kind == .show ? "More shows like this" : "More movies like this", systemImage: "sparkles")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                }
-                .buttonStyle(.borderedProminent)
-                .accessibilityIdentifier("more-like-this")
+                MoreLikeThisButton(movie: Movie(id: movie.id, title: movie.title, posterPath: movie.posterPath,
+                                                voteAverage: movie.voteAverage, overview: movie.overview,
+                                                releaseDate: movie.releaseDate, certification: movie.certification,
+                                                genreIds: movie.genreIds ?? details?.genreIds),
+                                   kind: kind)
             }
 
             if let providers {
@@ -148,8 +144,12 @@ struct WhereToWatchView: View {
                 let buy = providers.buy ?? []
                 if stream.isEmpty && rent.isEmpty && buy.isEmpty {
                     Section {
-                        Label("Not available to stream, rent or buy in \(countryName) right now.", systemImage: "tv.slash")
-                            .foregroundStyle(.secondary)
+                        if let note = details?.upcomingNote() {
+                            upcoming(note)
+                        } else {
+                            Label("Not available to stream, rent or buy in \(countryName) right now.", systemImage: "tv.slash")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 } else {
                     providerSection("Stream · included with a subscription", stream, color: .green)
@@ -234,3 +234,35 @@ private struct TrailerSheet: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
 }
+
+extension WhereToWatchView {
+    /// "Coming soon" with the date and network, or "premiered, not listed in your country yet".
+    @ViewBuilder func upcoming(_ note: UpcomingNote) -> some View {
+        let day = note.date.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(AppLanguage.current.locale))
+        VStack(alignment: .leading, spacing: 6) {
+            switch note.kind {
+            case .comingSoon:
+                Label("Coming soon", systemImage: "calendar.badge.clock").font(.headline).foregroundStyle(.orange)
+                if kind == .movie {
+                    Text("In theaters \(day)")
+                } else if let network = note.network {
+                    Text("Premieres \(day) on \(network)")
+                } else {
+                    Text("Premieres \(day)")
+                }
+            case .notListedYet:
+                Label("Just released", systemImage: "sparkles").font(.headline).foregroundStyle(.orange)
+                if let network = note.network {
+                    Text("Premiered \(day) on \(network)")
+                } else {
+                    Text("Released \(day)")
+                }
+                Text("Where to watch in \(countryName) isn’t listed yet. Check back soon.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("coming-soon")
+    }
+}
+

@@ -46,6 +46,9 @@ export async function GET(req: NextRequest) {
     vote_average: details.vote_average,
     runtime: details.runtime || null,
     genres,
+    // Genre ids too, for picking a title's category whatever language the names are in.
+    genre_ids: (details.genres || []).map((g: Record<string, unknown>) => Number(g.id)),
+    status: details.status ?? null,
     director: director ? String(director.name) : null,
     cast,
     tagline: details.tagline || null,

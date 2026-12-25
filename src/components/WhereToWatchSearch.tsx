@@ -3,6 +3,7 @@
 import JustWatchCredit from "@/components/JustWatchCredit";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { longDate, upcomingNote, type UpcomingDetails } from "@/lib/upcoming";
 
 type Kind = "movie" | "show";
 
@@ -116,6 +117,7 @@ function ResultRow({ item, kind, countryName, expanded, onToggle }: {
 }) {
   const [providers, setProviders] = useState<Providers | null>(null);
   const [failed, setFailed] = useState(false);
+  const [upcoming, setUpcoming] = useState<UpcomingDetails | null>(null);
   const title = item.title || item.name || "";
   const year = (item.release_date || item.first_air_date || "").slice(0, 4);
 
@@ -125,7 +127,15 @@ function ResultRow({ item, kind, countryName, expanded, onToggle }: {
     const url = kind === "show" ? `/api/shows/providers?showId=${item.id}` : `/api/movies/providers?movieId=${item.id}`;
     fetch(url, { signal: controller.signal })
       .then((response) => { if (!response.ok) throw new Error(); return response.json(); })
-      .then(setProviders)
+      .then(async (data: Providers) => {
+        setProviders(data);
+        // Nothing listed: check whether it's coming soon (date and network) or just released.
+        if (!data.flatrate?.length && !data.rent?.length && !data.buy?.length) {
+          const detailsUrl = kind === "show" ? `/api/shows/details?showId=${item.id}` : `/api/movies/details?movieId=${item.id}`;
+          const details = await fetch(detailsUrl, { signal: controller.signal }).then((r) => r.ok ? r.json() : null).catch(() => null);
+          if (details) setUpcoming(details);
+        }
+      })
       .catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
   }, [expanded, providers, kind, item.id]);
@@ -156,7 +166,23 @@ function ResultRow({ item, kind, countryName, expanded, onToggle }: {
               <ProviderGroup label="Stream · included with a subscription" list={providers.flatrate} highlight />
               <ProviderGroup label="Rent" list={providers.rent} />
               <ProviderGroup label="Buy" list={providers.buy} />
-              {empty && <p className="text-sm text-gray-300">Not available to stream, rent or buy in {countryName} right now.</p>}
+              {empty && (() => {
+                const note = upcoming ? upcomingNote(upcoming) : null;
+                if (!note) return <p className="text-sm text-gray-300">Not available to stream, rent or buy in {countryName} right now.</p>;
+                const day = longDate(note.date);
+                return note.kind === "coming-soon" ? (
+                  <div className="text-sm">
+                    <p className="font-semibold text-amber-300">📅 Coming soon</p>
+                    <p className="text-gray-200">{kind === "movie" ? `In theaters ${day}` : `Premieres ${day}${note.network ? ` on ${note.network}` : ""}`}</p>
+                  </div>
+                ) : (
+                  <div className="text-sm">
+                    <p className="font-semibold text-amber-300">✨ Just released</p>
+                    <p className="text-gray-200">{note.network ? `Premiered ${day} on ${note.network}` : `Released ${day}`}</p>
+                    <p className="text-gray-400">Where to watch in {countryName} isn&apos;t listed yet. Check back soon.</p>
+                  </div>
+                );
+              })()}
               <JustWatchCredit className="mt-2" />
             </>
           )}

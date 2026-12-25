@@ -41,6 +41,12 @@ export async function GET(req: NextRequest) {
     overview: details.overview,
     runtime: avgRuntime,
     genres,
+    // Genre ids too, for picking a title's category whatever language the names are in.
+    genre_ids: (details.genres || []).map((g: Record<string, unknown>) => Number(g.id)),
+    // For "coming soon": where it airs (e.g. HBO), its status and the next episode date.
+    networks: (details.networks || []).map((n: Record<string, unknown>) => String(n.name)).filter(Boolean),
+    status: details.status ?? null,
+    next_air_date: details.next_episode_to_air?.air_date ?? null,
     director: creators.length > 0 ? creators.join(", ") : null,
     cast,
     tagline: details.tagline || null,

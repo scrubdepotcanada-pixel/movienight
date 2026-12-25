@@ -14,6 +14,33 @@ public struct TitleDetails: Decodable, Sendable {
     public let runtime: Int?
     public let seasons: Int?
     public let genres: [String]?
+    /// TMDB genre ids (language-independent), e.g. [35, 10751].
+    public let genreIds: [Int]?
+    /// Shows: where it airs, e.g. ["HBO"]. Used for "coming soon".
+    public let networks: [String]?
+    /// TMDB status, e.g. "Released", "Post Production", "In Production", "Returning Series".
+    public let status: String?
+    /// Shows: the next episode's air date (yyyy-MM-dd), if announced.
+    public let nextAirDate: String?
+
+    /// What to say when a title has no streaming, rental or purchase listing in the viewer's country:
+    /// coming soon with its date and network, newly released and not listed yet, or nil (not available).
+    public func upcomingNote(today: Date = Date()) -> UpcomingNote? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let todayString = formatter.string(from: today)
+        let where_ = (networks ?? []).prefix(2).joined(separator: ", ")
+        if let next = nextAirDate ?? releaseDate, next >= todayString, let day = formatter.date(from: next) {
+            return UpcomingNote(kind: .comingSoon, date: day, network: where_.isEmpty ? nil : where_)
+        }
+        if let released = releaseDate, let day = formatter.date(from: released),
+           today.timeIntervalSince(day) <= 30 * 86_400 {
+            return UpcomingNote(kind: .notListedYet, date: day, network: where_.isEmpty ? nil : where_)
+        }
+        return nil
+    }
     public let director: String?
     public let cast: [Credit]?
     public let trailerKey: String?
@@ -67,3 +94,13 @@ public struct TasteRanking: Codable, Sendable {
         return watchableFirst(remaining.sorted { score($0) > score($1) }, serviceIds: services)
     }
 }
+
+/// "Coming soon" information for a title with no listings yet.
+public struct UpcomingNote: Equatable, Sendable {
+    public enum Kind: Sendable { case comingSoon, notListedYet }
+    public let kind: Kind
+    public let date: Date
+    /// Where it airs or streams, e.g. "HBO" (shows only).
+    public let network: String?
+}
+

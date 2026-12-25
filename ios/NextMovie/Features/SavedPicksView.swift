@@ -123,8 +123,8 @@ private struct SavedTitleView: View {
     }
 
     private func content(_ details: TitleDetails) -> some View {
-        let movie = Movie(id: pick.id, title: pick.title, posterPath: details.posterPath,
-                          releaseDate: details.releaseDate)
+        let movie = Movie(id: pick.id, title: pick.title, posterPath: details.posterPath, overview: details.overview,
+                          releaseDate: details.releaseDate, certification: details.certification, genreIds: details.genreIds)
         let facts = [movie.year, details.certification,
                      details.runtime.map { pick.kind == .movie ? String(localized: "\($0) min", bundle: .app) : String(localized: "\($0) min per episode", bundle: .app) },
                      details.seasons.map { $0 == 1 ? String(localized: "1 season", bundle: .app) : String(localized: "\($0) seasons", bundle: .app) },
@@ -156,6 +156,7 @@ private struct SavedTitleView: View {
                         .frame(maxWidth: .infinity, minHeight: 36)
                 }
                 .buttonStyle(.borderedProminent)
+                MoreLikeThisButton(movie: movie, kind: pick.kind)
                 if let overview = details.overview, !overview.isEmpty {
                     Text(overview).lineSpacing(4)
                 }

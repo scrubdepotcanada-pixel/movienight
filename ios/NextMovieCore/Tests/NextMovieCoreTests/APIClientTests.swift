@@ -591,3 +591,26 @@ final class HomeFeedTests: XCTestCase {
         XCTAssertTrue(StubProtocol.requests.last?.url?.query?.contains("lang=fa") == true)
     }
 }
+
+final class UpcomingNoteTests: XCTestCase {
+    private func details(_ json: String) throws -> TitleDetails {
+        try APIClient.decoder.decode(TitleDetails.self, from: Data(json.utf8))
+    }
+    private let today = ISO8601DateFormatter().date(from: "2026-12-25T15:00:00Z")!
+
+    func testComingSoonNotListedYetAndUnavailable() throws {
+        // Premieres today on HBO: coming soon, with the network.
+        let premiere = try details(#"{"release_date":"2026-12-25","networks":["HBO"],"status":"In Production","genre_ids":[10765]}"#)
+        XCTAssertEqual(premiere.upcomingNote(today: today)?.kind, .comingSoon)
+        XCTAssertEqual(premiere.upcomingNote(today: today)?.network, "HBO")
+        XCTAssertEqual(premiere.genreIds, [10765])
+        // A later episode date wins over the first air date.
+        let next = try details(#"{"release_date":"2025-01-01","next_air_date":"2027-01-08","networks":["HBO","Max"]}"#)
+        XCTAssertEqual(next.upcomingNote(today: today)?.network, "HBO, Max")
+        // Released last week, nothing listed yet.
+        let recent = try details(#"{"release_date":"2026-12-19"}"#)
+        XCTAssertEqual(recent.upcomingNote(today: today)?.kind, .notListedYet)
+        // Old and not available: no note.
+        XCTAssertNil(try details(#"{"release_date":"2020-05-01"}"#).upcomingNote(today: today))
+    }
+}

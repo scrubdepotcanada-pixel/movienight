@@ -518,6 +518,12 @@ struct ResultRow: View {
         } else {
             ProgressView("Loading details…")
         }
+        MoreLikeThisButton(movie: Movie(id: movie.id, title: movie.title, posterPath: movie.posterPath,
+                                        voteAverage: movie.voteAverage, overview: movie.overview,
+                                        releaseDate: movie.releaseDate, certification: movie.certification,
+                                        genreIds: movie.genreIds ?? details?.genreIds),
+                           kind: kind)
+            .padding(.top, 4)
     }
 }
 

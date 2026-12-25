@@ -1,3 +1,4 @@
+import { longDate, upcomingNote } from "@/lib/upcoming";
 import JustWatchCredit from "@/components/JustWatchCredit";
 import { iranianFilms } from "@/lib/iranian-cinema";
 import { BLOG_POSTS } from "@/lib/blog";
@@ -166,7 +167,16 @@ export default async function MovieDetailsPage({ params }: Props) {
                 </div>
               ))}
             </dl>
-          ) : <p className="mt-3 text-gray-300">No streaming, rental, or purchase listings found for {WATCH_REGIONS[region]}.</p>}
+          ) : (() => {
+            const note = upcomingNote({ release_date: movie.release_date });
+            if (!note) return <p className="mt-3 text-gray-300">No streaming, rental, or purchase listings found for {WATCH_REGIONS[region]}.</p>;
+            return note.kind === "coming-soon" ? (
+              <p className="mt-3 text-gray-200"><span className="font-semibold text-amber-300">📅 Coming soon</span> · In theaters {longDate(note.date)}</p>
+            ) : (
+              <p className="mt-3 text-gray-200"><span className="font-semibold text-amber-300">✨ Just released</span> · {longDate(note.date)}.
+                {" "}Where to watch in {WATCH_REGIONS[region]} isn&apos;t listed yet. Check back soon.</p>
+            );
+          })()}
           <JustWatchCredit className="mt-3" />
           {availability.link?.startsWith("https://www.themoviedb.org/") && (
             <a href={availability.link} className="mt-4 inline-block text-purple-300 underline">See current options</a>
