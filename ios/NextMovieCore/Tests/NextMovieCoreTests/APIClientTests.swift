@@ -584,5 +584,10 @@ final class HomeFeedTests: XCTestCase {
         XCTAssertEqual(feed.trending.first?.genres.map(\.name), ["Animation", "Family"])
         let query = StubProtocol.requests.last?.url?.query ?? ""
         XCTAssertTrue(query.contains("tab=movies") && query.contains("maxRating=PG-13") && query.contains("seed=movie:27205"), query)
+        XCTAssertTrue(query.contains("lang=en"), query)
+        // Each language gets its own request address, so cached feeds never mix languages.
+        let persian = APIClient(baseURL: URL(string: "https://example.test")!, language: "fa", urlSession: URLSession(configuration: config))
+        _ = try await persian.home(tab: .movies)
+        XCTAssertTrue(StubProtocol.requests.last?.url?.query?.contains("lang=fa") == true)
     }
 }

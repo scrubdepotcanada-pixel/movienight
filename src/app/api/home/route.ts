@@ -24,6 +24,6 @@ export async function GET(req: NextRequest) {
   const feed = await homeFeed(tab, { region, maxRating, seed, locale });
   return NextResponse.json({ ...feed, region }, {
     // Region and age cap differ per viewer, so only the browser or app may cache it.
-    headers: { "Cache-Control": "private, max-age=600" },
+    headers: { "Cache-Control": "private, max-age=600", Vary: "Cookie" },
   });
 }

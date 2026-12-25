@@ -225,7 +225,10 @@ public struct APIClient: Sendable {
     /// Tonight's pick and a trending row for a Home tab, within `maxRating` (family-safe PG by default).
     /// `seed` (a title the viewer liked) personalizes "For you".
     public func home(tab: HomeTab, maxRating: MaxRating? = nil, seed: (id: Int, kind: MediaKind)? = nil) async throws -> HomeFeed {
-        var query = [URLQueryItem(name: "tab", value: tab.rawValue)]
+        // Language and country are part of the address, so a cached answer never crosses languages.
+        var query = [URLQueryItem(name: "tab", value: tab.rawValue),
+                     URLQueryItem(name: "lang", value: language ?? "en")]
+        if let region { query.append(URLQueryItem(name: "region", value: region)) }
         if let maxRating { query.append(URLQueryItem(name: "maxRating", value: maxRating.rawValue)) }
         if let seed { query.append(URLQueryItem(name: "seed", value: "\(seed.kind.rawValue):\(seed.id)")) }
         return try await send("GET", "/api/home", query: query)
