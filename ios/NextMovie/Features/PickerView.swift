@@ -268,8 +268,9 @@ struct PickerView: View {
             guard token == loadToken else { return }
             let known = Set(movies.map(\.id))
             movies.append(contentsOf: next.filter { !known.contains($0.id) })
-            // Keep the pre-selected title first in this category's grid.
-            if let preselected, kind == lastKind, !movies.contains(where: { $0.id == preselected.id }) {
+            // Keep the pre-selected title first in this category's grid, even if the category lists it further down.
+            if let preselected, kind == lastKind, movies.first?.id != preselected.id {
+                movies.removeAll { $0.id == preselected.id }
                 movies.insert(preselected, at: 0)
             }
             page += 1

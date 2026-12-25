@@ -180,10 +180,11 @@ final class ScreenshotTests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["overview"].waitForExistence(timeout: 10), "Where to watch: no overview")
                 // "More like this" opens Pick 3 in the title's category with it already picked as 1 of 3.
                 if tapIfPresent(app.buttons["more-like-this"], timeout: 5) {
-                    let pickTwoMore = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Pick 2 more")).firstMatch
+                    let pickTwoMore = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pick 2 more")).firstMatch
                     XCTAssertTrue(pickTwoMore.waitForExistence(timeout: 90), "More like this: Pick 3 didn't open with the title picked")
-                    XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "Inside Out", "poster")).firstMatch.exists,
-                                  "More like this: the tapped title isn't in the grid")
+                    let first = app.buttons.matching(identifier: "poster-tile").firstMatch
+                    XCTAssertTrue(first.waitForExistence(timeout: 30) && first.label.contains("Inside Out 2") && first.isSelected,
+                                  "More like this: the tapped title isn't first and picked")
                     sleep(3)
                     shot("11b-more-like-this")
                 } else {
