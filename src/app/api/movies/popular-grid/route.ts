@@ -8,7 +8,9 @@ const NEW_FILMS_MAX_AGE_YEARS = 2; // "new" = released in roughly the last 2 yea
 const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 
 export async function GET(req: NextRequest) {
-  const locale = req.cookies.get("locale")?.value;
+  // The Persian, Spanish and French pages pass ?lang= so titles match the page, whatever the cookie says.
+  const langParam = req.nextUrl.searchParams.get("lang");
+  const locale = langParam && ["en", "fa", "es", "fr"].includes(langParam) ? langParam : req.cookies.get("locale")?.value;
   const page = Number(req.nextUrl.searchParams.get("page") || "1");
   const genre = req.nextUrl.searchParams.get("genre");
   const genreId = genre ? Number(genre) : undefined;

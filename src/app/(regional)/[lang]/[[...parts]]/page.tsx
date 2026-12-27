@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- Links between locales must reload the document to reset HTML language and direction. */
-import LocalHome from "@/components/LocalHome";
+import LocalApp from "@/components/LocalApp";
 import DataAttribution from "@/components/DataAttribution";
 import { persianGuides, guidePathFa } from "@/lib/persian-guides";
 import { farhadiPath, farhadiTitles } from "@/lib/farhadi";
@@ -7,7 +7,7 @@ import { iranCopy } from "@/lib/iranian-cinema";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import LanguageSwitch, { PremiumLink } from "@/components/LanguageSwitch";
-import { LocalCountry, LocalPicker } from "@/components/LocalPicker";
+import { LocalCountry } from "@/components/LocalPicker";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import { localPath, pilot, services, translated, genreNames } from "@/lib/locales";
 import { guides, genreLabel, viewingTip } from "@/lib/movie-guides-i18n";
@@ -64,18 +64,20 @@ export default async function LocalPage(props: Props) {
   const chip = "rounded-xl bg-gray-900 border border-gray-700 px-4 py-2 hover:border-purple-400";
   return <main className="mx-auto w-full max-w-5xl px-5 pb-12 leading-relaxed">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@graph":graph}).replace(/</g,"\\u003c")}} />
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-800 py-4">
-      <a href={home} className="text-2xl font-bold text-fuchsia-300">{t.brand}</a>
-      <LanguageSwitch />
-      <LocalCountry region={region} labels={{lang, country:t.country, auto:t.auto, more:t.more}} />
+    {/* Like the app and the English site: language bar, then a one-row header. */}
+    <div className="-mx-5 border-b border-gray-900 bg-black/30 px-5"><LanguageSwitch /></div>
+    <header className="flex items-center gap-3 border-b border-gray-800 py-3">
+      <a href={home} className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-xl font-bold text-transparent">{t.brand}</a>
+      <div className="ms-auto min-w-0"><LocalCountry region={region} compact labels={{lang, country:t.country, auto:t.auto, more:t.more}} /></div>
     </header>
-    <section className="py-8">
-      <h1 className="text-3xl font-bold leading-snug sm:text-4xl">{title}</h1>
+    {path === "/" && <div className="pt-6"><LocalApp lang={lang} country={country} details={t.details} /></div>}
+    {/* The page's guide text stays for search engines, below the app on the home page. */}
+    <section className={path === "/" ? "mt-10 border-t border-gray-800 pt-8" : "py-8"}>
+      {path === "/" ? <h1 className="text-2xl font-bold leading-snug">{title}</h1>
+        : <h1 className="text-3xl font-bold leading-snug sm:text-4xl">{title}</h1>}
       <p className="mt-3 max-w-2xl text-lg text-gray-300">{text}</p>
       {list && <p className="mt-3 text-gray-300">{movies.length ? t.list.replace("%",country) : country + " · " + t.none}</p>}
-      {path === "/" && <div className="mt-8"><LocalHome lang={lang} /></div>}
-      {path === "/" ? <div id="local-picker" className="scroll-mt-6"><LocalPicker lang={lang} country={country} details={t.details} /></div> :
-        <a className="mt-5 inline-block rounded-full bg-purple-700 px-5 py-2.5 font-bold hover:bg-purple-600" href={home}>{t.picker}</a>}
+      {path !== "/" && <a className="mt-5 inline-block rounded-full bg-purple-700 px-5 py-2.5 font-bold hover:bg-purple-600" href={home}>{t.picker}</a>}
     </section>
     <a className="mb-5 block text-lg font-semibold text-purple-200 underline" href={home+"/iranian-movies"}>{iranCopy[lang].link}</a>
     {lang === "fa" && persianGuides.filter(g => path === "/" || g.genres.some(genre => path === "/genres/" + genre))

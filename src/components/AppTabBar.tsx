@@ -14,8 +14,12 @@ const icons: Record<AppTab, ReactNode> = {
 };
 
 /** The app's bottom tab bar, for the website on phones: Home, Pick, Search, Saved, Premium. */
-export default function AppTabBar({ active, onHome, onPick, savedCount = 0, isPremium = false }: {
+export default function AppTabBar({ active, onHome, onPick, savedCount = 0, isPremium = false, labels = {}, hrefs = {} }: {
   active: AppTab;
+  /** Translated tab names (Persian, Spanish and French pages). */
+  labels?: Partial<Record<AppTab | "plan", string>>;
+  /** Where Search, Saved and Premium go, when not the English pages. */
+  hrefs?: Partial<Record<AppTab, string>>;
   onHome?: () => void;
   onPick?: () => void;
   savedCount?: number;
@@ -41,19 +45,22 @@ export default function AppTabBar({ active, onHome, onPick, savedCount = 0, isPr
     );
     const className = `flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full transition ${
       selected ? "bg-white/10 text-purple-300" : "text-gray-200 hover:text-white"}`;
-    return action.href ? (
-      <Link key={tab} href={action.href} className={className} aria-current={selected ? "page" : undefined}>{body}</Link>
-    ) : (
-      <button key={tab} type="button" onClick={action.onClick} className={className} aria-current={selected ? "page" : undefined}>{body}</button>
-    );
+    if (!action.href) {
+      return <button key={tab} type="button" onClick={action.onClick} className={className} aria-current={selected ? "page" : undefined}>{body}</button>;
+    }
+    // Language pages reload the document so the page's language and text direction reset.
+    if (Object.keys(labels).length > 0) {
+      return <a key={tab} href={action.href} className={className} aria-current={selected ? "page" : undefined}>{body}</a>;
+    }
+    return <Link key={tab} href={action.href} className={className} aria-current={selected ? "page" : undefined}>{body}</Link>;
   };
   return (
     <nav aria-label="Main" className="mx-auto flex w-full max-w-md items-center gap-1 rounded-full border border-white/10 bg-gray-900/85 p-1 shadow-lg shadow-black/40 backdrop-blur-md">
-      {item("home", "Home", onHome ? { onClick: onHome } : { href: "/" })}
-      {item("pick", "Pick", onPick ? { onClick: onPick } : { href: "/?view=pick" })}
-      {item("search", "Search", { href: "/watch" })}
-      {item("saved", "Saved", { href: "/saved-picks" })}
-      {item("premium", isPremium ? "Plan" : "Premium", { href: "/premium" })}
+      {item("home", labels.home ?? "Home", onHome ? { onClick: onHome } : { href: hrefs.home ?? "/" })}
+      {item("pick", labels.pick ?? "Pick", onPick ? { onClick: onPick } : { href: hrefs.pick ?? "/?view=pick" })}
+      {item("search", labels.search ?? "Search", { href: hrefs.search ?? "/watch" })}
+      {item("saved", labels.saved ?? "Saved", { href: hrefs.saved ?? "/saved-picks" })}
+      {item("premium", isPremium ? (labels.plan ?? "Plan") : (labels.premium ?? "Premium"), { href: hrefs.premium ?? "/premium" })}
     </nav>
   );
 }

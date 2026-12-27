@@ -19,7 +19,7 @@ function snapshot() {
 }
 
 /** Home for the Persian, Spanish and French pages: family-safe, saves on this device, scrolls to the picker. */
-export default function LocalHome({ lang }: { lang: Exclude<HomeLang, "en"> }) {
+export default function LocalHome({ lang, onPick }: { lang: Exclude<HomeLang, "en">; onPick?: () => void }) {
   const saved = JSON.parse(useSyncExternalStore(subscribe, snapshot, () => "[]")) as SavedPick[];
   const save = (pick: SavedPick) => {
     try { updateDevicePick(pick); window.dispatchEvent(new Event(CHANGED)); } catch {}
@@ -31,7 +31,8 @@ export default function LocalHome({ lang }: { lang: Exclude<HomeLang, "en"> }) {
       seed={saved[0] ?? null}
       savedKeys={new Set(saved.map(pickKey))}
       onSave={save}
-      onPick={() => document.getElementById("local-picker")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+      onPick={onPick ?? (() => document.getElementById("local-picker")?.scrollIntoView({ behavior: "smooth", block: "start" }))}
+      pickArrow={onPick ? (lang === "fa" ? "←" : "→") : "↓"}
     />
   );
 }
