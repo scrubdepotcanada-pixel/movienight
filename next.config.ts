@@ -4,10 +4,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       // Applies when the apex host reaches Next.js. Domain redirects run upstream.
+      // ads.txt and app-ads.txt answer directly on the apex: AdSense and AdMob check
+      // https://nextmovie.app/ads.txt and may report "Not found" on a redirect.
       {
-        source: "/:path*",
+        source: "/:path((?!ads\\.txt$|app-ads\\.txt$).*)",
         has: [{ type: "host", value: "nextmovie\\.app" }],
-        destination: "https://www.nextmovie.app/:path*",
+        destination: "https://www.nextmovie.app/:path",
         permanent: true,
       },
       { source: "/movie/:id(\\d+)-:slug", destination: "/movies/:id", permanent: true },
