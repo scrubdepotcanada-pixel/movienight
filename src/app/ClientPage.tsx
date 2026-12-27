@@ -12,7 +12,7 @@ import { LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet,
 import { getUpgradePlacement, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import { movieLanguageName } from "@/lib/movie-languages";
 import PremiumModal from "@/components/PremiumModal";
-import WelcomeCard from "@/components/WelcomeCard";
+import AppTabBar from "@/components/AppTabBar";
 import HomeDiscover from "@/components/HomeDiscover";
 import RewardedOffer from "@/components/RewardedOffer";
 import AdSlot from "@/components/AdSlot";
@@ -216,6 +216,11 @@ export default function ClientPage() {
   const isLoggedIn = status === "authenticated" || guestMode;
 
   const [step, setStep] = useState<"select-member" | "saved-genres" | "pick" | "loading" | "results">("select-member");
+  // Like the app: the picker page has a Home view (what's on) and a Pick view (Pick 3).
+  const [pickView, setPickView] = useState<"home" | "pick">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "pick" ? "pick" : "home");
+  const showPickView = () => { setPickView("pick"); window.scrollTo({ top: 0 }); };
+  const showHomeView = () => { setPickView("home"); window.scrollTo({ top: 0 }); };
   const { country: countryOverride } = useWatchRegion();
   const activeCountry = useRef<WatchRegion>(countryOverride);
   const [contentType, setContentType] = useState<"movie" | "show">("movie");
@@ -1042,6 +1047,7 @@ export default function ClientPage() {
     sessionStorage.removeItem("nextmovie_pending_movie");
     sessionStorage.removeItem("nextmovie_pending_like");
     if (!id) return false;
+    setPickView("pick");
     // "More movies like this": Pick 3 in the movie's category with the movie already picked as 1 of 3.
     const category = like ? consumePendingGenre() : null;
     const genreId = category?.type === "movie" ? category.genreId : null;
@@ -1705,6 +1711,19 @@ export default function ClientPage() {
     setLastSwipe(null);
   }, [lastSwipe, selectedMember, activeCategory, contentType]);
 
+  // Entering the picker: back from results (or with a genre, mood, service or picks already chosen) opens
+  // the Pick view; a fresh start opens Home.
+  const previousStep = useRef(step);
+  useEffect(() => {
+    const from = previousStep.current;
+    previousStep.current = step;
+    if (step !== "pick" || from === "pick") return;
+    if (from === "results" || from === "loading" || activeGenre || showMoodPanel || discoverFilters.providerId || selectedIds.size > 0) {
+      setPickView("pick");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   const handleStartOver = (reload = true) => {
     setSelectedIds(new Set());
     setRecommendations([]);
@@ -2094,13 +2113,26 @@ export default function ClientPage() {
         />
 
         <div className="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4">
+          {/* Home / Pick on wider screens (phones use the bottom tab bar) */}
+          <div className="mb-5 hidden justify-center sm:flex">
+            <div role="tablist" aria-label="View" className="inline-flex rounded-full border border-gray-800 bg-gray-900/80 p-1">
+              {(["home", "pick"] as const).map((view) => (
+                <button key={view} type="button" role="tab" aria-selected={pickView === view}
+                  onClick={view === "home" ? showHomeView : showPickView}
+                  className={`min-h-10 rounded-full px-6 text-sm font-semibold transition ${pickView === view ? "bg-purple-600 text-white" : "text-gray-300 hover:text-white"}`}>
+                  {view === "home" ? "Home" : `Pick ${MIN_PICK_COUNT}`}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Who's watching — guests only, inline at the top, mandatory before results.
               Collapses to a one-line summary once confirmed, so it doesn't keep
               eating ~140px of above-the-fold space on every return visit. */}
-          {guestMode && !selectedMember && (
+          {guestMode && !selectedMember && (pickView === "pick" || (guestRatingTouched && !guestRatingExpanded)) && (
             guestRatingTouched && !guestRatingExpanded ? (
               <button
-                onClick={() => setGuestRatingExpanded(true)}
+                onClick={() => { setGuestRatingExpanded(true); setPickView("pick"); }}
                 className="w-full flex items-center justify-center gap-2 text-sm text-gray-400 hover:text-white bg-gray-900/40 hover:bg-gray-800/60 border border-gray-800/50 rounded-full py-2 mb-3 transition-all"
               >
                 {GUEST_RATING_TIERS.find((t) => t.value === guestMaxRating)?.icon} Watching as{" "}
@@ -2134,8 +2166,7 @@ export default function ClientPage() {
             )
           )}
 
-          <WelcomeCard />
-
+          {pickView === "home" ? (
           <HomeDiscover
             maxRating={everyone ? "PG" : selectedMember ? (selectedMember.max_rating || defaultMaxRatingForAge(selectedMember.age) || "PG") : (guestRatingTouched ? guestMaxRating : "PG")}
             seed={(() => {
@@ -2145,79 +2176,82 @@ export default function ClientPage() {
             })()}
             savedKeys={savedKeys}
             onSave={(pick) => void savePick(pick)}
-            onPick={() => document.getElementById("picker-start")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            onPick={showPickView}
+            pickArrow="→"
           />
-
-          <div id="picker-start" className="text-center mb-4 scroll-mt-24">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-              Find something to watch
-            </h2>
-            <p className="text-gray-400 text-base">
-              Pick {MIN_PICK_COUNT} {label} you love, or tell us the mood — either way takes seconds
-            </p>
-          </div>
-
-          {/* Movies vs Shows toggle */}
-          <div className="flex justify-center mb-4">
-            <div className="inline-flex bg-gray-800/60 border border-gray-700/50 rounded-full p-1">
-              <button
-                onClick={() => handleContentTypeChange("movie")}
-                className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
-                  contentType === "movie"
-                    ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
-                    : "text-gray-400 hover:text-white"
-                }`}
-              >
-                Movies
-              </button>
-              <button
-                onClick={() => handleContentTypeChange("show")}
-                className={`px-5 py-2 rounded-full text-sm font-medium transition-all ${
-                  contentType === "show"
-                    ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
-                    : "text-gray-400 hover:text-white"
-                }`}
-              >
-                Shows
-              </button>
-            </div>
-          </div>
-
-          {/* Two equal entry points: Pick 3 vs Mood */}
-          <div className="grid grid-cols-2 gap-3 mb-5">
-            <div className="bg-gradient-to-br from-purple-900/60 to-pink-900/30 border-2 border-amber-400/70 rounded-2xl px-4 py-4 text-center shadow-lg shadow-amber-500/10">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/popcorn-clapperboard.png" alt="" width={34} height={51} className="mx-auto mb-1 h-[51px] w-[34px]" />
-              <p className="text-white font-bold text-lg mb-1">👇 Pick {MIN_PICK_COUNT} {label} you love</p>
-              <p className="text-gray-200 text-sm">Tap the posters below. We&apos;ll find what to watch next.</p>
-              <div aria-hidden="true" className="mt-2 flex justify-center gap-1.5">
+          ) : (
+          <>
+          {/* Pick 3 — like the app */}
+          <div id="picker-start" className="mb-4 flex scroll-mt-24 items-center gap-4 rounded-3xl border-2 border-purple-600/70 bg-gradient-to-br from-purple-950/80 to-gray-950 px-4 py-4 shadow-lg shadow-purple-900/30">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/popcorn-clapperboard.png" alt="" width={40} height={60} className="h-[60px] w-10 shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold text-white sm:text-2xl">Pick {MIN_PICK_COUNT} {label} you love</h2>
+              <p className="mt-0.5 text-sm text-gray-300">Tap the posters below. We&apos;ll find what to watch next.</p>
+              <div aria-hidden="true" className="mt-2 flex gap-1.5">
                 {Array.from({ length: MIN_PICK_COUNT }, (_, i) => (
-                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < count ? "bg-amber-400" : "bg-gray-600"}`} />
+                  <span key={i} className={`h-2.5 w-2.5 rounded-full ${i < count ? "bg-purple-400" : "bg-gray-600"}`} />
                 ))}
               </div>
             </div>
-            <button
-              onClick={() => setShowMoodPanel(true)}
-              className="bg-gray-900/60 hover:bg-gray-800/80 border border-gray-800/50 hover:border-purple-500/50 rounded-2xl px-4 py-4 text-center transition-all"
-            >
-              <p className="text-white font-bold text-base mb-1">✨ Describe a mood</p>
-              <p className="text-gray-300 text-sm">Skip picking — just tell us the vibe</p>
-            </button>
           </div>
+
+          {/* Movies vs Shows */}
+          <div className="mb-4 grid grid-cols-2 rounded-full border border-gray-800 bg-gray-900/80 p-1">
+            {(["movie", "show"] as const).map((type) => (
+              <button key={type} type="button" onClick={() => handleContentTypeChange(type)} aria-pressed={contentType === type}
+                className={`min-h-10 rounded-full text-sm font-semibold transition ${contentType === type ? "bg-gray-700 text-white shadow" : "text-gray-300 hover:text-white"}`}>
+                {type === "movie" ? "Movies" : "Shows"}
+              </button>
+            ))}
+          </div>
+
+          {/* Genre filter chips */}
+          {searchMode === "browse" && (
+            <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-3 mb-1 scrollbar-hide">
+              <button
+                onClick={() => handleGenreChange(null)}
+                className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
+                  !activeGenre
+                    ? "bg-purple-600 text-white"
+                    : "bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700"
+                }`}
+              >
+                All
+              </button>
+              {GENRE_FILTERS.map((g) => (
+                <button
+                  key={g.id}
+                  onClick={() => handleGenreChange(activeGenre === String(g.id) ? null : String(g.id))}
+                  className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
+                    activeGenre === String(g.id)
+                      ? "bg-purple-600 text-white"
+                      : "bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700"
+                  }`}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"
             onClick={() => setShowProvidersPanel(true)}
-            className="mb-4 w-full rounded-2xl border border-gray-800/50 bg-gray-900/40 px-3 py-2.5 text-center text-sm text-gray-200 hover:bg-gray-800/60"
+            className="mb-3 flex w-full min-h-12 items-center gap-3 rounded-2xl border border-gray-800 bg-gray-900/80 px-4 text-left text-sm text-gray-100 hover:bg-gray-800/80"
           >
-            <span className="block font-semibold">Streaming services</span>
-            <span className="block text-xs text-gray-300">
+            <span aria-hidden="true" className="text-lg">📺</span>
+            <span className="min-w-0 flex-1 truncate">
               {contentType === "movie" && discoverFilters.providerId
-                ? `Only on ${platformName || "the selected platform"} · Change`
-                : serviceNames.length
-                  ? `Your services: ${serviceNames.join(", ")} · Change`
-                  : "Add your services to see what you can watch tonight"}
+                ? `Only on ${platformName || "the selected platform"}`
+                : serviceNames.length ? serviceNames.join(", ") : "Your streaming services"}
             </span>
+            <span className="shrink-0 font-semibold text-purple-300">{serviceNames.length || discoverFilters.providerId ? "Change" : "Add"}</span>
+          </button>
+
+          <button type="button" onClick={() => setShowMoodPanel(true)}
+            className="mb-3 inline-flex min-h-9 items-center gap-2 text-sm font-semibold text-purple-300 hover:text-purple-200">
+            <span aria-hidden="true">✨</span> Describe a mood instead
           </button>
 
           {/* Search */}
@@ -2253,35 +2287,6 @@ export default function ClientPage() {
                 >
                   {!hasFeature(feature.id) && <span aria-hidden="true">🔒</span>}
                   {feature.label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Genre filter chips */}
-          {searchMode === "browse" && (
-            <div className="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-4 mb-2 scrollbar-hide">
-              <button
-                onClick={() => handleGenreChange(null)}
-                className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
-                  !activeGenre
-                    ? "bg-purple-600 text-white"
-                    : "bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700"
-                }`}
-              >
-                All
-              </button>
-              {GENRE_FILTERS.map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => handleGenreChange(activeGenre === String(g.id) ? null : String(g.id))}
-                  className={`shrink-0 px-3.5 py-2 rounded-full text-sm font-medium transition-all ${
-                    activeGenre === String(g.id)
-                      ? "bg-purple-600 text-white"
-                      : "bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700"
-                  }`}
-                >
-                  {g.label}
                 </button>
               ))}
             </div>
@@ -2448,11 +2453,16 @@ export default function ClientPage() {
               )}
             </>
           )}
+          </>
+          )}
         </div>
 
         <DataAttribution className="px-4 pb-6" />
 
-        <div className="sticky bottom-0 z-50 w-full min-w-0 border-t border-gray-800/50 bg-[#0a0a1a]/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-[#0a0a1a] before:to-transparent">
+        <div className={`sticky bottom-0 z-50 w-full min-w-0 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${pickView === "pick"
+          ? "border-t border-gray-800/50 bg-[#0a0a1a]/95 backdrop-blur-md before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-8 before:bg-gradient-to-t before:from-[#0a0a1a] before:to-transparent"
+          : "pointer-events-none sm:hidden"}`}>
+          {pickView === "pick" && (<>
           {error && <p role="alert" className="mx-auto mb-2 max-w-4xl text-sm text-red-300">{error}</p>}
           <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-3">
@@ -2491,6 +2501,11 @@ export default function ClientPage() {
               Add {count === MIN_PICK_COUNT ? "up to 2 more" : "1 more"} for better picks — optional
             </p>
           )}
+          </>)}
+          <div className={`pointer-events-auto sm:hidden ${pickView === "pick" ? "mt-3" : ""}`}>
+            <AppTabBar active={pickView} onHome={showHomeView} onPick={showPickView}
+              savedCount={savedKeys.size} isPremium={status === "authenticated" && isPremium} />
+          </div>
         </div>
 
         {guestMode && !selectedMember && (
@@ -3123,8 +3138,8 @@ function Header({
 }) {
   const resetDialog = useRef<HTMLDialogElement>(null);
   return (
-    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-gray-800/50 px-4 py-2 sm:flex sm:justify-between sm:gap-3 sm:py-3">
-      <div className="flex shrink-0 flex-col items-start">
+    <header className="flex items-center gap-2 border-b border-gray-800/50 px-4 py-2.5 sm:gap-3 sm:py-3">
+      <div className="flex min-w-0 shrink-0 flex-col items-start">
         <Link href="/" className="text-lg font-bold sm:text-xl bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">
           Next Movie
         </Link>
@@ -3134,38 +3149,34 @@ function Header({
           </Link>
         )}
       </div>
-      <div className="col-start-2 row-start-1 justify-self-end sm:ml-auto"><CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} /></div>
-      <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-end">
-        <a href="/saved-picks" className="text-xs font-semibold text-pink-200">♥ Saved ({savedCount ?? 0})</a>
-        <Link href="/watch" className="text-xs font-semibold text-purple-200">🔍 Where to watch</Link>
-        {hasLast && <a href="/?resume=1" className="text-xs text-purple-200 underline">Last results</a>}
-        {onGuestReset && (
-          <button type="button" onClick={() => resetDialog.current?.showModal()} className="min-h-8 text-xs text-gray-300 underline hover:text-white sm:text-sm">Reset guest session</button>
-        )}
-        {memberName && (
-          <button
-            onClick={onSwitch}
-            className="text-gray-400 hover:text-white text-sm transition"
-          >
-            {memberName} &middot; Switch
-          </button>
-        )}
-        {session?.user ? (
-          <button
-            onClick={onSignOut}
-            className="text-gray-500 hover:text-gray-300 text-sm transition"
-          >
-            Sign out
-          </button>
-        ) : onSignIn ? (
-          <button
-            onClick={onSignIn}
-            className="ml-auto min-h-8 rounded-full bg-white/10 px-3 text-xs text-white transition hover:bg-white/20 sm:text-sm"
-          >
-            Sign in
-          </button>
-        ) : null}
-      </div>
+      <div className="ml-auto min-w-0"><CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} compact /></div>
+      <a href="/saved-picks" className="hidden shrink-0 text-xs font-semibold text-pink-200 sm:inline">♥ Saved ({savedCount ?? 0})</a>
+      <Link href="/watch" className="hidden shrink-0 text-xs font-semibold text-purple-200 sm:inline">🔍 Where to watch</Link>
+      {!session?.user && onSignIn && (
+        <button onClick={onSignIn}
+          className="min-h-9 shrink-0 rounded-full bg-white/10 px-3.5 text-sm font-medium text-white transition hover:bg-white/20">
+          Sign in
+        </button>
+      )}
+      {(hasLast || onGuestReset || memberName || session?.user) && (
+        <details className="relative shrink-0">
+          <summary aria-label="More options"
+            className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full bg-white/10 text-lg text-white hover:bg-white/20 [&::-webkit-details-marker]:hidden">
+            {session?.user?.image
+              // eslint-disable-next-line @next/next/no-img-element
+              ? <img src={session.user.image} alt="" className="h-9 w-9 rounded-full" referrerPolicy="no-referrer" />
+              : <span aria-hidden="true">⋯</span>}
+          </summary>
+          <div className="absolute right-0 z-[120] mt-2 w-56 overflow-hidden rounded-2xl border border-gray-700 bg-gray-900 py-1 text-sm shadow-xl shadow-black/50">
+            {session?.user?.name && <p className="truncate border-b border-gray-800 px-4 py-2 text-xs text-gray-400">{session.user.name}</p>}
+            {memberName && <button type="button" onClick={onSwitch} className="block w-full px-4 py-2.5 text-left text-white hover:bg-gray-800">{memberName} · Switch profile</button>}
+            {hasLast && <a href="/?resume=1" className="block px-4 py-2.5 text-white hover:bg-gray-800">Last results</a>}
+            <Link href="/premium" className="block px-4 py-2.5 text-white hover:bg-gray-800">{isPremium ? "Your plan" : "Premium"}</Link>
+            {onGuestReset && <button type="button" onClick={() => resetDialog.current?.showModal()} className="block w-full px-4 py-2.5 text-left text-white hover:bg-gray-800">Reset guest session</button>}
+            {session?.user && <button type="button" onClick={onSignOut} className="block w-full px-4 py-2.5 text-left text-gray-300 hover:bg-gray-800">Sign out</button>}
+          </div>
+        </details>
+      )}
       {onGuestReset && (
         <dialog ref={resetDialog} aria-labelledby="reset-guest-title" aria-describedby="reset-guest-description" className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-gray-700 bg-gray-900 p-6 text-white backdrop:bg-black/75">
           <h2 id="reset-guest-title" className="text-xl font-semibold">Reset guest session?</h2>

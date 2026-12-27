@@ -55,7 +55,7 @@ function detailsHref(title: HomeTitle) {
  * Home: "What are we watching tonight?" with tabs, Tonight's pick and Trending now, above the picker.
  * Family-safe unless a rating cap is passed; "For you" builds on the latest saved pick.
  */
-export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, onSave, onPick }: {
+export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, onSave, onPick, pickArrow = "↓" }: {
   /** Page language: English picker, or the Persian, Spanish and French pages. */
   lang?: HomeLang;
   maxRating: string | null;
@@ -63,6 +63,8 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
   savedKeys: Set<string>;
   onSave: (pick: SavedPick) => void;
   onPick: () => void;
+  /** "↓" when the picker is below on the same page, "→" when it opens another view. */
+  pickArrow?: string;
 }) {
   const [tab, setTab] = useState<Tab>("for-you");
   const [feeds, setFeeds] = useState<Partial<Record<string, Feed>>>({});
@@ -204,7 +206,7 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
           <span className="block font-bold text-white">{t.getPicks}</span>
           <span className="block text-sm text-gray-300">{t.getPicksText}</span>
         </span>
-        <span aria-hidden="true" className="text-purple-200">↓</span>
+        <span aria-hidden="true" className="text-purple-200">{pickArrow}</span>
       </button>
     </section>
   );
