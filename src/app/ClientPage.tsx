@@ -3154,11 +3154,11 @@ function Header({
       <Link href="/watch" className="hidden shrink-0 text-xs font-semibold text-purple-200 sm:inline">🔍 Where to watch</Link>
       {!session?.user && onSignIn && (
         <button onClick={onSignIn}
-          className="min-h-9 shrink-0 rounded-full bg-white/10 px-3.5 text-sm font-medium text-white transition hover:bg-white/20">
+          className="hidden min-h-9 shrink-0 rounded-full bg-white/10 px-3.5 text-sm font-medium text-white transition hover:bg-white/20 sm:block">
           Sign in
         </button>
       )}
-      {(hasLast || onGuestReset || memberName || session?.user) && (
+      {(hasLast || onGuestReset || memberName || session?.user || onSignIn) && (
         <details className="relative shrink-0">
           <summary aria-label="More options"
             className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full bg-white/10 text-lg text-white hover:bg-white/20 [&::-webkit-details-marker]:hidden">
@@ -3169,6 +3169,7 @@ function Header({
           </summary>
           <div className="absolute right-0 z-[120] mt-2 w-56 overflow-hidden rounded-2xl border border-gray-700 bg-gray-900 py-1 text-sm shadow-xl shadow-black/50">
             {session?.user?.name && <p className="truncate border-b border-gray-800 px-4 py-2 text-xs text-gray-400">{session.user.name}</p>}
+            {!session?.user && onSignIn && <button type="button" onClick={onSignIn} className="block w-full px-4 py-2.5 text-left font-semibold text-white hover:bg-gray-800 sm:hidden">Sign in</button>}
             {memberName && <button type="button" onClick={onSwitch} className="block w-full px-4 py-2.5 text-left text-white hover:bg-gray-800">{memberName} · Switch profile</button>}
             {hasLast && <a href="/?resume=1" className="block px-4 py-2.5 text-white hover:bg-gray-800">Last results</a>}
             <Link href="/premium" className="block px-4 py-2.5 text-white hover:bg-gray-800">{isPremium ? "Your plan" : "Premium"}</Link>
