@@ -23,6 +23,30 @@ export default function CountrySwitch({ onChange, region, isPremium = false, lab
     code === country || canSelectWatchRegion(code, localCountry, isPremium),
   );
 
+  const onSelect = (event: { target: { value: string } }) => {
+    const automatic = event.target.value === "auto";
+    const value = automatic ? localCountry : parseWatchRegion(event.target.value);
+    if (!value || !canSelectWatchRegion(value, localCountry, isPremium)) return;
+    document.cookie = `${WATCH_REGION_COOKIE}=${automatic ? "" : value}; Path=/; Max-Age=${automatic ? 0 : 31536000}; SameSite=Lax; Secure`;
+    selectCountry(value);
+    if (onChange) onChange(value);
+    else window.location.reload();
+  };
+
+  // Header pill: flag and country code; tapping opens the full list of countries.
+  if (compact) return (
+    <label dir="ltr" className="relative inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-gray-700 bg-gray-900 px-3 text-sm font-semibold text-white hover:border-gray-500">
+      <span aria-hidden="true">{flag(country)}</span>
+      <span aria-hidden="true">{country}</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
+      <select aria-label={labels?.country || "Streaming country"} value={country === localCountry ? "auto" : country}
+        className="absolute inset-0 cursor-pointer opacity-0" onChange={onSelect}>
+        <option value="auto">{flag(localCountry)} {labels?.auto || "Auto"} · {names?.of(localCountry) || WATCH_REGIONS[localCountry]}</option>
+        {options.filter(([code]) => code !== localCountry).map(([code, label]) => <option key={code} value={code}>{flag(code)} {names?.of(code) || label}</option>)}
+      </select>
+    </label>
+  );
+
   return (
     <div className="flex items-center gap-1.5">
       <label className="inline-flex items-center gap-1 text-xs text-gray-200">

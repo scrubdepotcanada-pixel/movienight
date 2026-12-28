@@ -6,7 +6,7 @@ import { farhadiPath, farhadiTitles } from "@/lib/farhadi";
 import { iranCopy } from "@/lib/iranian-cinema";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import LanguageSwitch, { PremiumLink } from "@/components/LanguageSwitch";
+import { LanguageMenu, PremiumLink } from "@/components/LanguageSwitch";
 import { LocalCountry } from "@/components/LocalPicker";
 import { pageMetadata, SITE_URL } from "@/lib/seo";
 import { localPath, pilot, services, translated, genreNames } from "@/lib/locales";
@@ -64,11 +64,13 @@ export default async function LocalPage(props: Props) {
   const chip = "rounded-xl bg-gray-900 border border-gray-700 px-4 py-2 hover:border-purple-400";
   return <main className="mx-auto w-full max-w-5xl px-5 pb-12 leading-relaxed">
     <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@graph":graph}).replace(/</g,"\\u003c")}} />
-    {/* Like the app and the English site: language bar, then a one-row header. */}
-    <div className="-mx-5 border-b border-gray-900 bg-black/30 px-5"><LanguageSwitch /></div>
-    <header className="flex items-center gap-3 border-b border-gray-800 py-3">
-      <a href={home} className="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-xl font-bold text-transparent">{t.brand}</a>
-      <div className="ms-auto min-w-0"><LocalCountry region={region} compact labels={{lang, country:t.country, auto:t.auto, more:t.more}} /></div>
+    {/* Like the app and the English site: one-row header with language and country dropdowns. */}
+    <header className="flex items-center gap-2 border-b border-gray-800 py-3">
+      <a href={home} className="min-w-0 truncate bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-xl font-bold text-transparent">{t.brand}</a>
+      <div className="ms-auto flex shrink-0 items-center gap-2">
+        <LanguageMenu label={({ fa: "زبان", es: "Idioma", fr: "Langue" } as const)[lang]} />
+        <LocalCountry region={region} compact labels={{lang, country:t.country, auto:t.auto, more:t.more}} />
+      </div>
     </header>
     {path === "/" && <div className="pt-6"><LocalApp lang={lang} country={country} details={t.details} /></div>}
     {/* The page's guide text stays for search engines, below the app on the home page. */}

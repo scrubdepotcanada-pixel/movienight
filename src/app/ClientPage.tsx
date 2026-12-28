@@ -23,6 +23,7 @@ import { allowedCertifications, defaultMaxRatingForAge, isMovieAllowed, type Max
 import { dedupeProviderLabels as dedupeProviders, matchesProvider } from "@/lib/provider-label";
 import { WATCH_REGIONS, type WatchRegion } from "@/lib/watch-region";
 import CountrySwitch from "@/components/CountrySwitch";
+import { LanguageMenu } from "@/components/LanguageSwitch";
 import { providersForRegion } from "@/lib/providers";
 import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage, type SeededMovieContext } from "@/lib/recommendation-progress";
 
@@ -3149,7 +3150,10 @@ function Header({
           </Link>
         )}
       </div>
-      <div className="ml-auto min-w-0"><CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} compact /></div>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <LanguageMenu />
+        <CountrySwitch onChange={onCountryChange} region={country} isPremium={isPremium} compact />
+      </div>
       <a href="/saved-picks" className="hidden shrink-0 text-xs font-semibold text-pink-200 sm:inline">♥ Saved ({savedCount ?? 0})</a>
       <Link href="/watch" className="hidden shrink-0 text-xs font-semibold text-purple-200 sm:inline">🔍 Where to watch</Link>
       {!session?.user && onSignIn && (
