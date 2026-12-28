@@ -9,6 +9,7 @@ struct DiscoverHomeView: View {
     let onPick: () -> Void
 
     @State private var tab: HomeTab
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var settings = false
 
     init(theaters: Bool = false, onPick: @escaping () -> Void) {
@@ -39,6 +40,8 @@ struct DiscoverHomeView: View {
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
+            .clipped()
+            .padding(.bottom, tab == .theaters ? 8 : 0)
             .background(LinearGradient(colors: [Color(red: 0.078, green: 0.05, blue: 0.14), Color(red: 0.035, green: 0.029, blue: 0.067)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
             .navigationDestination(for: HomeTitle.self) { title in
                 WhereToWatchView(movie: title.movie, kind: title.kind)
@@ -226,56 +229,76 @@ struct DiscoverHomeView: View {
                 }
             }
             .font(.title2.bold())
-            Group {
-                if showtimes {
-                    Text("Tap Showtimes to see theaters and times near you.")
-                } else {
-                    // No theater or showtime listings for this country: just what's playing.
-                    Text("Here’s what’s playing in theaters now.")
-                }
-            }
-            .font(.subheadline).foregroundStyle(.secondary)
             ForEach(titles) { title in
-                HStack(alignment: .top, spacing: 12) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+                layout {
                     NavigationLink(value: title) {
-                        PosterView(movie: title.movie, width: 185)
-                            .frame(width: 75, height: 112)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        PosterView(movie: title.movie)
+                            .frame(width: 88, height: 132)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(title.title).font(.headline).lineLimit(2)
+                    .accessibilityLabel(Text(title.title))
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(title.title)
+                            .font(.system(.headline, design: .rounded, weight: .bold))
+                            .fixedSize(horizontal: false, vertical: true)
                         if let line = theaterLine(title) {
-                            Text(line).font(.subheadline).foregroundStyle(.secondary)
+                            Text(line).font(.subheadline.weight(.medium))
+                                .foregroundStyle(.white.opacity(0.88))
                         }
-                        Text(title.genres.prefix(2).map(\.localizedName).joined(separator: " · "))
-                            .font(.caption).foregroundStyle(.secondary)
-                        HStack(spacing: 8) {
-                            if showtimes {
-                                Link(destination: Self.showtimesURL(title.title)) {
-                                    Label("Showtimes near you", systemImage: "ticket")
-                                        .font(.subheadline.weight(.semibold))
-                                        .padding(.horizontal, 12).frame(minHeight: 36)
-                                        .background(Color.accentColor, in: Capsule())
-                                        .foregroundStyle(.white)
-                                }
-                                .accessibilityIdentifier("showtimes")
+                        if !title.genres.isEmpty {
+                            Text(title.genres.prefix(2).map(\.localizedName).joined(separator: " · "))
+                                .font(.footnote).foregroundStyle(.white.opacity(0.72))
+                        }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 8) {
+                                theaterActions(title, showtimes: showtimes)
+                            }.fixedSize(horizontal: true, vertical: false)
+                            VStack(alignment: .leading, spacing: 8) {
+                                theaterActions(title, showtimes: showtimes)
                             }
-                            NavigationLink(value: title) {
-                                Text("Details").font(.subheadline)
-                                    .padding(.horizontal, 12).frame(minHeight: 36)
-                                    .overlay(Capsule().stroke(Color.secondary.opacity(0.5)))
-                            }
-                            .buttonStyle(.plain)
                         }
                         .padding(.top, 4)
                     }
-                    Spacer(minLength: 0)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(12)
-                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+                .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18).strokeBorder(.white.opacity(0.09))
+                        .allowsHitTesting(false)
+                }
             }
         }
+    }
+
+    @ViewBuilder
+    private func theaterActions(_ title: HomeTitle, showtimes: Bool) -> some View {
+        if showtimes {
+            Link(destination: Self.showtimesURL(title.title)) {
+                Label("Showtimes", systemImage: "ticket")
+                    .font(.footnote.bold())
+                    .foregroundStyle(Color(red: 0.10, green: 0.04, blue: 0.18))
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .frame(minHeight: 44)
+                    .background(Color(red: 0.83, green: 0.70, blue: 1), in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Showtimes near you"))
+            .accessibilityIdentifier("showtimes")
+        }
+        NavigationLink(value: title) {
+            Text("Details").font(.footnote.weight(.semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .frame(minHeight: 44)
+                .background(.white.opacity(0.09), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("theater-details")
     }
 
     /// Google lists nearby theaters and times for a movie using the viewer's location,
@@ -298,7 +321,7 @@ struct DiscoverHomeView: View {
         if let rating = title.certification, !rating.isEmpty, rating != "NR" { parts.append(rating) }
         if let date = title.releaseDate, let parsed = Self.dayFormat.date(from: date) {
             let day = parsed.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(AppLanguage.current.locale))
-            parts.append(String(localized: "In theaters since \(day)", bundle: .app))
+            parts.append(day)
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }

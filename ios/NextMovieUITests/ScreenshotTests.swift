@@ -34,6 +34,17 @@ final class ScreenshotTests: XCTestCase {
         shot("home-new")
         XCTAssertTrue(tapIfPresent(app.tabBars.buttons["In theaters"]))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "showtimes").firstMatch.waitForExistence(timeout: 60))
+        let times = app.descendants(matching: .any).matching(identifier: "showtimes").firstMatch
+        let details = app.buttons.matching(identifier: "theater-details").firstMatch
+        XCTAssertTrue(details.waitForExistence(timeout: 10))
+        XCTAssertTrue(times.isHittable && details.isHittable)
+        XCTAssertGreaterThanOrEqual(times.frame.height, 44)
+        XCTAssertGreaterThanOrEqual(details.frame.height, 44)
+        XCTAssertFalse(times.frame.intersects(details.frame))
+        XCTAssertLessThanOrEqual(max(times.frame.maxX, details.frame.maxX), app.frame.maxX)
+        XCTAssertLessThan(max(times.frame.maxY, details.frame.maxY), app.tabBars.firstMatch.frame.minY)
+        print("Theater layout showtimes \(times.frame), details \(details.frame)")
+        sleep(2)
         shot("theaters-new")
         XCTAssertTrue(tapIfPresent(app.buttons["open-settings"]))
         XCTAssertTrue(tapIfPresent(app.buttons["Done"]))
