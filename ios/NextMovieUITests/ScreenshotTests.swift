@@ -23,6 +23,24 @@ final class ScreenshotTests: XCTestCase {
         return true
     }
 
+    func testHomeNavigation() {
+        let app = XCUIApplication()
+        app.launchArguments = english + ["-hasSeenWelcome", "YES"]
+        app.launch()
+        _ = tapIfPresent(app.buttons["start-guest"], timeout: 15)
+        XCTAssertTrue(app.buttons["open-settings"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.buttons["home-pick-3"].waitForExistence(timeout: 45))
+        sleep(3)
+        shot("home-new")
+        XCTAssertTrue(tapIfPresent(app.tabBars.buttons["In theaters"]))
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "showtimes").firstMatch.waitForExistence(timeout: 60))
+        shot("theaters-new")
+        XCTAssertTrue(tapIfPresent(app.buttons["open-settings"]))
+        XCTAssertTrue(tapIfPresent(app.buttons["Done"]))
+        XCTAssertTrue(tapIfPresent(app.tabBars.buttons["Home"]))
+        XCTAssertTrue(app.buttons["home-pick-3"].waitForExistence(timeout: 15))
+    }
+
     /// Welcome pages shown on first launch.
     func test1Welcome() {
         let app = XCUIApplication()
