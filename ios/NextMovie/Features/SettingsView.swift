@@ -3,6 +3,7 @@ import SwiftUI
 import StoreKit
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismissSettings
     @Environment(SessionStore.self) private var store
     @State private var showPlans = false
     @AppStorage(AppLanguage.storageKey) private var language = AppLanguage.system.rawValue
@@ -84,6 +85,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissSettings() } } }
             .manageSubscriptionsSheet(isPresented: $subscriptions)
             .sheet(isPresented: $showPlans) { PremiumPlansView() }
             .confirmationDialog("Leave guest session? Local picks and saves will be cleared.", isPresented: $confirmGuestExit, titleVisibility: .visible) {

@@ -75,8 +75,8 @@ struct MainTabView: View {
             SavedPicksView()
                 .tabItem { Label("Saved", systemImage: "heart") }
                 .tag(3)
-            SettingsView()
-                .tabItem { Label("Settings", systemImage: "gearshape") }
+            DiscoverHomeView(theaters: true, onPick: { selectedTab = 1 })
+                .tabItem { Label("In theaters", systemImage: "ticket") }
                 .tag(4)
         }
         .task(id: phase) {

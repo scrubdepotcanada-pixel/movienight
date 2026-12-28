@@ -8,7 +8,13 @@ struct DiscoverHomeView: View {
     /// Switches the app to the Pick tab.
     let onPick: () -> Void
 
-    @State private var tab: HomeTab = .forYou
+    @State private var tab: HomeTab
+    @State private var settings = false
+
+    init(theaters: Bool = false, onPick: @escaping () -> Void) {
+        self.onPick = onPick
+        _tab = State(initialValue: theaters ? .theaters : .forYou)
+    }
     @State private var feeds: [HomeTab: HomeFeed] = [:]
     @State private var failed = false
     @State private var cap: MaxRating = .pg
@@ -26,17 +32,21 @@ struct DiscoverHomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     header
-                    tabs
+                    if tab != .theaters { tabs }
                     content
-                    pickCard
+                    if tab == .theaters || feeds[tab] == nil { pickCard }
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 24)
             }
+            .background(LinearGradient(colors: [Color(red: 0.078, green: 0.05, blue: 0.14), Color(red: 0.035, green: 0.029, blue: 0.067)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
             .navigationDestination(for: HomeTitle.self) { title in
                 WhereToWatchView(movie: title.movie, kind: title.kind)
             }
             .refreshable { await load(force: true) }
+        }
+        .sheet(isPresented: $settings) {
+            SettingsView()
         }
         .task { await prepare() }
         .task(id: tab) { await load() }
@@ -44,16 +54,29 @@ struct DiscoverHomeView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(verbatim: "Next Movie")
-                .font(.title3.weight(.heavy))
-                .foregroundStyle(Self.brand)
-                .accessibilityAddTraits(.isHeader)
-            Text("What are we watching tonight?")
-                .font(.largeTitle.bold())
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Less scrolling. More watching.")
-                .font(.title3)
-                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Image("PopcornMascot").resizable().scaledToFit()
+                    .frame(width: 34, height: 44).accessibilityHidden(true)
+                Text(verbatim: "Next Movie")
+                    .font(.system(.title, design: .rounded, weight: .heavy))
+                    .foregroundStyle(Self.brand)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button { settings = true } label: {
+                    Image(systemName: "gearshape")
+                        .font(.title3.weight(.medium))
+                        .frame(width: 44, height: 44)
+                        .background(.white.opacity(0.1), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Settings"))
+                .accessibilityIdentifier("open-settings")
+            }
+            if tab != .theaters {
+                Text("What are we watching tonight?")
+                    .font(.system(.largeTitle, design: .rounded, weight: .heavy))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.top, 8)
     }
@@ -61,7 +84,7 @@ struct DiscoverHomeView: View {
     private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                ForEach(HomeTab.allCases) { option in
+                ForEach(HomeTab.allCases.filter { $0 != .theaters }) { option in
                     Button { tab = option } label: {
                         Text(tabLabel(option))
                             .lineLimit(1)
@@ -88,6 +111,7 @@ struct DiscoverHomeView: View {
                             worldwide: feed.worldwide == true, showtimes: feed.showtimes != false)
             } else {
                 if let pick = feed.pick { hero(pick) }
+                pickCard
                 if !feed.trending.isEmpty { trending(feed.trending) }
             }
             if feed.pick == nil && feed.trending.isEmpty {
@@ -108,7 +132,7 @@ struct DiscoverHomeView: View {
         // A fixed-size card: the backdrop fills it without widening the screen.
         Color(white: 0.12)
             .frame(maxWidth: .infinity)
-            .frame(height: 440)
+            .frame(height: 350)
             .overlay {
                 AsyncImage(url: pick.backdropURL()) { image in
                     image.resizable().scaledToFill()
@@ -142,8 +166,8 @@ struct DiscoverHomeView: View {
                         NavigationLink(value: pick) {
                             Text("Explore").font(.headline)
                                 .frame(maxWidth: .infinity, minHeight: 50)
-                                .background(Self.brand, in: RoundedRectangle(cornerRadius: 14))
-                                .foregroundStyle(.white)
+                                .background(Color(red: 0.83, green: 0.69, blue: 1), in: RoundedRectangle(cornerRadius: 14))
+                                .foregroundStyle(.black)
                         }
                         saveButton(pick)
                     }
@@ -289,7 +313,7 @@ struct DiscoverHomeView: View {
     private var pickCard: some View {
         Button(action: onPick) {
             HStack(spacing: 14) {
-                Image("PopcornMascot").resizable().scaledToFit().frame(width: 44, height: 62).accessibilityHidden(true)
+                Image(systemName: "ticket.fill").font(.largeTitle).foregroundStyle(Self.brand).rotationEffect(.degrees(-12)).frame(width: 44, height: 48).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Get picks made for you").font(.headline)
                     Text("Pick 3 favorites and we’ll find what to watch next.")
@@ -326,21 +350,23 @@ struct DiscoverHomeView: View {
 
     /// Family-safe cap from the family's profiles, and a "For you" seed from the latest saved pick.
     private func prepare() async {
-        guard !prepared else { return }
-        prepared = true
+        prepared = false
         await store.loadCountryIfNeeded()
         if let members = try? await store.call({ try await $0.members() }), !members.isEmpty {
             cap = Member.wholeFamily(members).effectiveMaxRating
         }
         if let savedPicks = try? await store.call({ try await $0.savedPicks() }) {
             saved = Set(savedPicks.picks.map { "\($0.kind.rawValue)-\($0.id)" })
+            seed = nil; seedTitle = nil
             if let latest = savedPicks.picks.first { seed = (latest.id, latest.kind); seedTitle = latest.title }
         }
+        guard !Task.isCancelled else { return }
+        prepared = true
         await load(force: true)
     }
 
     private func load(force: Bool = false) async {
-        guard force || feeds[tab] == nil else { return }
+        guard prepared, force || feeds[tab] == nil else { return }
         let current = tab
         let rating = cap
         let forYouSeed = current == .forYou ? seed : nil

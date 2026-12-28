@@ -200,7 +200,9 @@ final class ScreenshotTests: XCTestCase {
 
         _ = tapIfPresent(app.buttons["Not Now"], timeout: 2)
         _ = tapIfPresent(app.buttons["Continue"], timeout: 2)
-        app.tabBars.buttons["Settings"].tap()
+        app.tabBars.buttons["Home"].tap()
+        if !app.buttons["open-settings"].isHittable { app.swipeDown() }
+        app.buttons["open-settings"].tap()
         sleep(2)
         shot("12-settings")
         app.swipeUp()
@@ -219,7 +221,7 @@ final class ScreenshotTests: XCTestCase {
             app.launchArguments = ["-AppleLanguages", "(\(language))", "-appLanguage", language, "-hasSeenWelcome", "YES"]
             app.launch()
             _ = tapIfPresent(app.buttons["start-guest"], timeout: 15)
-            let theaters = app.buttons["home-tab-theaters"]
+            let theaters = app.tabBars.buttons[["fa": "در سینماها", "fr": "Au cinéma", "es": "En cines"][language]!]
             XCTAssertTrue(theaters.waitForExistence(timeout: 90), "\(language): Home tabs did not load")
             theaters.tap()
             let showtimes = app.descendants(matching: .any).matching(identifier: "showtimes").firstMatch
