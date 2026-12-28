@@ -196,6 +196,12 @@ export default async function GenreDetailPage({ params }: Props) {
             ))}
           </div>
         </section>
+        {genre.slug === "family" && (
+          <p className="my-6 leading-relaxed text-gray-200">
+            For slapstick, try <Link className="text-purple-300 underline" href="/movies-like/home-alone">movies like Home Alone</Link>.
+            For a musical about family, compare <Link className="text-purple-300 underline" href="/movies-like/coco">movies like Coco</Link>.
+          </p>
+        )}
         <ContextPremium placement="genre" message={genre.slug==="family" ? "Let everyone vote on the same shortlist with Family Swipe." : "Short on time? Narrow your picks by runtime, language or rating."} />
         <AdSlot slot={ADSENSE_CONTENT_SLOT} className="mx-auto my-8 max-w-3xl" />
       </main>

@@ -95,12 +95,12 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
   return (
     <section aria-labelledby="home-title" className="mb-6">
       <h2 id="home-title" className="text-3xl font-bold leading-tight text-white sm:text-4xl">{t.title}</h2>
-      <p className="mt-1 text-base text-gray-400">{t.subtitle}</p>
+
 
       <div role="tablist" aria-label={t.title} className="mt-4 flex gap-2 overflow-x-auto pb-1">
         {TABS.map((option) => (
-          <button key={option} type="button" role="tab" aria-selected={tab === option} onClick={() => { setTab(option); setFailed(null); }}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${tab === option ? "bg-purple-600 text-white" : "bg-gray-800 text-gray-200 hover:bg-gray-700"}`}>
+          <button key={option} id={`home-${option}`} type="button" role="tab" aria-selected={tab === option} onClick={() => { setTab(option); setFailed(null); }}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors ${tab === option ? "bg-purple-300 text-gray-950" : "bg-gray-800 text-gray-200 hover:bg-gray-700"}`}>
             {option === "for-you"
               // Says what it's based on, never "For you": a family account doesn't tell Home who is watching.
               ? (seed?.title ? t.like(seed.title.length > 22 ? `${seed.title.slice(0, 21)}…` : seed.title) : t.popular)
@@ -142,7 +142,33 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
         </article>
       )}
 
-      {tab === "theaters" && feed && feed.trending.length > 0 && (
+      <button type="button" onClick={onPick}
+        className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-purple-600/60 bg-purple-900/25 p-4 text-start hover:bg-purple-900/40">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/popcorn-clapperboard.png" alt="" width={36} height={54} className="h-[54px] w-9" />
+        <span className="flex-1">
+          <span className="block font-bold text-white">{t.getPicks}</span>
+          <span className="block text-sm text-gray-300">{t.getPicksText}</span>
+        </span>
+        <span aria-hidden="true" className="text-purple-200">{pickArrow}</span>
+      </button>
+
+      {tab !== "theaters" && (
+        <button type="button" onClick={() => {
+          setTab("theaters");
+          setFailed(null);
+          document.getElementById("home-theaters")?.scrollIntoView({ block: "center", inline: "nearest" });
+          document.getElementById("home-theaters")?.focus({ preventScroll: true });
+        }} className="mt-3 flex min-h-12 w-full items-center gap-3 rounded-2xl border border-white/10 bg-gray-900 px-4 text-start font-semibold text-purple-100 hover:bg-gray-800">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6 -rotate-12">
+            <path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 2v4m0 2v3" />
+          </svg>
+          <span className="flex-1">{lang === "en" ? "Now in theaters" : t.tabs.theaters}</span>
+          <span aria-hidden="true">{lang === "fa" ? "←" : "→"}</span>
+        </button>
+      )}
+
+      {tab === "theaters" && feed && (pick || feed.trending.length > 0) && (
         <div className="mt-6">
           <h3 className="text-xl font-bold text-white">
             {feed.worldwide ? t.newInTheaters : t.nowPlayingIn(countryName(feed.region ?? "US", lang))}
@@ -198,16 +224,6 @@ export default function HomeDiscover({ lang = "en", maxRating, seed, savedKeys, 
         </div>
       )}
 
-      <button type="button" onClick={onPick}
-        className="mt-5 flex w-full items-center gap-3 rounded-2xl border border-purple-600/60 bg-purple-900/25 p-4 text-start hover:bg-purple-900/40">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/popcorn-clapperboard.png" alt="" width={36} height={54} className="h-[54px] w-9" />
-        <span className="flex-1">
-          <span className="block font-bold text-white">{t.getPicks}</span>
-          <span className="block text-sm text-gray-300">{t.getPicksText}</span>
-        </span>
-        <span aria-hidden="true" className="text-purple-200">{pickArrow}</span>
-      </button>
     </section>
   );
 }

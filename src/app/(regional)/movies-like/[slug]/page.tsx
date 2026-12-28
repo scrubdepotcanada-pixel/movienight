@@ -30,9 +30,20 @@ export async function generateMetadata({ params }: Props) {
   });
 }
 
+// Group by the reason someone might want another film, independent of release date.
+const collections = [
+  ["Family comedies with clever escapes", "home-alone", "paddington", "zootopia", "toy-story", "ratatouille"],
+  ["Family stories about finding your place", "coco", "encanto", "luca", "moana", "how-to-train-your-dragon"],
+  ["Strange worlds and unlikely friendships", "spirited-away", "the-nightmare-before-christmas", "wall-e", "luca"],
+  ["Secrets, class and divided loyalties", "parasite", "a-separation", "knives-out", "the-dark-knight"],
+  ["Big questions about time and memory", "interstellar", "arrival", "inception", "back-to-the-future", "the-truman-show"],
+  ["Epic conflicts and difficult choices", "dune", "the-dark-knight", "interstellar"],
+];
+
 export default async function SimilarMovieGuide({ params }: Props) {
   const { seed, picks, intro, slug } = getGuide((await params).slug);
   const title = `Movies like ${films[seed].title}`;
+  const [theme, ...others] = collections.find(([, ...titles]) => titles.includes(slug)) ?? [];
   const picker = `/?movie=${seed}`;
   const schema = {
     "@context": "https://schema.org",
@@ -80,6 +91,17 @@ export default async function SimilarMovieGuide({ params }: Props) {
         <Link href={`/movies/${seed}`} className="mt-3 inline-block text-purple-300 underline">
           Where to watch {films[seed].title} ({films[seed].year})
         </Link>
+        {slug === "home-alone" && (
+          <section className="mt-6 rounded-2xl bg-gray-900 p-5">
+            <h2 className="text-lg font-bold">Which one should we watch with younger kids?</h2>
+            <p className="mt-2 leading-relaxed text-gray-200">
+              If the burglars at the window were too scary, start with George of the Jungle. The audience
+              can see the collision coming, and George usually gets right back up. If the kids loved
+              predicting Kevin’s next move, try Paddington 2 and ask them to spot the landmarks in the
+              pop-up book before the chase begins.
+            </p>
+          </section>
+        )}
         <ul className="mt-7 divide-y divide-gray-800 border-y border-gray-800">
           {picks.map(({ id, label, reason }) => {
             const film = films[id];
@@ -105,6 +127,18 @@ export default async function SimilarMovieGuide({ params }: Props) {
         <Link className="mt-4 inline-block rounded-xl bg-purple-700 px-5 py-3 font-semibold hover:bg-purple-600" href={picker}>
           Use {films[seed].title} as my first pick
         </Link>
+        {theme && (
+          <section className="mt-10 border-t border-gray-800 pt-6">
+            <h2 className="text-xl font-bold">{theme}</h2>
+            <ul className="mt-3 space-y-3">
+              {others.filter(key => key !== slug).map(key => (
+                <li key={key}><Link className="text-purple-300 underline underline-offset-4" href={`/movies-like/${key}`}>
+                  Movies like {films[getGuide(key).seed].title}
+                </Link></li>
+              ))}
+            </ul>
+          </section>
+        )}
       </main>
       <SiteFooter />
     </div>

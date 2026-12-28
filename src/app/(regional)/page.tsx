@@ -72,12 +72,22 @@ export default function Home() {
               follows two sisters as they discover the forest spirits near their new home.
               For a mystery with an older crowd, try <Link className="text-purple-300 underline" href="/movies/546554">Knives Out</Link> (PG-13, 131 minutes).
             </p>
+            <div className="my-5 grid gap-3 sm:grid-cols-2">
+              {[
+                ["home-alone", "Slapstick for the whole family", "Home Alone"],
+                ["paddington", "A gentle comedy for younger kids", "Paddington"],
+                ["parasite", "A tense evening for adults", "Parasite"],
+                ["a-separation", "An Iranian drama to discuss afterward", "A Separation"],
+              ].map(([key, mood, title]) => (
+                <Link href={`/movies-like/${key}`} key={key} className="rounded-2xl border border-purple-300/15 bg-purple-950/20 p-4 hover:border-purple-300">
+                  <span className="block text-sm text-gray-300">{mood}</span>
+                  <span className="mt-1 block font-semibold text-purple-200">Movies like {title} →</span>
+                </Link>
+              ))}
+            </div>
             <ul className="mt-3 space-y-2 text-purple-300 underline">
               <li><Link href="/iranian-movies">Iranian movies to watch by mood and runtime</Link></li>
-              <li><Link href="/movies-like/paddington">Movies like Paddington for a family movie night</Link></li>
               <li><Link href="/blog/what-to-watch-tonight">What to watch tonight by mood and time</Link></li>
-              <li><Link href="/movies-like/home-alone">Movies like Home Alone for family movie night</Link></li>
-              <li><Link href="/movies-like/parasite">What to watch after Parasite</Link></li>
               <li><Link href="/movies-like">Find movies like your favorites</Link></li>
               <li><Link href="/blog/movies-like-inside-out">Movies like Inside Out</Link></li>
               <li><Link href="/blog/family-movie-recommendations">Family movie recommendations by age</Link></li>
