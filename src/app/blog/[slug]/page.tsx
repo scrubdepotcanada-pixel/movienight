@@ -58,6 +58,32 @@ function ListItemContent({ item, href }: { item: string; href?: string | null })
 
 function RenderSection({ section }: { section: BlogSection }) {
   switch (section.type) {
+    case "films":
+      return (
+        <table className="mb-6 w-full text-left text-sm leading-relaxed text-gray-200">
+          <caption className="mb-2 text-left font-semibold text-white">{section.caption}</caption>
+          <thead className="sr-only sm:not-sr-only">
+            <tr className="text-purple-200">
+              <th scope="col" className="py-2">Movie, US rating and runtime</th>
+              <th scope="col" className="py-2">Why watch and what to expect</th>
+            </tr>
+          </thead>
+          <tbody>
+            {section.films.map(film => (
+              <tr key={film.id} className="block border-t border-white/15 align-top sm:table-row">
+                <th scope="row" className="block pt-4 font-normal sm:table-cell sm:w-2/5 sm:pb-4 sm:pe-5">
+                  <Link href={`/movies/${film.id}`} className="font-semibold text-purple-200 underline underline-offset-4">
+                    {film.title} ({film.year})
+                  </Link>
+                  <span className="block">{film.rating} · {film.minutes} min</span>
+                  {film.service && <span className="block text-gray-300">{film.service}</span>}
+                </th>
+                <td className="block pb-4 pt-1 sm:table-cell sm:pt-4">{film.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
     case "h2":
       return (
         <h2 className="text-2xl font-bold text-white mt-10 mb-4">
@@ -237,7 +263,7 @@ export default async function BlogPostPage({ params }: Props) {
             Next Movie is free. AI-powered picks, mood search, and age-safe filters for the whole family.
           </p>
           <Link
-            href={`/?mood=${encodeURIComponent(post.title)}&type=movie`}
+            href={post.pickerHref ?? `/?mood=${encodeURIComponent(post.title)}&type=movie`}
             className="inline-block bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white rounded-xl px-8 py-3 font-bold transition-all shadow-md shadow-purple-900/30"
           >
             Get picks inspired by this guide

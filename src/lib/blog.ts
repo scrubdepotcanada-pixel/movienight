@@ -4,6 +4,7 @@ export interface BlogPost {
   description: string;
   date: string;
   updated?: string;
+  pickerHref?: string;
   readTime: string;
   image: string;
   imageAlt: string;
@@ -11,7 +12,21 @@ export interface BlogPost {
   content: BlogSection[];
 }
 
-export interface BlogSection {
+interface FilmChoice {
+  id: number;
+  title: string;
+  year: number;
+  minutes: number;
+  rating: "G" | "PG";
+  service?: string;
+  note: string;
+}
+
+export type BlogSection = {
+  type: "films";
+  caption: string;
+  films: FilmChoice[];
+} | {
   type: "paragraph" | "h2" | "h3" | "ul" | "ol";
   text?: string;
   items?: string[];
@@ -22,7 +37,7 @@ export interface BlogSection {
   // item, or null/omitted to leave it as plain text. Shorter than `items`
   // is fine; missing entries are treated as no link.
   itemLinks?: (string | null | undefined)[];
-}
+};
 
 // Deep links into the app's mood search, pre-filled to match each
 // Christmas-era post's category — consumed by ClientPage's pending-mood
@@ -238,34 +253,35 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "justwatch-alternatives-ai-movie-finders",
-    title: "3 JustWatch Alternatives for Movie Recommendations",
-    description: "Try Next Movie for free AI movie picks, Letterboxd for lists from friends or IMDb for cast searches. See when to use JustWatch to compare US streaming prices.",
-    updated: "2026-12-28",
+    title: "3 JustWatch Alternatives for Choosing What to Watch",
+    description: "Compare Next Movie, Letterboxd and IMDb for family picks, trusted lists and cast searches. See when JustWatch is still worth opening.",
+    pickerHref: "/?view=pick",
+    updated: "2026-12-29",
     date: "2026-04-05",
     readTime: "2 min read",
     image: "/popcorn-ticket.png",
     imageAlt: "Popcorn mascot holding a movie ticket",
     category: "Comparisons",
     content: [
-      { type: "h2", text: "Which JustWatch alternative should I use?" },
+
+      { type: "paragraph", text: "For a movie night with kids, try Next Movie. For recommendations from people whose taste you trust, use Letterboxd. To find another film by the same director, use IMDb. If you already know the title and need the cheapest way to watch it, start with JustWatch." },
+      { type: "h2", text: "Which free movie finder should I try first?" },
       { type: "ul", items: [
-        "Next Movie — Get a shortlist from three favorites and a family rating limit.",
-        "Letterboxd — Find movies through friends’ diaries, reviews and themed lists.",
-        "IMDb — Look up an actor or director and explore their other films.",
-        "JustWatch — Compare streaming, rental and purchase options for a title you already have in mind.",
-      ], itemLinks: ["/", "https://letterboxd.com/", "https://www.imdb.com/", "https://www.justwatch.com/us"] },
-      { type: "h2", text: "What if I only have 90 minutes and one subscription?" },
-      { type: "paragraph", text: "Allow ten minutes to settle in and your 90-minute window becomes 80 minutes. Even Toy Story (81 minutes) runs over. Start with a short-film list, then check the exact title and year on JustWatch. Choose your country and look for your provider under streaming. If the only option is a rental, move to your second choice before everyone sits down." },
-      { type: "h3", text: "Compare movies under 90 minutes by runtime", href: "/blog/movies-under-90-minutes" },
-      { type: "h2", text: "Which free movie picker works for families?" },
-      { type: "paragraph", text: "Try Next Movie as a guest. For example, if your family liked Paddington, Ratatouille and The LEGO Movie, enter those three titles and set a PG cap. Read the reason for each suggestion and check the runtime before choosing. You can also start with a mood if nobody remembers a title." },
+        "Next Movie — Pick three favorites, set a rating limit and choose your streaming services. You can start as a guest. We make Next Movie, so the examples below show where another tool might suit you better.",
+        "Letterboxd — Look at a friend’s lists and reviews. A shared sense of humor can be more useful than a high average score. Check the age rating separately.",
+        "IMDb — Follow a cast or crew credit, compare runtimes and look for the Parents Guide. Some entries include spoilers.",
+        "JustWatch — Choose your country to compare subscription, rental and purchase listings. It also has recommendations and watchlists.",
+      ], itemLinks: ["/?view=pick", "https://letterboxd.com/", "https://www.imdb.com/", "https://www.justwatch.com/us"] },
+      { type: "h2", text: "We loved Paddington. What should we watch next?" },
+      { type: "paragraph", text: "The best search depends on what you liked. If it was the bear’s voice, find Ben Whishaw on IMDb and check his voice credits. If it was the London setting, search Letterboxd lists for films set in London. If your kids disagree about a sequel, put Paddington, Ratatouille and The LEGO Movie into Next Movie and set a PG limit." },
       { type: "h3", text: "Compare four movies like Paddington by rating and runtime", href: "/movies-like/paddington" },
-      { type: "h2", text: "How do I find something included in my subscription?" },
-      { type: "paragraph", text: "Set your streaming country to United States and select a service you pay for. Check the subscription listing on the movie page. A rental or purchase costs extra, even when the same service also offers a monthly subscription. Confirm the price with the service before pressing play." },
-      { type: "h3", text: "Browse streaming services", href: "/watch" },
+      { type: "h2", text: "Can I find a movie included with Netflix in under 90 minutes?" },
+      { type: "paragraph", text: "Suppose you have Netflix US and need to finish by 8:30 p.m. At 7 p.m., Ice Age (81 minutes) leaves nine minutes for interruptions. Shrek (90 minutes) leaves none. Both appeared in US Netflix subscription listings on December 29, 2026. Check your plan for ads and title restrictions." },
+      { type: "h3", text: "Compare movies under 90 minutes", href: "/blog/movies-under-90-minutes" },
+      { type: "h2", text: "Why does a movie still cost money if I have the app?" },
+      { type: "paragraph", text: "A streaming app can also be a rental store. Check the year to rule out a remake, set your country, then look under subscription. If a title appears only under rent or buy, a subscription alone won’t cover it. A channel add-on can also require a separate payment." },
+      { type: "h3", text: "Browse streaming services by country", href: "/watch" },
       { type: "h3", text: "Find G and PG family movies on Netflix US", href: "/watch/netflix/family-movies-us" },
-      { type: "h2", text: "When should I use Letterboxd or IMDb?" },
-      { type: "paragraph", text: "If a friend shares your taste, open a film you both enjoyed on Letterboxd and follow their lists. If you loved the way a movie looked, check its cinematographer’s credits on IMDb. Both approaches can uncover a film you would have missed by browsing a single streaming service." },
     ],
   },
   {
@@ -373,35 +389,38 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     slug: "best-comedy-movies-for-family-movie-night",
-    title: "Family Comedy Movies for Kids and Adults",
-    description: "Compare seven PG family comedies by runtime, humor and scenes younger kids may find scary. Open each movie to check where to watch it tonight.",
-    updated: "2026-12-21",
+    title: "7 Family Comedy Movies That Kids and Adults Can Laugh At Together",
+    description: "Compare seven PG comedies by runtime, US streaming service and the scenes that might scare younger kids. Five are live-action picks.",
+    pickerHref: "/?genre=35",
+    updated: "2026-12-29",
     date: "2026-03-20",
     readTime: "2 min read",
     image: "/popcorn-drink.png",
     imageAlt: "Happy popcorn mascot with a drink",
     category: "Movie Lists",
     content: [
-      { type: "h2", text: "Which family comedy fits tonight?" },
-      { type: "paragraph", text: "For a short movie night, pick Paddington. For a holiday laugh, try Elf. Choose The LEGO Movie for fast jokes or The Princess Bride for a fairy tale with sword fights. All four have a US rating of PG." },
-      { type: "ul", items: [
-        "Paddington (2014) — 95 minutes. A bear tries to master a London bathroom with disastrous results. A taxidermist chasing Paddington may worry younger children.",
-        "Elf (2003) — 97 minutes. Buddy brings North Pole manners to Manhattan. Expect plenty of slapstick and a scene where Buddy fights a department store Santa.",
-        "The LEGO Movie (2014) — 100 minutes. A construction worker accidentally joins a rebellion. The rapid cuts and noisy battles work best for kids who enjoy busy action.",
-        "The Princess Bride (1987) — 99 minutes. Older kids can trade favorite lines after the fencing duel. The Fire Swamp has sudden flames and giant rodents.",
-      ], itemLinks: ["/movies/116149", "/movies/10719", "/movies/137106", "/movies/2493"] },
+
+      { type: "paragraph", text: "Start with George of the Jungle if everyone likes slapstick, Paddington if you want a warmer story, or The Princess Bride if the grown-ups keep quoting movies at dinner. All three finish in under an hour and 40 minutes." },
       { type: "h2", text: "Which live-action family comedies are funny for adults too?" },
-      { type: "paragraph", text: "For a group that likes to quote jokes, choose George of the Jungle. For a family that likes to predict the next disaster, choose Home Alone. Both use repeated visual jokes that younger viewers can follow while adults catch the wordplay." },
-      { type: "ul", items: [
-        "George of the Jungle (1997) · 92 min · PG. The narrator argues with the cast. Expect cartoonish collisions and animals in danger.",
-        "Home Alone (1990) · 103 min · PG. Kids can draw Kevin’s escape route as they watch. The break-in and painful traps may be too intense for nervous viewers.",
-        "Lemony Snicket’s A Series of Unfortunate Events (2004) · 108 min · PG. A good choice for older kids who like inventions and dark humor. It opens with the loss of both parents.",
-      ], itemLinks: ["/movies/10603", "/movies/771", "/movies/11774"] },
+      { type: "paragraph", text: "Ask the kids whether they’d rather see a bear flood a bathroom or a boy defend his house. The first gets you gentle chaos. The second gets you a surprisingly tense last half hour. Both are PG." },
+      { type: "films", caption: "Five live-action comedies, shortest first", films: [
+        { id: 10603, title: "George of the Jungle", year: 1997, minutes: 92, rating: "PG", service: "Disney+", note: "Kids can shout the warning before George hits each tree. Adults get a narrator who argues with the cast. Expect cartoonish collisions and poachers threatening animals." },
+        { id: 116149, title: "Paddington", year: 2014, minutes: 95, rating: "PG", service: "Prime Video or HBO Max", note: "Paddington takes every instruction literally. Watch Mr. Brown try to keep a straight face as his house falls apart. A taxidermist wants to stuff the bear." },
+        { id: 10719, title: "Elf", year: 2003, minutes: 97, rating: "PG", service: "Prime Video or HBO Max", note: "Buddy treats an office mailroom like a playground. Parents will recognize his dad’s mounting embarrassment. Buddy fights a department store Santa." },
+        { id: 2493, title: "The Princess Bride", year: 1987, minutes: 99, rating: "PG", service: "Hulu", note: "Two swordsmen politely trade compliments while trying to win a duel. Save this one for kids comfortable with giant rodents, sudden flames and a torture machine." },
+        { id: 771, title: "Home Alone", year: 1990, minutes: 103, rating: "PG", service: "Disney+", note: "Try predicting which trap will go off next. Kevin’s ingenuity is fun to follow, but the burglars really do get inside and the injuries look painful." },
+      ] },
+      { type: "h2", text: "What if the kids want action or darker humor?" },
+      { type: "films", caption: "Two more PG picks for a louder or spookier night", films: [
+        { id: 137106, title: "The LEGO Movie", year: 2014, minutes: 100, rating: "PG", service: "Rent or buy", note: "For the kid who builds without instructions and the adult who saves every box. The chase scenes are loud and the jokes come fast." },
+        { id: 11774, title: "Lemony Snicket’s A Series of Unfortunate Events", year: 2004, minutes: 108, rating: "PG", service: "MGM+", note: "See who can spot Count Olaf under each disguise. The siblings lose their parents early on, and their guardian repeatedly puts them in danger." },
+      ] },
+      { type: "paragraph", text: "We checked US listings via JustWatch on December 29, 2026. These are selected options. Open a title to check your country and plan before pressing play." },
+      { type: "h2", text: "Can we finish before bedtime?" },
+      { type: "paragraph", text: "Starting at 7 p.m.? George of the Jungle ends at 8:32 and Paddington at 8:35, before pauses or ads. If you have a firm 8:30 cutoff, all seven run long." },
+      { type: "h3", text: "Find movies under 90 minutes", href: "/blog/movies-under-90-minutes" },
       { type: "h3", text: "Four movies like Home Alone, matched by type of humor", href: "/movies-like/home-alone" },
-      { type: "h3", text: "Check G and PG comedies on Disney+ in the US", href: "/watch/disney-plus/family-comedies-us" },
-      { type: "h2", text: "How do I find more PG comedies?" },
-      { type: "paragraph", text: "Choose Comedy in the picker and set the youngest viewer’s rating limit to PG. Check the synopsis for specific worries, such as peril or loud chase scenes. A PG rating covers a wide range of intensity." },
-      { type: "h3", text: "Browse family movies and streaming options", href: "/genres/family" },
+      { type: "h3", text: "Browse family comedies on Disney+ in the US", href: "/watch/disney-plus/family-comedies-us" },
     ],
   },
   {

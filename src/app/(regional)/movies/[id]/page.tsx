@@ -83,7 +83,8 @@ export default async function MovieDetailsPage({ params }: Props) {
     ...guides.filter(({ picks }) => picks.some(({ id }) => id === movieId))
       .map(({ slug, seed }) => ({ href: `/movies-like/${slug}`, title: `Movies like ${films[seed].title}` })),
     ...BLOG_POSTS.filter(({ content }) => content.some(section =>
-      section.href === moviePath || section.itemLinks?.includes(moviePath)
+      section.type === "films" ? section.films.some(film => film.id === movieId)
+        : section.href === moviePath || section.itemLinks?.includes(moviePath)
     )).map(({ slug, title }) => ({ href: `/blog/${slug}`, title })),
   ];
   const region = await getWatchRegion();
