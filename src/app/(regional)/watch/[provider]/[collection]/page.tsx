@@ -89,6 +89,11 @@ export default async function StreamingGuide(props: Props) {
         )}
         <h2 className="mt-7 text-xl font-semibold">{guide.question}</h2>
         <p className="mt-2 leading-relaxed text-gray-300">{guide.answer}</p>
+        {guide.provider === "netflix" && guide.slug === "family-movies-us" && (
+          <Link href="/blog/netflix-movies-for-8-year-olds" className="mt-3 inline-block text-purple-200 underline">
+            Compare 15 Netflix movies for 8-year-olds by runtime and scary scenes
+          </Link>
+        )}
         <ul className="mt-6 divide-y divide-gray-800">
           {movies.map((movie) => (
             <li key={movie.id} className="py-5">
