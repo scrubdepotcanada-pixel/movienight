@@ -130,6 +130,13 @@ final class ScreenshotTests: XCTestCase {
         shot("04-loading")
         let header = app.staticTexts["results-header"]
         XCTAssertTrue(header.waitForExistence(timeout: 180), "Guest flow: recommendations did not load")
+        // Early picks show first; wait until the AI's best match has filled the top spot.
+        let pendingTop = app.descendants(matching: .any)["ai-pending"]
+        if pendingTop.waitForExistence(timeout: 3) {
+            shot("04b-early-picks")
+            let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: pendingTop)
+            wait(for: [gone], timeout: 90)
+        }
         sleep(5)
         shot("05-top-picks")
 
