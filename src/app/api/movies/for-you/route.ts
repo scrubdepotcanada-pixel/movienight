@@ -50,15 +50,13 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const familyId = guest?.startsWith("guest_") ? (await db.execute({
     sql: "SELECT id FROM families WHERE id = ? AND google_id IS NULL", args: [guest],
   })).rows[0]?.id : account?.rows[0]?.id;
-  if (memberId) {
-    if (typeof familyId !== "string") return NextResponse.json({ error: "Sign in to use a profile" }, { status: 401 });
-    const member = await db.execute({
-      sql: "SELECT id FROM members WHERE id = ? AND family_id = ?",
-      args: [memberId, familyId],
-    });
-    if (!member.rows.length) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
-  }
-  const premium = typeof familyId === "string" ? await getFamilyPremiumStatus(familyId) : null;
+  if (memberId && typeof familyId !== "string") return NextResponse.json({ error: "Sign in to use a profile" }, { status: 401 });
+  // Profile check and Premium status at the same time, so the AI request starts sooner.
+  const [member, premium] = await Promise.all([
+    memberId ? db.execute({ sql: "SELECT id FROM members WHERE id = ? AND family_id = ?", args: [memberId, familyId as string] }) : null,
+    typeof familyId === "string" ? getFamilyPremiumStatus(familyId) : null,
+  ]);
+  if (member && !member.rows.length) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   const language = req.nextUrl.searchParams.get("lang");
   const locale = translated(language) ? language : req.cookies.get("locale")?.value;
 
@@ -204,13 +202,20 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   for (const available of [true,false]) {
     const tier=pool.filter(m=>onPreferred(m)===available);
     const queues=currentPicks.map((_,i)=>tier.filter(m=>seedIndex(m)===i).sort((a,b)=>matchStrength(b,i)-matchStrength(a,i)));
-    while (queues.some(q=>q.length)) {
-      for (const queue of queues) {
-        const next=queue.shift();
-        if (next) balanced.push(next);
+    // AI picks the model didn't tie to one pick still match the person, so they rotate in with the rest.
+    queues.push(tier.filter(m=>seedIndex(m)<0 && m.recommendationSource==="ai"));
+    // The AI picks (built from this person's picks, ratings and history) come first, one per pick in turn,
+    // then the related titles in the same rotation.
+    for (const ai of [true,false]) {
+      const passes=queues.map(q=>q.filter(m=>(m.recommendationSource==="ai")===ai));
+      while (passes.some(q=>q.length)) {
+        for (const queue of passes) {
+          const next=queue.shift();
+          if (next) balanced.push(next);
+        }
       }
     }
-    balanced.push(...tier.filter(m=>seedIndex(m)<0));
+    balanced.push(...tier.filter(m=>seedIndex(m)<0 && m.recommendationSource!=="ai"));
   }
 
   const describe = (m:RankedMovie) => {

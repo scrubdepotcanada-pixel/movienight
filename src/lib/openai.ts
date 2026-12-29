@@ -342,6 +342,36 @@ export interface RatedMovie {
   rating: number; // 1-5 stars
 }
 
+/**
+ * Reads the model's compact rows. Every valid suggestion is kept: the seed may come back as a number,
+ * a numeric string or the pick's title, and a suggestion with no recognizable seed is kept without one
+ * (it used to be dropped, which left only about three AI picks out of seven to nine).
+ */
+export function parsePickerRows(content: string, count: number, anchors?: readonly RatedMovie[]): MovieSuggestion[] {
+  let parsed: { p?: unknown };
+  try { parsed = JSON.parse(content); } catch { return []; }
+  if (!Array.isArray(parsed.p)) return [];
+  const seen = new Set<string>();
+  return parsed.p.slice(0, count + 3).flatMap((row: unknown): MovieSuggestion[] => {
+    if (!Array.isArray(row)) return [];
+    const [title, rawYear] = row;
+    const year = typeof rawYear === "string" && /^\d{4}$/.test(rawYear.trim()) ? Number(rawYear) : rawYear;
+    const reason = anchors ? (typeof row[3] === "string" ? row[3] : row[2]) : row[2];
+    if (typeof title !== "string" || !title.trim() || !Number.isSafeInteger(year) || typeof reason !== "string" || !reason.trim()) return [];
+    const key = title.trim().toLowerCase();
+    if (seen.has(key)) return [];
+    seen.add(key);
+    let anchor: RatedMovie | undefined;
+    if (anchors) {
+      const seed = row[2];
+      const index = typeof seed === "number" ? seed : typeof seed === "string" && /^\d+$/.test(seed.trim()) ? Number(seed) : NaN;
+      anchor = Number.isSafeInteger(index) ? anchors[index - 1]
+        : typeof seed === "string" ? anchors.find((pick) => pick.title.toLowerCase() === seed.trim().toLowerCase()) : undefined;
+    }
+    return [{ title: title.trim(), year: Number(year), reason: anchor ? `Like ${anchor.title}: ${reason.trim()}` : reason.trim() }];
+  }).slice(0, count);
+}
+
 // Short tuples keep the initial picker response compact without reducing the number of AI picks.
 async function askForPickerTitles(
   prompt: string,
@@ -359,27 +389,14 @@ async function askForPickerTitles(
         {
           role: "system",
           content: `Recommend exactly ${count} distinct real ${kind}. Follow rating and viewing constraints. Never suggest upcoming releases. ${anchors
-            ? 'Return compact JSON {"p":[[title,year,seed,reason],...]}. seed is the integer number of a current pick (1-based). Give a concrete similarity to that pick in seven words or fewer.'
+            ? 'Return compact JSON {"p":[[title,year,seed,reason],...]}. seed is the integer number of a current pick (1-based). Spread the recommendations across all current picks, several per pick, and return every one. Give a concrete similarity to that pick in seven words or fewer.'
             : 'Return compact JSON {"p":[[title,year,reason],...]}, with a taste reason in seven words or fewer.'} Use integer release or premiere years.`,
         },
         { role: "user", content: prompt },
       ],
     }, { signal, timeout: 12000, maxRetries: 0 });
 
-    const parsed: { p?: unknown } = JSON.parse(response.choices[0]?.message?.content ?? "{}");
-    if (!Array.isArray(parsed.p)) return [];
-    return parsed.p.slice(0, count).flatMap((row: unknown): MovieSuggestion[] => {
-      if (!Array.isArray(row)) return [];
-      const [title, rawYear] = row;
-      const year = typeof rawYear === "string" && /^\d{4}$/.test(rawYear) ? Number(rawYear) : rawYear;
-      const reason = row[anchors ? 3 : 2];
-      const anchor = anchors && Number.isSafeInteger(row[2]) ? anchors[row[2] - 1] : undefined;
-      if (typeof title !== "string" || !title.trim() || !Number.isSafeInteger(year) ||
-          typeof reason !== "string" || !reason.trim() || (anchors && !anchor)) return [];
-      return [{ title: title.trim(), year, reason: anchor
-        ? `Like ${anchor.title}: ${reason.trim()}`
-        : reason.trim() }];
-    });
+    return parsePickerRows(response.choices[0]?.message?.content ?? "{}", count, anchors);
   } catch {
     // Catalog backfill is already underway, so a slow or unavailable model
     // does not leave the picker waiting for retries.
