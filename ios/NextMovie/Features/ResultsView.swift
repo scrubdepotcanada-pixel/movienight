@@ -154,6 +154,8 @@ struct ResultsView: View {
                     .accessibilityIdentifier("results-header")
                 Text(basis).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }
+            // Same rows as the final screen, so nothing jumps when the AI picks arrive.
+            filterBar
             VStack(alignment: .leading, spacing: 10) {
                 Label("Your next watch", systemImage: "star.fill")
                     .font(.caption.weight(.bold)).textCase(.uppercase).foregroundStyle(.yellow)
@@ -164,7 +166,7 @@ struct ResultsView: View {
                     Text("Finding picks made for you from what you chose. The ones below are ready to browse.")
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
-                .frame(maxWidth: .infinity, minHeight: 320)
+                .frame(maxWidth: .infinity, minHeight: 430)
                 .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
             }
             .padding(12)
