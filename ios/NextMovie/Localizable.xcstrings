@@ -7382,6 +7382,204 @@
           }
         }
       }
+    },
+    "All showtimes near you": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "همهٔ سانس‌های نزدیک شما"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los horarios cerca de ti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les séances près de chez vous"
+          }
+        }
+      }
+    },
+    "Times and tickets from Google, opened here in the app.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سانس‌ها و بلیت از گوگل، همین‌جا در برنامه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horarios y entradas de Google, aquí en la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horaires et billets de Google, ici dans l’app."
+          }
+        }
+      }
+    },
+    "Theaters near you": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سینماهای نزدیک شما"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cines cerca de ti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinémas près de chez vous"
+          }
+        }
+      }
+    },
+    "Finding theaters near you…": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال یافتن سینماهای نزدیک…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando cines cerca de ti…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche des cinémas proches…"
+          }
+        }
+      }
+    },
+    "Allow location in Settings to see theaters near you. You can still use All showtimes above.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "برای دیدن سینماهای نزدیک، دسترسی به موقعیت را در تنظیمات روشن کنید. همچنان می‌توانید از «همهٔ سانس‌ها» استفاده کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permite la ubicación en Ajustes para ver cines cercanos. También puedes usar Todos los horarios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez la localisation dans Réglages pour voir les cinémas proches. Vous pouvez aussi utiliser Toutes les séances."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "باز کردن تنظیمات"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages"
+          }
+        }
+      }
+    },
+    "Couldn’t find theaters near you right now. Try All showtimes above.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الان سینمای نزدیکی پیدا نشد. «همهٔ سانس‌ها» را امتحان کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No encontramos cines cercanos ahora. Prueba Todos los horarios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de trouver des cinémas proches. Essayez Toutes les séances."
+          }
+        }
+      }
+    },
+    "No theaters found nearby. Try All showtimes above.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سینمایی در نزدیکی پیدا نشد. «همهٔ سانس‌ها» را امتحان کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay cines cerca. Prueba Todos los horarios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun cinéma à proximité. Essayez Toutes les séances."
+          }
+        }
+      }
+    },
+    "Directions": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسیریابی"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo llegar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Itinéraire"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

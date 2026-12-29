@@ -11,6 +11,8 @@ struct DiscoverHomeView: View {
     @State private var tab: HomeTab
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var settings = false
+    /// The movie whose showtimes sheet is open (theaters near you, in the app).
+    @State private var showtimesFor: String?
 
     init(theaters: Bool = false, onPick: @escaping () -> Void) {
         self.onPick = onPick
@@ -47,6 +49,9 @@ struct DiscoverHomeView: View {
                 WhereToWatchView(movie: title.movie, kind: title.kind)
             }
             .refreshable { await load(force: true) }
+        }
+        .sheet(item: Binding(get: { showtimesFor.map(BrowserPage.Showtimes.init) }, set: { showtimesFor = $0?.title })) { target in
+            ShowtimesSheet(title: target.title)
         }
         .sheet(isPresented: $settings) {
             SettingsView()
@@ -278,7 +283,7 @@ struct DiscoverHomeView: View {
     @ViewBuilder
     private func theaterActions(_ title: HomeTitle, showtimes: Bool) -> some View {
         if showtimes {
-            Link(destination: Self.showtimesURL(title.title)) {
+            Button { showtimesFor = title.title } label: {
                 Label("Showtimes", systemImage: "ticket")
                     .font(.footnote.bold())
                     .foregroundStyle(Color(red: 0.10, green: 0.04, blue: 0.18))
@@ -313,6 +318,13 @@ struct DiscoverHomeView: View {
         }
         var components = URLComponents(string: "https://www.google.com/search")!
         components.queryItems = [URLQueryItem(name: "q", value: phrase), URLQueryItem(name: "hl", value: language)]
+        return components.url!
+    }
+
+    /// One theater's showtimes for a movie when Apple Maps has no website for it (opened in the in-app browser).
+    static func theaterShowtimesURL(theater: String, movie: String, language: String = AppLanguage.current.code) -> URL {
+        var components = URLComponents(string: "https://www.google.com/search")!
+        components.queryItems = [URLQueryItem(name: "q", value: "\(theater) \(movie) showtimes"), URLQueryItem(name: "hl", value: language)]
         return components.url!
     }
 

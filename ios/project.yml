@@ -47,6 +47,7 @@ targets:
         CFBundleShortVersionString: "1.0"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSUserTrackingUsageDescription: Allow Google to measure how ads perform across apps and websites. You can decline and still earn rewards.
+        NSLocationWhenInUseUsageDescription: Next Movie uses your location to show movie theaters near you. It isn't stored or shared.
         UILaunchScreen:
           UIColorName: Background
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

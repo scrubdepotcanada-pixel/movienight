@@ -24,6 +24,7 @@
 		8CE6567AA6F44AF1A70D164F /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = B60AD5C809B9BB863975CD62 /* GoogleSignIn */; };
 		8F7BA09523853B3DDFC21C83 /* SessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AC378F87132D5046F9A5074 /* SessionStore.swift */; };
 		B4DDDC1F2403921ACC77D3A7 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E4B7E42F33391CA0D031BBD /* SettingsView.swift */; };
+		B74DD5053745EAB3FC4B70E3 /* ShowtimesSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 24457616A1B8BB39D9B377BE /* ShowtimesSheet.swift */; };
 		C1A7E78A5099476B65CBB5A6 /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE147B85767006C487EB4779 /* SearchView.swift */; };
 		D957FF6ED84D19D5DD657A40 /* DataSources.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B33D008182AAAFC5B1D4506 /* DataSources.swift */; };
 		DD7DB48752FE9268E503D581 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4EC676BD915B8BB104A9BF4 /* WelcomeView.swift */; };
@@ -51,6 +52,7 @@
 		1ADDECAACFC94AEAB953F52F /* CategoryLimitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryLimitSheet.swift; sourceTree = "<group>"; };
 		22088150E29149A140B4D5C6 /* NextMovieCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextMovieCore; path = NextMovieCore; sourceTree = SOURCE_ROOT; };
 		231D8B3D31B3A2B9818704D4 /* NextMovieUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NextMovieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		24457616A1B8BB39D9B377BE /* ShowtimesSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShowtimesSheet.swift; sourceTree = "<group>"; };
 		2CB1E6A43D50103EB0F10A4E /* NextMovie.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = NextMovie.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3AC378F87132D5046F9A5074 /* SessionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionStore.swift; sourceTree = "<group>"; };
@@ -199,6 +201,7 @@
 				FDCE9A7977C7BEDDF58768BA /* SavedPicksView.swift */,
 				EE147B85767006C487EB4779 /* SearchView.swift */,
 				3E4B7E42F33391CA0D031BBD /* SettingsView.swift */,
+				24457616A1B8BB39D9B377BE /* ShowtimesSheet.swift */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -329,6 +332,7 @@
 				C1A7E78A5099476B65CBB5A6 /* SearchView.swift in Sources */,
 				8F7BA09523853B3DDFC21C83 /* SessionStore.swift in Sources */,
 				B4DDDC1F2403921ACC77D3A7 /* SettingsView.swift in Sources */,
+				B74DD5053745EAB3FC4B70E3 /* ShowtimesSheet.swift in Sources */,
 				554A44D0D0B8E4D3034CBDB3 /* SignInView.swift in Sources */,
 				DD7DB48752FE9268E503D581 /* WelcomeView.swift in Sources */,
 			);

@@ -99,6 +99,17 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(showtimes.waitForExistence(timeout: 60), "In theaters: no showtimes buttons")
             sleep(4)
             shot("00-home-in-theaters")
+            // Showtimes stay in the app: a sheet with theaters near you and Google's times in an in-app browser.
+            showtimes.tap()
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            for label in ["Allow While Using App", "Allow Once"] where springboard.buttons[label].waitForExistence(timeout: 4) {
+                springboard.buttons[label].tap(); break
+            }
+            XCTAssertTrue(app.buttons["all-showtimes"].waitForExistence(timeout: 15), "Showtimes: the in-app sheet did not open")
+            sleep(6)
+            shot("00-showtimes-sheet")
+            _ = tapIfPresent(app.buttons["Done"], timeout: 5)
+            sleep(1)
         }
         app.tabBars.buttons["Pick"].tap()
         if tapIfPresent(app.buttons["Create a profile"], timeout: 60) {
