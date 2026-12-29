@@ -339,9 +339,13 @@ struct ResultsView: View {
                 let genre: Genre? = { if case .favorites(_, let genre) = snapshot.source { return genre }; return nil }()
                 // First picks for this category: show checked picks early, then fold in the AI picks.
                 let firstLoad = !snapshot.hasResults && kind == .movie
-                let show: (@Sendable ([Movie]) async -> Void)? = firstLoad ? { movies in
-                    await MainActor.run { early = movies }
-                } : nil
+                var show: (@Sendable ([Movie]) async -> Void)? = nil
+                if firstLoad {
+                    let earlyBinding = $early
+                    show = { @Sendable movies in
+                        await MainActor.run { earlyBinding.wrappedValue = movies }
+                    }
+                }
                 let fetched = try await store.call {
                     try await $0.recommendations(kind: kind, favorites: favorites, memberId: profile,
                                                  genre: genre, serviceIds: member.serviceIds,
