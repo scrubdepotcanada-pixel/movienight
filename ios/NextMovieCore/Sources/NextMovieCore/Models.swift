@@ -13,10 +13,12 @@ public struct Movie: Codable, Hashable, Identifiable, Sendable {
     public let genreIds: [Int]?
     public let reason: String?
     public let providers: WatchProviders?
+    /// Where a pick came from: "ai" (matched to this person by the AI), "related" or "catalog".
+    public let recommendationSource: String?
 
     public init(id: Int, title: String, posterPath: String? = nil, voteAverage: Double? = nil, overview: String? = nil,
                 releaseDate: String? = nil, certification: String? = nil, genreIds: [Int]? = nil,
-                reason: String? = nil, providers: WatchProviders? = nil) {
+                reason: String? = nil, providers: WatchProviders? = nil, recommendationSource: String? = nil) {
         self.id = id
         self.title = title
         self.posterPath = posterPath
@@ -27,6 +29,7 @@ public struct Movie: Codable, Hashable, Identifiable, Sendable {
         self.genreIds = genreIds
         self.reason = reason
         self.providers = providers
+        self.recommendationSource = recommendationSource
     }
 
     public var year: String? {
@@ -175,6 +178,11 @@ public struct PremiumStatus: Decodable, Sendable {
 public struct RecommendationsResponse: Decodable, Sendable {
     public let movies: [Movie]
     public let region: String?
+
+    public init(movies: [Movie], region: String?) {
+        self.movies = movies
+        self.region = region
+    }
 }
 
 public struct GridResponse: Decodable, Sendable {
@@ -218,3 +226,26 @@ public enum IdentityProvider: String, Codable, Sendable {
     case google
     case apple
 }
+
+/// Early picks (checked TMDB titles) arrive before the AI picks; this folds the AI picks in without
+/// moving cards someone may already be reading.
+public enum EarlyPicks {
+    /// The AI's best pick takes the top spot, the other AI picks go after the first `seen` early cards,
+    /// early cards keep their order, and the list keeps the final length by dropping early cards from the end.
+    public static func merge(early: [Movie], final: [Movie], seen: Int = 2) -> [Movie] {
+        let shown = Set(early.map(\.id))
+        let newAI = final.filter { $0.recommendationSource == "ai" && !shown.contains($0.id) }
+        guard let top = newAI.first else { return Array(early.prefix(max(final.count, 1))) }
+        let cut = min(max(seen, 0), early.count)
+        var merged = [top] + early[..<cut] + newAI.dropFirst() + early[cut...]
+        let aiIDs = Set(newAI.map(\.id))
+        let target = max(final.count, newAI.count)
+        var index = merged.count - 1
+        while merged.count > target, index >= 0 {
+            if !aiIDs.contains(merged[index].id) { merged.remove(at: index) }
+            index -= 1
+        }
+        return merged
+    }
+}
+

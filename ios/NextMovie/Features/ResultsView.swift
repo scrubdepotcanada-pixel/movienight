@@ -14,6 +14,8 @@ struct ResultsView: View {
 
     @State private var savedIds: Set<Int> = []
     @State private var ratingFailed = false
+    /// First picks only: checked TMDB titles shown while the AI picks (matched to this person) are coming.
+    @State private var early: [Movie] = []
 
     private var kind: MediaKind { session.kind }
     private var busy: Bool { history.refreshing.contains(session.id) }
@@ -69,7 +71,9 @@ struct ResultsView: View {
         // The fetch lives on this container, not the list: the list is swapped for the
         // loading screen while the first picks generate, which would cancel its tasks.
         Group {
-            if busy && session.movies.isEmpty {
+            if busy && session.movies.isEmpty && !early.isEmpty {
+                earlyResults
+            } else if busy && session.movies.isEmpty {
                 LoadingPicksView(member: member, kind: kind, source: session.source)
             } else {
                 results
@@ -140,6 +144,47 @@ struct ResultsView: View {
             // Restore today’s unlocks without loading an ad.
             if eligible { await rewards.sync(store, member, session.id) }
         }
+    }
+
+    /// Early picks with the top spot kept for the AI's best match.
+    private var earlyResults: some View {
+        List {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Top picks for \(member.name)").font(.title2.bold())
+                    .accessibilityIdentifier("results-header")
+                Text(basis).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Your next watch", systemImage: "star.fill")
+                    .font(.caption.weight(.bold)).textCase(.uppercase).foregroundStyle(.yellow)
+                VStack(spacing: 10) {
+                    Image(systemName: "sparkles").font(.system(size: 40)).foregroundStyle(Color.accentColor)
+                        .symbolEffect(.pulse)
+                    Text("Matching your taste…").font(.headline)
+                    Text("Finding picks made for you from what you chose. The ones below are ready to browse.")
+                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity, minHeight: 320)
+                .background(Color(white: 0.11), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .padding(12)
+            .background {
+                RoundedRectangle(cornerRadius: 22)
+                    .stroke(Color.yellow.opacity(0.6), lineWidth: 1.5)
+            }
+            .listRowSeparator(.hidden)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("ai-pending")
+            Section("More picks for you") {
+                ForEach(early) { movie in
+                    ResultRow(movie: movie, kind: kind, saved: savedIds.contains(movie.id),
+                              onServices: movie.streams(on: member.serviceIds), pending: false,
+                              onToggleSave: { Task { await toggleSave(movie) } },
+                              rate: { _ in }, pass: {})
+                }
+            }
+        }
+        .listStyle(.plain)
     }
 
     private var results: some View {
@@ -292,23 +337,34 @@ struct ResultsView: View {
             case .favorites, .like:
                 let favorites = snapshot.source.favorites
                 let genre: Genre? = { if case .favorites(_, let genre) = snapshot.source { return genre }; return nil }()
-                response = try await store.call {
+                // First picks for this category: show checked picks early, then fold in the AI picks.
+                let firstLoad = !snapshot.hasResults && kind == .movie
+                let show: (@Sendable ([Movie]) async -> Void)? = firstLoad ? { movies in
+                    await MainActor.run { early = movies }
+                } : nil
+                let fetched = try await store.call {
                     try await $0.recommendations(kind: kind, favorites: favorites, memberId: profile,
                                                  genre: genre, serviceIds: member.serviceIds,
                                                  refreshOnly: snapshot.hasResults,
                                                  shownIds: snapshot.movies.map(\.id), familyCap: familyCap,
-                                                 excludeIds: snapshot.taste.excludedIDs)
+                                                 excludeIds: snapshot.taste.excludedIDs, onEarly: show)
                 }
+                response = early.isEmpty ? fetched
+                    : RecommendationsResponse(movies: EarlyPicks.merge(early: early, final: fetched.movies), region: fetched.region)
             case .mood(let mood):
                 response = try await store.call { try await $0.moodPicks(mood: mood, kind: kind, memberId: profile,
                                                                           familyCap: familyCap, excludeIds: snapshot.taste.excludedIDs) }
             }
+            early = []
             history.finishRefresh(snapshot, results: response.movies, cap: cap)
             if !history.failed.contains(snapshot.id), current?.needsRefresh == true {
                 await refresh()
             }
         } catch {
-            history.finishRefresh(snapshot, results: nil, cap: cap)
+            // If early picks were already showing, keep them rather than showing an error.
+            let kept = early
+            early = []
+            history.finishRefresh(snapshot, results: kept.isEmpty ? nil : kept, cap: cap)
         }
     }
 

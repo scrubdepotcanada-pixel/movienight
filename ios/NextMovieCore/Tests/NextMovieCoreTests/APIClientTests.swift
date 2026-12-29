@@ -6,7 +6,7 @@ import FoundationNetworking
 
 /// Intercepts URLSession traffic: records each request and answers with a canned response.
 final class StubProtocol: URLProtocol {
-    struct Reply { let status: Int; let body: String }
+    struct Reply { let status: Int; let body: String; var contentType = "application/json" }
     nonisolated(unsafe) static var replies: [String: Reply] = [:]
     nonisolated(unsafe) static var requests: [URLRequest] = []
     nonisolated(unsafe) static var bodies: [Data] = []
@@ -20,7 +20,7 @@ final class StubProtocol: URLProtocol {
         let key = "\(request.httpMethod ?? "GET") \(request.url!.path)"
         let reply = Self.replies[key] ?? Reply(status: 404, body: #"{"error":"no stub for \#(key)"}"#)
         let response = HTTPURLResponse(url: request.url!, statusCode: reply.status, httpVersion: nil,
-                                       headerFields: ["Content-Type": "application/json"])!
+                                       headerFields: ["Content-Type": reply.contentType])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(reply.body.utf8))
         client?.urlProtocolDidFinishLoading(self)
@@ -614,3 +614,86 @@ final class UpcomingNoteTests: XCTestCase {
         XCTAssertNil(try details(#"{"release_date":"2020-05-01"}"#).upcomingNote(today: today))
     }
 }
+
+/// Collects early picks handed over by the stream (tests only).
+actor EarlyBox { var movies: [Movie] = []; func set(_ m: [Movie]) { movies = m } }
+
+final class StreamedPicksTests: XCTestCase {
+    var client: APIClient!
+
+    override func setUp() {
+        StubProtocol.replies = [:]
+        StubProtocol.requests = []
+        StubProtocol.bodies = []
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [StubProtocol.self]
+        client = APIClient(baseURL: URL(string: "https://example.test")!, session: nil, urlSession: URLSession(configuration: config))
+    }
+
+    private let favorites = [Movie(id: 862, title: "Toy Story"), Movie(id: 150540, title: "Inside Out"), Movie(id: 12, title: "Finding Nemo")]
+
+    func testEarlyPicksThenResult() async throws {
+        let lines = [
+            #"{"type":"progress","stage":0}"#,
+            #"{"type":"partial","data":{"movies":[{"id":1,"title":"Related 1","recommendation_source":"related"},{"id":2,"title":"Related 2","recommendation_source":"related"}],"region":"US","limit":20}}"#,
+            #"{"type":"progress","stage":2}"#,
+            #"{"type":"result","data":{"movies":[{"id":9,"title":"AI 1","recommendation_source":"ai"},{"id":1,"title":"Related 1","recommendation_source":"related"}],"region":"US"}}"#,
+        ]
+        StubProtocol.replies["POST /api/movies/for-you"] = .init(status: 200, body: lines.joined(separator: "\n") + "\n", contentType: "application/x-ndjson")
+        let box = EarlyBox()
+        let result = try await client.recommendations(favorites: favorites, memberId: nil, onEarly: { await box.set($0) })
+        let early = await box.movies
+        XCTAssertEqual(early.map(\.id), [1, 2])
+        XCTAssertEqual(result.movies.map(\.id), [9, 1])
+        XCTAssertEqual(result.movies.first?.recommendationSource, "ai")
+        XCTAssertEqual(StubProtocol.requests.last?.value(forHTTPHeaderField: "Accept"), "application/x-ndjson")
+    }
+
+    func testPlainJSONStillWorksWithEarlyHandler() async throws {
+        StubProtocol.replies["POST /api/movies/for-you"] = .init(status: 200, body: #"{"movies":[{"id":5,"title":"Only"}],"region":"US"}"#)
+        let result = try await client.recommendations(favorites: favorites, memberId: nil, onEarly: { _ in })
+        XCTAssertEqual(result.movies.map(\.id), [5])
+    }
+
+    func testStreamErrorThrows() async {
+        StubProtocol.replies["POST /api/movies/for-you"] = .init(status: 200, body: #"{"type":"error","status":500}"# + "\n", contentType: "application/x-ndjson")
+        do {
+            _ = try await client.recommendations(favorites: favorites, memberId: nil, onEarly: { _ in })
+            XCTFail("expected an error")
+        } catch {}
+    }
+
+    func testWithoutHandlerAsksForPlainJSON() async throws {
+        StubProtocol.replies["POST /api/movies/for-you"] = .init(status: 200, body: #"{"movies":[],"region":"US"}"#)
+        _ = try await client.recommendations(favorites: favorites, memberId: nil)
+        XCTAssertEqual(StubProtocol.requests.last?.value(forHTTPHeaderField: "Accept"), "application/json")
+    }
+}
+
+final class EarlyPicksMergeTests: XCTestCase {
+    private func m(_ id: Int, _ source: String) -> Movie { Movie(id: id, title: "\(id)", recommendationSource: source) }
+
+    func testAITopAndAfterSeenCards() {
+        let early = (1...20).map { m($0, "related") }
+        let final = (100...108).map { m($0, "ai") } + (1...11).map { m($0, "related") }
+        let merged = EarlyPicks.merge(early: early, final: final, seen: 2)
+        XCTAssertEqual(merged.count, 20, "keeps the final length")
+        XCTAssertEqual(merged[0].id, 100, "AI's best pick on top")
+        XCTAssertEqual(merged[1].id, 1); XCTAssertEqual(merged[2].id, 2)   // seen cards stay in order
+        XCTAssertEqual(Array(merged[3...10].map(\.id)), Array(101...108))  // other AI picks next
+        XCTAssertTrue(merged.filter { $0.recommendationSource == "related" }.map(\.id) == Array(1...11), "early order kept, trimmed from the end")
+    }
+
+    func testAIAlreadyShownIsNotDuplicated() {
+        let early = [m(1, "related"), m(2, "related"), m(3, "related")]
+        let final = [m(2, "ai"), m(50, "ai"), m(1, "related")]
+        let merged = EarlyPicks.merge(early: early, final: final, seen: 2)
+        XCTAssertEqual(merged.map(\.id), [50, 1, 2])
+    }
+
+    func testNoAIKeepsEarly() {
+        let early = [m(1, "related"), m(2, "related")]
+        XCTAssertEqual(EarlyPicks.merge(early: early, final: [m(1, "related"), m(2, "related")]).map(\.id), [1, 2])
+    }
+}
+

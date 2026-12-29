@@ -7338,6 +7338,50 @@
           }
         }
       }
+    },
+    "Matching your taste…": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در حال یافتن سلیقهٔ شما…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscando lo que te gusta…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On cherche selon vos goûts…"
+          }
+        }
+      }
+    },
+    "Finding picks made for you from what you chose. The ones below are ready to browse.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیشنهادهایی مخصوص شما از روی انتخاب‌هایتان پیدا می‌کنیم. پیشنهادهای پایین آماده‌اند."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscamos opciones hechas para ti según lo que elegiste. Las de abajo ya están listas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On cherche des choix faits pour vous d’après vos films. Ceux ci-dessous sont déjà prêts."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -113,7 +113,8 @@ public struct APIClient: Sendable {
     public func recommendations(kind: MediaKind = .movie, favorites: [Movie], memberId: Int?,
                                 genre: Genre? = nil, serviceIds: [Int] = [],
                                 refreshOnly: Bool = false, shownIds: [Int] = [],
-                                familyCap: MaxRating? = nil, excludeIds: [Int] = []) async throws -> RecommendationsResponse {
+                                familyCap: MaxRating? = nil, excludeIds: [Int] = [],
+                                onEarly: (@Sendable ([Movie]) async -> Void)? = nil) async throws -> RecommendationsResponse {
         struct Pick: Encodable { let title: String; let tmdbId: Int? }
         struct Body: Encodable {
             let guestMaxRating: MaxRating?; let excludeIds: [Int]
@@ -123,7 +124,58 @@ public struct APIClient: Sendable {
         let body = Body(guestMaxRating: familyCap, excludeIds: excludeIds, category: genre.map { String($0.id) } ?? "for-you", refreshOnly: refreshOnly, shownIds: shownIds,
                         moviePicks: favorites.map { Pick(title: $0.title, tmdbId: $0.id > 0 ? $0.id : nil) }, memberId: memberId,
                         genreName: genre?.name, preferredProviderIds: serviceIds.isEmpty ? nil : serviceIds)
-        return try await send("POST", Self.base(kind) + "/for-you", body: body, timeout: 120)
+        guard let onEarly else { return try await send("POST", Self.base(kind) + "/for-you", body: body, timeout: 120) }
+        // Streamed: early, already-checked picks arrive first, then the full result with the AI picks.
+        var request = makeRequest("POST", Self.base(kind) + "/for-you", body: try JSONEncoder().encode(body), timeout: 120)
+        request.setValue("application/x-ndjson", forHTTPHeaderField: "Accept")
+        return try await streamRecommendations(request, onEarly: onEarly)
+    }
+
+    func streamRecommendations(_ request: URLRequest, onEarly: @Sendable ([Movie]) async -> Void) async throws -> RecommendationsResponse {
+        #if canImport(FoundationNetworking)
+        // Linux (tests only): no byte streaming, so read everything, then handle the events in order.
+        let (data, response) = try await urlSession.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else { throw Self.error(status: http.statusCode, data: data) }
+        guard http.value(forHTTPHeaderField: "Content-Type")?.contains("x-ndjson") == true else {
+            do { return try Self.decoder.decode(RecommendationsResponse.self, from: data) } catch { throw APIError.invalidResponse }
+        }
+        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
+            if let result = try await Self.handleStreamLine(String(line), onEarly: onEarly) { return result }
+        }
+        #else
+        let (bytes, response) = try await urlSession.bytes(for: request)
+        guard let http = response as? HTTPURLResponse else { throw APIError.invalidResponse }
+        guard (200..<300).contains(http.statusCode) else {
+            var data = Data()
+            for try await byte in bytes { data.append(byte) }
+            throw Self.error(status: http.statusCode, data: data)
+        }
+        // A server that doesn't stream answers with plain JSON.
+        if http.value(forHTTPHeaderField: "Content-Type")?.contains("x-ndjson") != true {
+            var data = Data()
+            for try await byte in bytes { data.append(byte) }
+            do { return try Self.decoder.decode(RecommendationsResponse.self, from: data) } catch { throw APIError.invalidResponse }
+        }
+        for try await line in bytes.lines {
+            if let result = try await Self.handleStreamLine(line, onEarly: onEarly) { return result }
+        }
+        #endif
+        throw APIError.invalidResponse
+    }
+
+    /// One line of the picks stream: early picks go to `onEarly`; the result is returned; an error throws.
+    static func handleStreamLine(_ line: String, onEarly: @Sendable ([Movie]) async -> Void) async throws -> RecommendationsResponse? {
+        struct Event: Decodable { let type: String; let data: RecommendationsResponse?; let status: Int? }
+        guard !line.isEmpty, let event = try? decoder.decode(Event.self, from: Data(line.utf8)) else { return nil }
+        switch event.type {
+        case "partial":
+            if let movies = event.data?.movies, !movies.isEmpty { await onEarly(movies) }
+            return nil
+        case "result": return event.data
+        case "error": throw error(status: event.status ?? 500, data: Data())
+        default: return nil
+        }
     }
 
     /// Picks from a free-text mood ("funny but not dumb") instead of favorites.
