@@ -19,7 +19,8 @@ export const RECOMMENDATION_STEPS = [
 export type RecommendationStage = 0 | 1 | 2;
 export const RECOMMENDATION_STREAM_TYPE = "application/x-ndjson";
 
-export async function readRecommendationProgress<T>(response: Response, onStage: (stage: RecommendationStage) => void): Promise<T> {
+export async function readRecommendationProgress<T>(response: Response, onStage: (stage: RecommendationStage) => void,
+  onPartial?: (data: unknown) => void): Promise<T> {
   if (!response.ok) throw new Error("Recommendations unavailable");
   if (!response.body || !response.headers.get("content-type")?.includes(RECOMMENDATION_STREAM_TYPE)) {
     return response.json() as Promise<T>;
@@ -38,6 +39,7 @@ export async function readRecommendationProgress<T>(response: Response, onStage:
         if (!line) continue;
         const event = JSON.parse(line);
         if (event.type === "progress" && (event.stage === 0 || event.stage === 1 || event.stage === 2)) onStage(event.stage);
+        if (event.type === "partial" && onPartial) onPartial(event.data);
         if (event.type === "error") throw new Error("Recommendations unavailable");
         if (event.type === "result") return event.data as T;
       }

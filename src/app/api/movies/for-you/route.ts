@@ -20,10 +20,10 @@ const VALID_RATINGS = new Set(["G", "PG", "PG-13", "R", "NC-17"]);
 const HORROR_GENRE_ID = 27;
 
 export function POST(req: NextRequest) {
-  return recommendationResponse(req, (progress, canceled) => recommend(req, progress, canceled));
+  return recommendationResponse(req, (progress, canceled, partial) => recommend(req, progress, canceled, partial));
 }
 
-async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean) {
+async function recommend(req: NextRequest, progress: (stage: RecommendationStage) => void, canceled: () => boolean, partial: (data: object) => void = () => {}) {
   const { refreshOnly = false, movieTitles, moviePicks, memberId, category = "for-you", genreName, minDecade, guestMaxRating, providerId, preferredProviderIds, excludeIds: clientExcludeIds, shownIds: clientShownIds, excludeTitles: clientExcludeTitles } = await req.json();
 
   progress(0);
@@ -109,11 +109,10 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
   const detailsRequest = Promise.all(currentPicks.map(p=>p.tmdbId ? seedDetails(p.tmdbId).catch(()=>null) : null));
   const relatedRequest = getSeedMatches(currentPicks, locale);
   const aiStarted = performance.now();
-  const suggestions = await getForYouAI(allLikedMovies, watchedTitles, dislikedTitles, maxRating, genreName, minDecade, req.signal, currentPicks);
-  const tmdbStarted = performance.now();
-  if (canceled()) return new Response(null, { status: 499 });
-  progress(1);
-  const [modelMovies, related] = await Promise.all([resolveAISuggestions(suggestions, locale), relatedRequest]);
+  // The AI runs while related titles are checked, so those can go out first (streaming clients only).
+  const aiRequest = getForYouAI(allLikedMovies, watchedTitles, dislikedTitles, maxRating, genreName, minDecade, req.signal, currentPicks)
+    .then(async (suggestions) => ({ suggestions, finished: performance.now(), modelMovies: await resolveAISuggestions(suggestions, locale) }));
+  const related = await relatedRequest;
   const excludedTitles = new Set(
     [...allLikedMovies.map((m) => m.title), ...watchedTitles, ...dislikedTitles].map((title) => title.trim().toLowerCase())
   );
@@ -123,6 +122,28 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     movie.vote_average >= 6 && (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today) &&
     // G/PG audiences: a PG certification alone lets horror through, so drop the genre for picks and locked previews alike.
     !(familySafe && movie.genre_ids?.includes(HORROR_GENRE_ID));
+  const matchesGenre = (movie: RankedMovie) => !genreId || Boolean(movie.genre_ids?.includes(genreId));
+  const fresh = (movie: RankedMovie) => !shownIds.has(movie.id);
+
+  // Early picks: related titles that already pass the age cap and have watch options.
+  // Nothing unchecked is ever sent. The AI picks follow in the final result.
+  const quick = related.filter((movie) => !seen.has(movie.id) && !excludedTitles.has(movie.title.trim().toLowerCase()) &&
+    movie.vote_average >= 6 && (movie.vote_count ?? 0) >= 100 && movieMatchesSelection(movie, minYear, null, today) &&
+    !(familySafe && movie.genre_ids?.includes(HORROR_GENRE_ID)));
+  const quickChecked = (await Promise.all(quick.map(async (movie): Promise<RankedMovie | null> => {
+    const certification = movie.certification ?? await getMovieCertification(movie.id, locale);
+    if (!isMovieAllowed(certification, maxRating)) return null;
+    const providers = await getWatchProviders(movie.id, region);
+    if (!hasWatchOptions(providers)) return null;
+    if (serviceFilter && !providers.flatrate?.some((provider) => matchesProvider(provider, serviceId))) return null;
+    return { ...movie, certification, providers, reason: movie.reason || `Rated ${certification}` };
+  }))).filter((movie): movie is RankedMovie => movie !== null);
+  const early = rankMovieRecommendations(quickChecked.filter((m) => fresh(m) && matchesGenre(m)), preferred).slice(0, limit);
+  if (early.length >= 6 && !canceled()) partial({ movies: early, region, limit });
+
+  const { suggestions, finished: tmdbStarted, modelMovies } = await aiRequest;
+  if (canceled()) return new Response(null, { status: 499 });
+  progress(1);
   const modelEligible = modelMovies.filter((movie) => selectable(movie) && isMovieAllowed(movie.certification, maxRating));
 
   async function checkCandidates(candidates: (Movie & { recommendationSource: RecommendationSource })[]) {
@@ -143,8 +164,6 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     return checked.filter((movie): movie is RankedMovie => movie !== null);
   }
 
-  const matchesGenre = (movie: RankedMovie) => !genreId || Boolean(movie.genre_ids?.includes(genreId));
-  const fresh = (movie: RankedMovie) => !shownIds.has(movie.id);
   let eligible = await checkCandidates([
     ...modelEligible.map((movie) => ({ ...movie, recommendationSource: "ai" as const })),
     ...related,

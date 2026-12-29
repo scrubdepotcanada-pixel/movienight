@@ -217,6 +217,9 @@ export default function ClientPage() {
   const isLoggedIn = status === "authenticated" || guestMode;
 
   const [step, setStep] = useState<"select-member" | "saved-genres" | "pick" | "loading" | "results">("select-member");
+  // Results opened with early picks while the AI picks (matched to this person) are still coming.
+  const [aiPending, setAiPending] = useState(false);
+  const earlyShown = useRef(false);
   // Like the app: the picker page has a Home view (what's on) and a Pick view (Pick 3).
   const [pickView, setPickView] = useState<"home" | "pick">(() =>
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "pick" ? "pick" : "home");
@@ -1408,6 +1411,7 @@ export default function ClientPage() {
     const controller = new AbortController();
     recommendationRequest.current = { controller, back: "pick" };
     setRecommendationStage(0);
+    setAiPending(false);
     setStep("loading");
     setError(null);
     setMinDecade(null);
@@ -1442,12 +1446,28 @@ export default function ClientPage() {
           excludeTitles: selectedMember ? undefined : guestExcludedTitlesRef.current,
         }),
       });
+      // Early picks: show results right away and keep the top spot for the AI picks.
+      let early: Movie[] | null = null;
+      earlyShown.current = false;
       const data = await readRecommendationProgress<{ movies: Movie[]; alternatives?: Movie[]; previews?: {poster:string}[]; extraPickCount?: number; context?: SeededMovieContext }>(res, (stage) => {
         if (!controller.signal.aborted) setRecommendationStage(stage);
+      }, (partial) => {
+        const movies = (partial as { movies?: Movie[] })?.movies;
+        if (controller.signal.aborted || !movies?.length) return;
+        early = movies;
+        earlyShown.current = true;
+        movies.forEach((m) => shownIdsRef.current.add(m.id));
+        setOnlyMine(true);
+        setRecommendations(movies);
+        setRecBuffer([]);
+        setAiPending(true);
+        setStep("results");
+        window.scrollTo({ top: 0 });
       });
       if (controller.signal.aborted) return;
       if (!res.ok) throw new Error("Recommendations unavailable");
-      const all = data.movies || [];
+      setAiPending(false);
+      const all = early ? mergeAiPicks(early, data.movies || []) : (data.movies || []);
       if(all.length) trackResults("recommendations","picker",String(all.length));
       all.forEach((m: Movie) => shownIdsRef.current.add(m.id));
       setOnlyMine(true);
@@ -1468,10 +1488,43 @@ export default function ClientPage() {
       }
     } catch {
       if (controller.signal.aborted) return;
+      setAiPending(false);
+      // Early picks are already on screen: keep them rather than sending people back to Pick.
+      if (earlyShown.current) return;
       setError("Something went wrong. Please try again.");
       setStep("pick");
     }
   };
+
+  /**
+   * Final picks after early ones were shown. The AI's best pick takes the reserved top spot; the other AI picks go
+   * just below what's on screen, so cards someone is reading don't move. Cards already shown keep their place, and
+   * the list keeps the final length (free 20 / Premium 30) by dropping from the end.
+   */
+  function mergeAiPicks(early: Movie[], final: Movie[]): Movie[] {
+    const ai = final.filter((movie) => (movie as Movie & { recommendationSource?: string }).recommendationSource === "ai");
+    const shown = new Set(early.map((movie) => movie.id));
+    const newAi = ai.filter((movie) => !shown.has(movie.id));
+    if (!newAi.length) return early.slice(0, final.length || early.length);
+    const [top, ...rest] = newAi;
+    // Insert before the first early card still below the bottom of the screen. If none are drawn yet,
+    // nothing has been seen, so the AI picks go straight after the top spot.
+    let insertAt = 0;
+    if (typeof document !== "undefined") {
+      const cards = early.map((movie) => document.querySelector(`[data-rec-id="${movie.id}"]`));
+      if (cards.some(Boolean)) {
+        const index = cards.findIndex((card) => !card || card.getBoundingClientRect().top > window.innerHeight);
+        insertAt = index >= 0 ? index : early.length;
+      }
+    }
+    const merged = [top, ...early.slice(0, insertAt), ...rest, ...early.slice(insertAt)];
+    // Keep the final length by dropping early (TMDB) cards from the end, never AI picks.
+    const target = Math.max(final.length, newAi.length);
+    for (let i = merged.length - 1; merged.length > target && i >= 0; i--) {
+      if (!newAi.includes(merged[i])) merged.splice(i, 1);
+    }
+    return merged;
+  }
 
   const fetchMoreRecs = useCallback(async (decadeOverride?: string | null) => {
     if (fetchingMore) return;
@@ -2954,8 +3007,19 @@ export default function ClientPage() {
           )}
 
           <div className="space-y-4">
-            {displayedRecommendations.map((movie: Movie, i: number) => (
-              <div key={movie.id} className={i === 0 ? "rounded-2xl border-2 border-amber-400/70 bg-amber-400/5 p-2 shadow-lg shadow-amber-500/10" : undefined}>
+            {/* The top spot waits for the AI's best match while early picks are already showing. */}
+            {aiPending && (
+              <div aria-live="polite" className="rounded-2xl border-2 border-amber-400/70 bg-amber-400/5 p-2 shadow-lg shadow-amber-500/10">
+                <p className="mb-2 px-1 text-sm font-bold uppercase tracking-wide text-amber-300">⭐ Your next watch</p>
+                <div className="flex min-h-[26rem] flex-col items-center justify-center gap-3 rounded-xl bg-gray-900/60 p-6 text-center">
+                  <span aria-hidden="true" className="animate-pulse text-4xl">✨</span>
+                  <p className="text-lg font-semibold text-white">Matching your taste…</p>
+                  <p className="max-w-xs text-sm text-gray-300">Finding picks made for you from what you chose. The ones below are ready to browse.</p>
+                </div>
+              </div>
+            )}
+            {displayedRecommendations.map((movie: Movie, index: number) => { const i = index + (aiPending ? 1 : 0); return (
+              <div key={movie.id} data-rec-id={movie.id} className={i === 0 ? "rounded-2xl border-2 border-amber-400/70 bg-amber-400/5 p-2 shadow-lg shadow-amber-500/10" : undefined}>
                 {i === 0 && (
                   <p className="mb-2 px-1 text-sm font-bold uppercase tracking-wide text-amber-300">⭐ Your next watch</p>
                 )}
@@ -2998,7 +3062,7 @@ export default function ClientPage() {
                 {showFreeOffers && i === 9 && <ResultsPremiumCard seeds={seeds} />}
                 {i === 3 && <AdSlot slot={ADSENSE_RESULTS_SLOT} hidden={isPremium || adAudience !== "adult"} className="mt-4" />}
               </div>
-            ))}
+            ); })}
             {saveError && <p role="alert" className="text-sm text-red-300">{saveError}</p>}
           </div>
 
