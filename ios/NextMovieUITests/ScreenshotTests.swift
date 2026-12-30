@@ -173,6 +173,8 @@ final class ScreenshotTests: XCTestCase {
         for _ in 0..<8 where bannerShown && !banner.isHittable { app.swipeDown(); sleep(1) }
         sleep(2)
         shot("05b-results-banner")
+        let status = app.descendants(matching: .any)["results-banner-status"]
+        print("BANNER-STATUS: \(status.exists ? status.label : "no status element")")
         XCTAssertTrue(bannerShown, "Banner: no ad delivered after the 3rd pick for a free adult guest profile")
         for _ in 0..<15 { app.swipeDown() }
         sleep(2)

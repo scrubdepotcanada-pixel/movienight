@@ -16,6 +16,8 @@ struct ResultsBanner: View {
     @State private var ready = false
     @State private var failed = false
     @State private var loaded = false
+    /// Why the banner didn't show (read by the UI test; invisible).
+    @State private var problem = ""
 
     /// The list row's width (screen minus the list's side insets).
     private var adSize: AdSize { currentOrientationAnchoredAdaptiveBanner(width: UIScreen.main.bounds.width - 40) }
@@ -24,15 +26,24 @@ struct ResultsBanner: View {
         // Never an empty view: SwiftUI doesn't run `.task` on one, so the banner would never load.
         ZStack {
             Color.clear.frame(height: 1)
+                .accessibilityElement()
+                .accessibilityIdentifier("results-banner-status")
+                .accessibilityLabel(problem.isEmpty ? (ready ? "requested" : "waiting") : problem)
             if ready, !failed, let unit = BannerAdConfig.unit {
-                BannerRepresentable(unit: unit, size: adSize, onLoad: { loaded = true }) { failed = true }
+                BannerRepresentable(unit: unit, size: adSize, onLoad: { loaded = true }) { error in
+                    problem = "load failed: \((error as NSError).code) \(error.localizedDescription)"
+                    failed = true
+                }
                     .frame(width: adSize.size.width, height: adSize.size.height)
                     // Marked only once Google has delivered an ad (checked by the UI test).
                     .accessibilityIdentifier(loaded ? "results-banner" : "results-banner-loading")
             }
         }
         .frame(maxWidth: .infinity)
-        .task { ready = await prepare() }
+        .task {
+            ready = await prepare()
+            if !ready { problem = "not ready (eligibility, consent or SDK start)" }
+        }
     }
 
     @MainActor private func prepare() async -> Bool {
@@ -62,7 +73,7 @@ private struct BannerRepresentable: UIViewRepresentable {
     let unit: String
     let size: AdSize
     let onLoad: () -> Void
-    let onFail: () -> Void
+    let onFail: (Error) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onLoad: onLoad, onFail: onFail) }
 
@@ -79,9 +90,9 @@ private struct BannerRepresentable: UIViewRepresentable {
 
     final class Coordinator: NSObject, BannerViewDelegate {
         let onLoad: () -> Void
-        let onFail: () -> Void
-        init(onLoad: @escaping () -> Void, onFail: @escaping () -> Void) { self.onLoad = onLoad; self.onFail = onFail }
+        let onFail: (Error) -> Void
+        init(onLoad: @escaping () -> Void, onFail: @escaping (Error) -> Void) { self.onLoad = onLoad; self.onFail = onFail }
         func bannerViewDidReceiveAd(_ bannerView: BannerView) { onLoad() }
-        func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) { onFail() }
+        func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) { onFail(error) }
     }
 }
