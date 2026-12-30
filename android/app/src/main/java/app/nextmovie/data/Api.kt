@@ -68,10 +68,10 @@ class Api(private val context: Context, var session: SessionToken? = null, var l
     }
 
     private suspend inline fun <reified T> get(path: String, query: Map<String, String?> = emptyMap(), authenticated: Boolean = true): T =
-        json.decodeFromString(call(request("GET", path, query, authenticated = authenticated)))
+        parse(call(request("GET", path, query, authenticated = authenticated)))
 
     private suspend inline fun <reified T> send(method: String, path: String, body: JsonElement?, authenticated: Boolean = true): T =
-        json.decodeFromString(call(request(method, path, body = body, authenticated = authenticated)))
+        parse(call(request(method, path, body = body, authenticated = authenticated)))
 
     private suspend fun sendIgnoring(method: String, path: String, body: JsonElement?) { call(request(method, path, body = body)) }
 
@@ -101,7 +101,7 @@ class Api(private val context: Context, var session: SessionToken? = null, var l
     suspend fun search(query: String, kind: MediaKind): List<Movie> {
         val q = query.trim().take(100)
         if (q.isEmpty()) return emptyList()
-        return json.decodeFromString(ListSerializer(Movie.serializer()), call(request("GET", kind.base + "/search", mapOf("q" to q))))
+        return parse(call(request("GET", kind.base + "/search", mapOf("q" to q))))
     }
     suspend fun whereToWatch(id: Int, kind: MediaKind): WatchProviders =
         get(kind.base + "/providers", mapOf((if (kind == MediaKind.SHOW) "showId" else "movieId") to id.toString()))
@@ -128,12 +128,12 @@ class Api(private val context: Context, var session: SessionToken? = null, var l
             if (serviceIds.isNotEmpty()) putJsonArray("preferredProviderIds") { serviceIds.forEach { add(it) } }
         }
         val path = kind.base + "/for-you"
-        if (onEarly == null) return json.decodeFromString(call(request("POST", path, body = body)))
+        if (onEarly == null) return parse(call(request("POST", path, body = body)))
         return withContext(Dispatchers.IO) {
             http.newCall(request("POST", path, body = body, accept = "application/x-ndjson")).execute().use { response ->
                 if (!response.isSuccessful) throw error(response.code, response.body?.string().orEmpty())
                 val source = response.body ?: throw ApiException(500, "Something went wrong. Please try again.")
-                if (response.header("Content-Type")?.contains("x-ndjson") != true) return@use json.decodeFromString<RecommendationsResponse>(source.string())
+                if (response.header("Content-Type")?.contains("x-ndjson") != true) return@use parse<RecommendationsResponse>(source.string())
                 val reader = source.charStream().buffered()
                 while (true) {
                     val line = reader.readLine() ?: break
@@ -141,10 +141,10 @@ class Api(private val context: Context, var session: SessionToken? = null, var l
                     val event = runCatching { json.parseToJsonElement(line).jsonObject }.getOrNull() ?: continue
                     when (event["type"]?.jsonPrimitive?.content) {
                         "partial" -> {
-                            val early = event["data"]?.let { json.decodeFromJsonElement<RecommendationsResponse>(it) }?.movies.orEmpty()
+                            val early = event["data"]?.let { parse<RecommendationsResponse>(it) }?.movies.orEmpty()
                             if (early.isNotEmpty()) withContext(Dispatchers.Main) { onEarly(early) }
                         }
-                        "result" -> return@use json.decodeFromJsonElement<RecommendationsResponse>(event["data"]!!)
+                        "result" -> return@use parse<RecommendationsResponse>(event["data"]!!)
                         "error" -> throw ApiException(event["status"]?.jsonPrimitive?.intOrNull ?: 500, "Couldn’t get picks. Please try again.")
                     }
                 }

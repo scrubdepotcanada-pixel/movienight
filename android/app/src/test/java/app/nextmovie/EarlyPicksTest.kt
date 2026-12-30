@@ -5,7 +5,7 @@ import app.nextmovie.data.Member
 import app.nextmovie.data.Movie
 import app.nextmovie.data.PremiumStatus
 import app.nextmovie.data.adsEligible
-import app.nextmovie.data.json
+import app.nextmovie.data.parse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,11 +38,15 @@ class EarlyPicksTest {
     }
 
     @Test fun decodesServerJson() {
-        val movie = json.decodeFromString<Movie>("""{"id":9,"title":"AI 1","poster_path":"/p.jpg","vote_average":7.5,"recommendation_source":"ai","extra":1}""")
+        val movie = parse<Movie>("""{"id":9,"title":"AI 1","poster_path":"/p.jpg","vote_average":7.5,"recommendationSource":"ai","extra":1}""")
         assertEquals("ai", movie.recommendationSource)
         assertEquals("https://image.tmdb.org/t/p/w342/p.jpg", movie.posterUrl())
-        val member = json.decodeFromString<Member>("""{"id":3,"name":"Mom","age":40,"max_rating":null,"preferred_providers":"[8,337]"}""")
+        val member = parse<Member>("""{"id":3,"name":"Mom","age":40,"max_rating":null,"preferred_providers":"[8,337]"}""")
         assertEquals(listOf(8, 337), member.serviceIds)
         assertEquals("ALL", member.effectiveMaxRating)
+        // Mobile session and Premium responses use camelCase.
+        val token = parse<app.nextmovie.data.SessionToken>("""{"token":"guest_1","cookieName":"guest_family_id","expiresAt":"2027-03-30T01:40:52.897Z","user":{"id":"guest_1","name":"Guest","email":null}}""")
+        assertTrue(token.isGuest)
+        assertTrue(parse<PremiumStatus>("""{"isPremium":true,"memberLimit":5}""").isPremium)
     }
 }

@@ -1,18 +1,35 @@
 package app.nextmovie.data
 
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonNamingStrategy
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 
-/** The website API uses snake_case; same models as the iPhone app (NextMovieCore). */
-@OptIn(ExperimentalSerializationApi::class)
+/**
+ * The website API mixes snake_case (TMDB fields like poster_path) and camelCase (cookieName, isPremium).
+ * Like the iPhone app's convertFromSnakeCase, keys with underscores become camelCase and others stay as they are.
+ */
 val json = Json {
     ignoreUnknownKeys = true
     explicitNulls = false
     coerceInputValues = true
-    namingStrategy = JsonNamingStrategy.SnakeCase
 }
+
+private fun camel(key: String): String =
+    if (!key.contains('_')) key else key.trim('_').split('_').filter { it.isNotEmpty() }
+        .mapIndexed { i, part -> if (i == 0) part else part.replaceFirstChar(Char::uppercase) }.joinToString("")
+
+fun camelize(element: JsonElement): JsonElement = when (element) {
+    is JsonObject -> JsonObject(element.mapKeys { camel(it.key) }.mapValues { camelize(it.value) })
+    is JsonArray -> JsonArray(element.map { camelize(it) })
+    else -> element
+}
+
+/** Decodes a server response the way the iPhone app does. */
+inline fun <reified T> parse(text: String): T = json.decodeFromJsonElement(camelize(json.parseToJsonElement(text)))
+inline fun <reified T> parse(element: JsonElement): T = json.decodeFromJsonElement(camelize(element))
 
 enum class MediaKind(val api: String) {
     MOVIE("movie"), SHOW("show");
