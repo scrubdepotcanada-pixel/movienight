@@ -1,5 +1,6 @@
 import db, { ensureAppleSchema } from "./db";
 import { isAdminEmail } from "./session";
+import { isReviewerAccount } from "./reviewer-account";
 
 export interface PremiumStatus {
   isPremium: boolean;
@@ -35,6 +36,8 @@ export async function getFamilyPremiumStatus(familyId: string): Promise<PremiumS
   const plan = row.rows[0].subscription_plan as string | null;
 
   const isAdmin = Boolean(row.rows[0].google_id) && isAdminEmail(row.rows[0].email as string | null);
+  // The store reviewer account always has Premium (lifetime, no expiry).
+  if (isReviewerAccount(row.rows[0].google_id, row.rows[0].email)) return { isPremium: true, plan: "lifetime", expiresAt: null };
   const planExpiresAt = plan === "admin" ? null : premiumUntil;
   const hasPaidAccess = Boolean(planExpiresAt && new Date(planExpiresAt) > new Date());
   await ensureAppleSchema();

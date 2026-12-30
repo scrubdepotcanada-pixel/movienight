@@ -1,5 +1,6 @@
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import db from "./db";
+import { checkReviewerCode, isReviewerEmail } from "./reviewer-account";
 
 /** Email sign-in for the apps: a 6-digit code, valid 10 minutes, 5 tries, at most 5 codes per hour per address. */
 const CODE_TTL_MS = 10 * 60 * 1000;
@@ -26,6 +27,8 @@ export function normalizeEmail(value: unknown): string | null {
 export type SendResult = "sent" | "rate_limited" | "not_configured" | "failed";
 
 export async function sendSignInCode(email: string): Promise<SendResult> {
+  // Store reviewers already have their code (Play Console sign-in details); nothing is sent.
+  if (isReviewerEmail(email)) return "sent";
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!apiKey || !from) return "not_configured";
@@ -55,6 +58,14 @@ export async function checkSignInCode(email: string, code: string): Promise<bool
   if (!/^\d{6}$/.test(code)) return false;
   await ensureTable();
   const now = Date.now();
+  if (isReviewerEmail(email)) {
+    // At most 10 wrong tries an hour for the reviewer address.
+    const fails = await db.execute({ sql: "SELECT COUNT(*) AS n FROM email_codes WHERE email = ? AND code_hash = 'reviewer-fail' AND created > ?", args: [email, now - 3600_000] });
+    if (Number(fails.rows[0]?.n ?? 0) >= 10) return false;
+    if (await checkReviewerCode(code)) return true;
+    await db.execute({ sql: "INSERT INTO email_codes (email, code_hash, expires, attempts, created) VALUES (?, 'reviewer-fail', ?, 0, ?)", args: [email, now + 3600_000, now] });
+    return false;
+  }
   const row = (await db.execute({
     sql: "SELECT rowid, code_hash, attempts FROM email_codes WHERE email = ? AND expires > ? ORDER BY created DESC LIMIT 1", args: [email, now],
   })).rows[0];
