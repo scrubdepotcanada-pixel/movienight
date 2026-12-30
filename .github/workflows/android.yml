@@ -132,6 +132,8 @@ jobs:
           working-directory: android
           script: |
             adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+            # The Play Store auto-updates Google Play services mid-test, and Android stops every app using it during the install.
+            adb shell pm disable-user --user 0 com.android.vending || true
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb logcat -c
             adb shell monkey -p app.nextmovie -c android.intent.category.LAUNCHER 1
