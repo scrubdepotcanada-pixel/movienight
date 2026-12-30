@@ -4,7 +4,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import Link from "next/link";
 import { getUpgradePlacement, rememberUpgradePlacement, trackResults } from "@/lib/results-funnel";
 import type { PremiumStatus } from "@/lib/premium";
-import { useSession, signIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
+import { googleSignIn } from "@/lib/google-sign-in";
 
   const prices = {monthly:"Monthly · US$4.99/month",yearly:"Yearly · US$49.99/year",lifetime:"Lifetime · US$99.99 once",trial:"7 days free · No card or automatic renewal"};
   type Choice = keyof typeof prices;
@@ -120,7 +121,7 @@ export default function PricingCards() {
       const placement = plan && plan!=="trial" ? getUpgradePlacement() || "premium_page" : null;
       if (!signedIn || !email || (plan==="trial" && !billing?.verified)) {
         if (placement) trackResults("signup_start", placement, plan);
-        await signIn("google", { redirectTo: "/premium?review="+selection });
+        await googleSignIn({ redirectTo: "/premium?review="+selection });
         return;
       }
 

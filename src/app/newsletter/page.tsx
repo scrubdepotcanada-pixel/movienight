@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
-import { auth, signIn } from "@/auth";
+import { auth } from "@/auth";
+import GoogleSignInButton from "@/components/GoogleSignInButton";
 import db, { initDB } from "@/lib/db";
 import { getOrCreateFamily, isAdminEmail } from "@/lib/session";
 import { editions, eligibleSubscribers } from "@/lib/newsletter";
@@ -81,12 +82,7 @@ export default async function NewsletterPage() {
             <button className="rounded-xl bg-purple-700 px-5 py-3 font-semibold">{subscribed ? "Unsubscribe" : "Subscribe to movie picks"}</button>
           </form>
         ) : user ? <p>Sign in with an account that provides an email address.</p> : (
-          <form action={async () => {
-            "use server";
-            await signIn("google", { redirectTo: "/newsletter" });
-          }}>
-            <button className="rounded-xl bg-purple-700 px-5 py-3 font-semibold">Sign in with Google to manage emails</button>
-          </form>
+          <GoogleSignInButton redirectTo="/newsletter" className="rounded-xl bg-purple-700 px-5 py-3 font-semibold">Sign in with Google to manage emails</GoogleSignInButton>
         )}
         {isAdminEmail(email) && <NewsletterAdmin />}
       </main>

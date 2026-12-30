@@ -7,9 +7,10 @@ import { devicePicks, pickKey, updateDevicePick } from "@/lib/device-picks";
 import type { SavedPick } from "@/lib/results-funnel";
 import Image from "next/image";
 import Link from "next/link";
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import { PENDING_SAVED_PICK_KEY, trackResults } from "@/lib/results-funnel";
+import { googleSignIn } from "@/lib/google-sign-in";
 
 type Pick = { id: number; title: string; kind: "movie" | "show"; streamingOn: string[] };
 type Alerts = { enabled: boolean; region: string | null; regionName: string | null; services: string[] };
@@ -148,7 +149,7 @@ export default function SavedPicksPage() {
       <p role="status" className="mt-2 text-purple-200">{notice}</p>
       {status === "authenticated" && local.length>0 && <button disabled={busy} className="my-4 rounded-xl bg-purple-700 p-3" onClick={importPicks}>Move {local.length} device picks to my account</button>}
       {status === "unauthenticated" && <p className="mt-2 text-sm text-gray-300">Saved in this browser until you remove them or clear site data. Sign in for free, then move your picks to your account to keep them across devices.</p>}
-      {status === "unauthenticated" && <button type="button" onClick={() => signIn("google", { redirectTo: "/saved-picks" })} className="mt-4 rounded-lg bg-purple-700 px-4 py-2">Sign in with Google</button>}
+      {status === "unauthenticated" && <button type="button" onClick={() => googleSignIn({ redirectTo: "/saved-picks" })} className="mt-4 rounded-lg bg-purple-700 px-4 py-2">Sign in with Google</button>}
       {status === "authenticated" && error && <button type="button" className="mt-4 underline" onClick={() => { setError(false); setAttempt((value) => value + 1); }}>Couldn’t load your picks. Try again</button>}
       {(status === "loading" || (status === "authenticated" && !error && !data)) && (
         <ul role="status" aria-label="Loading saved picks" className="mt-6 space-y-3">

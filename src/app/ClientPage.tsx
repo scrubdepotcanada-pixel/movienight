@@ -7,7 +7,7 @@ import { useWatchRegion } from "@/components/WatchRegionProvider";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { useSession, signIn, signOut } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { LockedExtraPicks, REFINEMENTS, ResultsPremiumCard, ResultsUpgradeSheet, type ResultsOffer } from "@/components/ResultsPremium";
 import { getUpgradePlacement, trackResults, UPGRADE_PLACEMENT_KEY, type SavedPick } from "@/lib/results-funnel";
 import { movieLanguageName } from "@/lib/movie-languages";
@@ -26,6 +26,7 @@ import CountrySwitch from "@/components/CountrySwitch";
 import { LanguageMenu } from "@/components/LanguageSwitch";
 import { providersForRegion } from "@/lib/providers";
 import { RECOMMENDATION_STEPS, RECOMMENDATION_STREAM_TYPE, readRecommendationProgress, type RecommendationStage, type SeededMovieContext } from "@/lib/recommendation-progress";
+import { googleSignIn } from "@/lib/google-sign-in";
 
 interface WatchProvider {
   provider_id: number;
@@ -1895,7 +1896,7 @@ export default function ClientPage() {
               <button onClick={handleGuestStart} className="mb-3 rounded-full bg-purple-600 px-8 py-3 text-lg font-semibold text-white hover:bg-purple-500">
                 Start as a guest
               </button>
-              <button onClick={() => signIn("google")} className="mb-6 rounded-full px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
+              <button onClick={() => googleSignIn()} className="mb-6 rounded-full px-4 py-2 text-sm font-medium text-gray-300 hover:text-white">
                 Sign in with Google
               </button>
               <ul aria-label="Example movie picks" className="mb-8 grid w-full max-w-md grid-cols-3 gap-3 text-left">
@@ -1939,7 +1940,7 @@ export default function ClientPage() {
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
-          onSignIn={() => signIn("google")}
+          onSignIn={() => googleSignIn()}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
@@ -2010,7 +2011,7 @@ export default function ClientPage() {
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
-          onSignIn={() => signIn("google")}
+          onSignIn={() => googleSignIn()}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
@@ -2159,7 +2160,7 @@ export default function ClientPage() {
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
-          onSignIn={() => signIn("google")}
+          onSignIn={() => googleSignIn()}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
@@ -2892,7 +2893,7 @@ export default function ClientPage() {
           session={session}
           isPremium={status === "authenticated" && isPremium}
           onCountryChange={changePickerCountry} country={countryOverride}
-          onSignIn={() => signIn("google")}
+          onSignIn={() => googleSignIn()}
           onSignOut={() => signOut()}
           onGuestReset={guestMode ? resetGuest : undefined}
           onSwitch={() => { setSelectedMember(null); setStep("select-member"); }}
@@ -3157,7 +3158,7 @@ export default function ClientPage() {
             )}
             {guestMode && !session?.user && (
               <button
-                onClick={() => signIn("google", {redirectTo:"/saved-picks"})}
+                onClick={() => googleSignIn({redirectTo:"/saved-picks"})}
                 className="text-gray-400 hover:text-white text-sm transition flex items-center gap-2"
               >
                 <span>🔒</span> Sign in for free to keep saved picks across devices

@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { signIn, useSession } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 import SwipeFlow from "@/components/SwipeFlow";
 import SwipeResults from "@/components/SwipeResults";
 import { GENRES } from "@/lib/genres";
+import { googleSignIn } from "@/lib/google-sign-in";
 
 interface Member {
   id: number;
@@ -162,7 +163,7 @@ export default function FamilySwipePage() {
         {intro}
         <button
           type="button"
-          onClick={() => signIn("google", { redirectTo: "/swipe" })}
+          onClick={() => googleSignIn({ redirectTo: "/swipe" })}
           className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl px-6 py-3 font-bold"
         >
           Sign in with Google
