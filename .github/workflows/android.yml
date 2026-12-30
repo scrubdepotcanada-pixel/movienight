@@ -87,7 +87,10 @@ jobs:
           profile: pixel_7
           disable-animations: true
           working-directory: android
-          script: ./gradlew connectedDebugAndroidTest --console=plain
+          # The emulator's launcher often shows "isn't responding" on CI machines; it isn't needed while the app runs.
+          script: |
+            adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+            ./gradlew connectedDebugAndroidTest --console=plain
       - uses: actions/upload-artifact@v4
         if: always()
         with:

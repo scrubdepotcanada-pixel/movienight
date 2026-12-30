@@ -71,9 +71,9 @@ class SmokeTest {
         rule.onNodeWithTag("tab-search").performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("search-field"), 10_000)
         rule.onNodeWithTag("search-field").performTextInput("Inside Out")
-        rule.waitUntilAtLeastOneExists(hasText("Inside Out", substring = true), 30_000)
+        rule.waitUntilAtLeastOneExists(hasTestTag("search-result"), 30_000)
         shot("08-search")
-        rule.onAllNodesWithText("Inside Out", substring = true)[1].performClick()
+        rule.onAllNodesWithTag("search-result").onFirst().performClick()
         rule.waitUntilAtLeastOneExists(hasTestTag("more-like-this"), 30_000)
         shot("09-where-to-watch")
 

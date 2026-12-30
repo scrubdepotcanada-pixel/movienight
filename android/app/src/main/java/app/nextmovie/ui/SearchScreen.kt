@@ -77,7 +77,7 @@ fun SearchScreen(app: AppState, nav: NavHostController) {
             if (busy) CircularProgressIndicator(Modifier.padding(16.dp))
         }
         items(results, key = { it.id }) { m ->
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Card).clickable { nav.openTitle(m, kind) }.padding(10.dp),
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Card).clickable { nav.openTitle(m, kind) }.padding(10.dp).testTag("search-result"),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Poster(m.posterUrl(185), m.displayTitle, Modifier.width(60.dp))
                 Column { Text(m.displayTitle, style = MaterialTheme.typography.titleMedium); m.year?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
