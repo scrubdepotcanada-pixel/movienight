@@ -163,7 +163,7 @@ jobs:
             adb logcat -d > ../release-logcat.txt
             if grep -q "FATAL EXCEPTION" ../release-logcat.txt; then grep -A40 "FATAL EXCEPTION" ../release-logcat.txt | head -80; exit 1; fi
             pidof_app=$(adb shell pidof app.nextmovie || true)
-            [[ -n "$pidof_app" ]] || { echo "::error::Next Movie is no longer running"; tail -200 ../release-logcat.txt; exit 1; }
+            if [ -z "$pidof_app" ]; then echo "::error::Next Movie is no longer running"; tail -200 ../release-logcat.txt; exit 1; fi
             echo "RELEASE APP: NO CRASH"
       - uses: actions/upload-artifact@v4
         if: always()
