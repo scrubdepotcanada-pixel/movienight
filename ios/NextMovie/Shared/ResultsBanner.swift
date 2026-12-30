@@ -16,16 +16,20 @@ struct ResultsBanner: View {
     @State private var ready = false
     @State private var failed = false
 
+    /// The list row's width (screen minus the list's side insets).
+    private var adSize: AdSize { currentOrientationAnchoredAdaptiveBanner(width: UIScreen.main.bounds.width - 40) }
+
     var body: some View {
-        Group {
+        // Never an empty view: SwiftUI doesn't run `.task` on one, so the banner would never load.
+        ZStack {
+            Color.clear.frame(height: 1)
             if ready, !failed, let unit = BannerAdConfig.unit {
-                GeometryReader { geo in
-                    BannerRepresentable(unit: unit, width: geo.size.width) { failed = true }
-                        .frame(width: geo.size.width, height: currentOrientationAnchoredAdaptiveBanner(width: geo.size.width).size.height)
-                }
-                .frame(height: 64)
+                BannerRepresentable(unit: unit, size: adSize) { failed = true }
+                    .frame(width: adSize.size.width, height: adSize.size.height)
+                    .accessibilityIdentifier("results-banner")
             }
         }
+        .frame(maxWidth: .infinity)
         .task { ready = await prepare() }
     }
 
@@ -54,13 +58,13 @@ struct ResultsBanner: View {
 
 private struct BannerRepresentable: UIViewRepresentable {
     let unit: String
-    let width: CGFloat
+    let size: AdSize
     let onFail: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onFail: onFail) }
 
     func makeUIView(context: Context) -> BannerView {
-        let view = BannerView(adSize: currentOrientationAnchoredAdaptiveBanner(width: width))
+        let view = BannerView(adSize: size)
         view.adUnitID = unit
         view.delegate = context.coordinator
         view.rootViewController = try? RewardedAdLoader.presenter()

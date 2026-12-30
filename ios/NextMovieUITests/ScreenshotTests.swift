@@ -153,6 +153,18 @@ final class ScreenshotTests: XCTestCase {
         sleep(5)
         shot("05-top-picks")
 
+        // Banner: one test banner after the 3rd pick for a free adult profile.
+        let banner = app.descendants(matching: .any)["results-banner"]
+        for _ in 0..<6 where !banner.exists {
+            app.swipeUp()
+            sleep(3)
+        }
+        let bannerShown = banner.waitForExistence(timeout: 30)
+        shot("05b-results-banner")
+        XCTAssertTrue(bannerShown, "Banner: no banner after the 3rd pick for a free adult guest profile")
+        for _ in 0..<6 { app.swipeDown() }
+        sleep(2)
+
         // Saved picks: heart the top pick, then find it in the Saved tab.
         let heart = app.buttons.matching(identifier: "save-heart").firstMatch
         if heart.waitForExistence(timeout: 10) {
