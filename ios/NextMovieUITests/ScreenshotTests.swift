@@ -154,7 +154,11 @@ final class ScreenshotTests: XCTestCase {
         shot("05-top-picks")
 
         // Banner: one test banner after the 3rd pick for a free adult profile.
+        // Scrolling to it first shows Google's privacy message, then Apple's tracking prompt.
         let banner = app.descendants(matching: .any)["results-banner"]
+        for _ in 0..<3 { app.swipeUp(); sleep(2) }
+        if tapIfPresent(app.buttons["Continue"], timeout: 15) { shot("05a-ad-consent") }
+        _ = tapIfPresent(XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Ask App Not to Track"], timeout: 10)
         for _ in 0..<6 where !banner.exists {
             app.swipeUp()
             sleep(3)
