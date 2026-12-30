@@ -142,10 +142,20 @@ struct DiscoverHomeView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 350)
             .overlay {
-                AsyncImage(url: pick.backdropURL()) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Color(white: 0.12)
+                AsyncImage(url: pick.backdropURL(width: 780)) { phase in
+                    switch phase {
+                    case .success(let image):
+                        image.resizable().scaledToFill()
+                    case .failure:
+                        // Some titles may lack the smaller rendition.
+                        AsyncImage(url: pick.backdropURL()) { image in
+                            image.resizable().scaledToFill()
+                        } placeholder: {
+                            Color(white: 0.12)
+                        }
+                    default:
+                        Color(white: 0.12)
+                    }
                 }
                 .accessibilityHidden(true)
             }
@@ -224,7 +234,7 @@ struct DiscoverHomeView: View {
     }
 
     private func theaterList(_ titles: [HomeTitle], region: String, worldwide: Bool, showtimes: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        LazyVStack(alignment: .leading, spacing: 12) {
             Group {
                 if worldwide {
                     // The country has few theater listings, so this is new releases worldwide.
@@ -383,19 +393,40 @@ struct DiscoverHomeView: View {
 
     private func key(_ title: HomeTitle) -> String { "\(title.kind.rawValue)-\(title.id)" }
 
-    /// Family-safe cap from the family's profiles, and a "For you" seed from the latest saved pick.
+    private func fetchMembers() async -> [Member]? {
+        try? await store.call { try await $0.members() }
+    }
+
+    private func fetchSaved() async -> SavedPicksResponse? {
+        try? await store.call { try await $0.savedPicks() }
+    }
+
+    /// Home needs the family cap and latest save. Cinema listings only use location and language.
     private func prepare() async {
         prepared = false
-        await store.loadCountryIfNeeded()
-        if let members = try? await store.call({ try await $0.members() }), !members.isEmpty {
-            cap = Member.wholeFamily(members).effectiveMaxRating
+        if tab == .theaters {
+            await store.loadCountryIfNeeded()
+            guard !Task.isCancelled else { return }
+            prepared = true
+            await load(force: true)
+            return
         }
-        if let savedPicks = try? await store.call({ try await $0.savedPicks() }) {
+
+        async let profiles = fetchMembers()
+        async let picks = fetchSaved()
+        await store.loadCountryIfNeeded()
+        let (members, savedPicks) = await (profiles, picks)
+        guard !Task.isCancelled else { return }
+        if let members {
+            let newCap: MaxRating = members.isEmpty ? .pg : Member.wholeFamily(members).effectiveMaxRating
+            if cap != newCap { feeds.removeAll() }
+            cap = newCap
+        }
+        if let savedPicks {
             saved = Set(savedPicks.picks.map { "\($0.kind.rawValue)-\($0.id)" })
             seed = nil; seedTitle = nil
             if let latest = savedPicks.picks.first { seed = (latest.id, latest.kind); seedTitle = latest.title }
         }
-        guard !Task.isCancelled else { return }
         prepared = true
         await load(force: true)
     }
@@ -408,6 +439,7 @@ struct DiscoverHomeView: View {
         failed = false
         do {
             let feed = try await store.call { client in try await client.home(tab: current, maxRating: rating, seed: forYouSeed) }
+            guard !Task.isCancelled else { return }
             feeds[current] = feed
         } catch {
             if !Task.isCancelled && feeds[current] == nil { failed = true }
