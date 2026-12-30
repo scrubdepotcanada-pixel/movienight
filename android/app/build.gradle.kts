@@ -13,12 +13,12 @@ fun setting(name: String): String? =
 
 android {
     namespace = "app.nextmovie"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.nextmovie"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = setting("NEXTMOVIE_VERSION_CODE")?.toInt() ?: 1
         versionName = "1.0"
         // Web OAuth client id: Android's Credential Manager issues Google ID tokens for it.
@@ -95,7 +95,7 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.browser:browser:1.8.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation("com.android.billingclient:billing-ktx:8.0.0")
     implementation("com.google.android.gms:play-services-ads:23.6.0")
     implementation("com.google.android.ump:user-messaging-platform:3.1.0")
     implementation("androidx.credentials:credentials:1.3.0")

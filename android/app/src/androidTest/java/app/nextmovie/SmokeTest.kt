@@ -85,6 +85,9 @@ class SmokeTest {
         shot("11-settings")
         rule.onNodeWithTag("open-premium").performClick()
         rule.waitUntilAtLeastOneExists(hasText("Restore purchases"), 30_000)
+        // Billing 8: the client connects to Google Play and asks for the three plans.
+        rule.waitUntil(30_000) { app.billing.products.isNotEmpty() || app.billing.message != null }
+        println("BILLING products=${app.billing.products.keys.map { it.productId }} message=${app.billing.message}")
         shot("12-premium")
     }
 }

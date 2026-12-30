@@ -81,8 +81,9 @@ jobs:
       - name: Run the app on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          # Play Store image, so Google Play Billing is really reachable from the app.
+          api-level: 35
+          target: google_apis_playstore
           arch: x86_64
           profile: pixel_7
           disable-animations: true
