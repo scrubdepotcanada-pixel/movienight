@@ -50,6 +50,8 @@ android {
             buildConfigField("String", "REWARDED_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
             buildConfigField("boolean", "TEST_ADS", "true")
             applicationIdSuffix = ".debug"
+            // With the upload key available, the test APK is signed with it too (one SHA-1 for Google sign-in).
+            if (setting("ANDROID_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("upload")
         }
         release {
             isMinifyEnabled = true
