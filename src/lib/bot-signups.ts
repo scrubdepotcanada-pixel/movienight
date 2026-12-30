@@ -5,6 +5,10 @@
  */
 const BOT_PATTERN = /^[a-z]{6,30}\.\d{5}@gmail\.com$/;
 
+/** Google Play's pre-launch report and Firebase Test Lab robots sign in with these addresses. */
+const TEST_LAB_DOMAIN = /@cloudtestlabaccounts\.com$/;
+
 export function isLikelyBotEmail(email: string | null | undefined): boolean {
-  return Boolean(email && BOT_PATTERN.test(email.trim().toLowerCase()));
+  const value = email?.trim().toLowerCase() ?? "";
+  return Boolean(value && (BOT_PATTERN.test(value) || TEST_LAB_DOMAIN.test(value)));
 }

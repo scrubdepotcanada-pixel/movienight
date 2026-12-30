@@ -297,7 +297,7 @@ export async function initDB() {
   // Mark automated sign-ups made before the check existed (cheap: only unmarked Gmail accounts with digits).
   try {
     const { isLikelyBotEmail } = await import("./bot-signups");
-    const rows = await db.execute("SELECT id, email FROM families WHERE COALESCE(suspected_bot, 0) = 0 AND lower(email) GLOB '*.[0-9][0-9][0-9][0-9][0-9]@gmail.com'");
+    const rows = await db.execute("SELECT id, email FROM families WHERE COALESCE(suspected_bot, 0) = 0 AND (lower(email) GLOB '*.[0-9][0-9][0-9][0-9][0-9]@gmail.com' OR lower(email) GLOB '*@cloudtestlabaccounts.com')");
     const ids = rows.rows.filter((r) => isLikelyBotEmail(String(r.email ?? ""))).map((r) => String(r.id));
     if (ids.length) await db.execute({ sql: `UPDATE families SET suspected_bot = 1 WHERE id IN (${ids.map(() => "?").join(",")})`, args: ids });
   } catch {
