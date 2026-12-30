@@ -141,6 +141,7 @@ fun TitleScreen(app: AppState, nav: NavHostController, id: Int, kind: MediaKind,
                 }
             }
         }
+        if (kind == MediaKind.MOVIE && d?.inTheaters == true) item { NearbyTheaters(store, name) }
         item { JustWatchCredit() }
         d?.director?.let { item { Text(if (kind == MediaKind.SHOW) t("Created by %1\$s", it) else t("Directed by %1\$s", it), style = MaterialTheme.typography.titleSmall) } }
         d?.cast?.takeIf { it.isNotEmpty() }?.let { cast -> item { Text(t("Cast: %1\$s", cast.joinToString(", ") { it.name }), fontSize = 13.sp) } }

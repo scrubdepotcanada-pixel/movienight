@@ -146,12 +146,16 @@ data class HomeFeed(val tab: String = "", val region: String? = null, val worldw
                     val pick: HomeTitle? = null, val trending: List<HomeTitle> = emptyList())
 
 @Serializable data class Credit(val name: String, val character: String? = null)
+@Serializable data class Theater(val name: String, val distanceKm: Double, val lat: Double, val lon: Double, val address: String? = null, val website: String? = null)
+@Serializable data class TheatersResponse(val theaters: List<Theater> = emptyList())
 @Serializable
 data class TitleDetails(
     val originalLanguage: String? = null, val posterPath: String? = null, val releaseDate: String? = null, val certification: String? = null,
     val voteAverage: Double? = null, val overview: String? = null, val runtime: Int? = null, val seasons: Int? = null,
     val genres: List<String>? = null, val genreIds: List<Int>? = null, val director: String? = null, val cast: List<Credit>? = null,
     val trailerKey: String? = null, val networks: List<String>? = null, val status: String? = null, val nextAirDate: String? = null,
+    /** Movies playing in theaters now in the viewer's country: Where to watch offers nearby theaters. */
+    val inTheaters: Boolean? = null,
 ) {
     val trailerUrl get() = trailerKey?.takeIf { Regex("^[A-Za-z0-9_-]{11}$").matches(it) }?.let { "https://www.youtube.com/watch?v=$it" }
 }

@@ -105,6 +105,9 @@ class Api(private val context: Context, var session: SessionToken? = null, var l
     }
     suspend fun whereToWatch(id: Int, kind: MediaKind): WatchProviders =
         get(kind.base + "/providers", mapOf((if (kind == MediaKind.SHOW) "showId" else "movieId") to id.toString()))
+    /** Movie theaters up to 30 km away, closest first. */
+    suspend fun theaters(lat: Double, lon: Double): TheatersResponse =
+        get("/api/theaters", mapOf("lat" to "%.4f".format(java.util.Locale.US, lat), "lon" to "%.4f".format(java.util.Locale.US, lon)), authenticated = false)
     suspend fun details(id: Int, kind: MediaKind): TitleDetails =
         get(kind.base + "/details", mapOf((if (kind == MediaKind.SHOW) "showId" else "movieId") to id.toString()))
 

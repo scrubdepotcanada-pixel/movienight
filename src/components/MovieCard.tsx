@@ -4,6 +4,7 @@ import { useWatchRegion } from "@/components/WatchRegionProvider";
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import NearbyTheaters from "@/components/NearbyTheaters";
 
 interface WatchProvider {
   provider_id: number;
@@ -284,7 +285,7 @@ export default function MovieCard({
       {showProviders && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4" onClick={() => setShowProviders(false)}>
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-          <div className="relative bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <div className="relative bg-gray-900 border border-gray-700 rounded-2xl p-6 shadow-2xl w-full max-w-sm max-h-[90dvh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setShowProviders(false)} className="absolute top-3 right-3 text-gray-400 hover:text-white text-xl">&times;</button>
 
             <h3 className="text-white text-lg font-bold mb-1">{movie.title}</h3>
@@ -323,6 +324,7 @@ export default function MovieCard({
             ) : (
               <p className="text-gray-500 text-sm text-center">No streaming options found in your region</p>
             )}
+            {contentType !== "show" && <NearbyTheaters movieId={movie.id} title={movie.title} className="mt-4" />}
           </div>
         </div>
       )}

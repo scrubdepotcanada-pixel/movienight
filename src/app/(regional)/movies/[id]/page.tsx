@@ -16,6 +16,7 @@ import AdSlot from "@/components/AdSlot";
 import { ADSENSE_CONTENT_SLOT } from "@/lib/web-ads";
 import { uniqueProviderNames } from "@/lib/browse-movies";
 import { getMovieDetails, getWatchProviders, posterUrl, searchMovies } from "@/lib/tmdb";
+import NearbyTheaters from "@/components/NearbyTheaters";
 
 export const dynamic = "force-dynamic";
 
@@ -179,6 +180,7 @@ export default async function MovieDetailsPage({ params }: Props) {
             );
           })()}
           <JustWatchCredit className="mt-3" />
+          <NearbyTheaters movieId={movie.id} title={movie.title} className="mt-5" />
           {availability.link?.startsWith("https://www.themoviedb.org/") && (
             <a href={availability.link} className="mt-4 inline-block text-purple-300 underline">See current options</a>
           )}

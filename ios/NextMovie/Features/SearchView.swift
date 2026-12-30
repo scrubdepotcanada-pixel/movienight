@@ -90,6 +90,8 @@ struct WhereToWatchView: View {
     @State private var failed = false
     @State private var saved = false
     @State private var showingTrailer = false
+    @State private var theaters: TheaterFinder?
+    @State private var browsing: BrowserPage?
 
     private var countryName: String {
         Locale.current.localizedString(forRegionCode: store.country) ?? store.country
@@ -156,6 +158,28 @@ struct WhereToWatchView: View {
                     providerSection("Rent", rent, color: .secondary)
                     providerSection("Buy", buy, color: .secondary)
                 }
+                if kind == .movie, details?.inTheaters == true {
+                    Section {
+                        if let theaters {
+                            NearbyTheaters(finder: theaters, movie: movie.title) { browsing = BrowserPage(url: $0) }
+                        } else {
+                            Button {
+                                let finder = TheaterFinder()
+                                theaters = finder
+                                Task { await finder.start() }
+                            } label: {
+                                Label("Find theaters near me", systemImage: "location")
+                                    .font(.headline)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            }
+                            .accessibilityIdentifier("find-theaters")
+                        }
+                    } header: {
+                        Text("In theaters near you")
+                    } footer: {
+                        Text("Theaters up to 30 km away, closest first.")
+                    }
+                }
                 Section {
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
@@ -172,6 +196,7 @@ struct WhereToWatchView: View {
         .navigationTitle("Where to watch")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+        .sheet(item: $browsing) { page in InAppBrowser(url: page.url).ignoresSafeArea() }
         .sheet(isPresented: $showingTrailer) {
             TrailerSheet(url: details?.trailerURL ?? movie.trailerSearch(kind: kind))
         }

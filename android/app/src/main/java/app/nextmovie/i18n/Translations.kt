@@ -202,6 +202,15 @@ internal val FA: Map<String, String> = mapOf(
     "👍 Liked" to "👍 دوست داشتم",
     "👍 Yes" to "👍 بله",
     "👎 No" to "👎 نه",
+    "In theaters near you" to "در سینماهای نزدیک شما",
+    "Theaters up to 30 km away, closest first." to "سینماها تا ۳۰ کیلومتر، نزدیک‌ترین اول.",
+    "Find theaters near me" to "پیدا کردن سینماهای نزدیک من",
+    "Finding theaters near you…" to "در حال پیدا کردن سینماهای نزدیک…",
+    "Allow location in Settings to see theaters near you." to "برای دیدن سینماهای نزدیک، دسترسی به موقعیت را در تنظیمات فعال کنید.",
+    "Couldn’t find theaters near you right now." to "الان سینمایی در نزدیکی شما پیدا نشد.",
+    "No theaters found within 30 km." to "در ۳۰ کیلومتری سینمایی پیدا نشد.",
+    "%1\$s km" to "%1\$s کیلومتر",
+    "Directions" to "مسیریابی",
 )
 
 internal val ES: Map<String, String> = mapOf(
@@ -404,6 +413,15 @@ internal val ES: Map<String, String> = mapOf(
     "👍 Liked" to "👍 Me gustó",
     "👍 Yes" to "👍 Sí",
     "👎 No" to "👎 No",
+    "In theaters near you" to "En cines cerca de ti",
+    "Theaters up to 30 km away, closest first." to "Cines a hasta 30 km, los más cercanos primero.",
+    "Find theaters near me" to "Buscar cines cerca de mí",
+    "Finding theaters near you…" to "Buscando cines cerca de ti…",
+    "Allow location in Settings to see theaters near you." to "Permite la ubicación en Ajustes para ver cines cerca de ti.",
+    "Couldn’t find theaters near you right now." to "No se pudieron encontrar cines cerca de ti ahora.",
+    "No theaters found within 30 km." to "No hay cines a menos de 30 km.",
+    "%1\$s km" to "%1\$s km",
+    "Directions" to "Cómo llegar",
 )
 
 internal val FR: Map<String, String> = mapOf(
@@ -606,4 +624,13 @@ internal val FR: Map<String, String> = mapOf(
     "👍 Liked" to "👍 Aimé",
     "👍 Yes" to "👍 Oui",
     "👎 No" to "👎 Non",
+    "In theaters near you" to "Au cinéma près de chez vous",
+    "Theaters up to 30 km away, closest first." to "Cinémas jusqu’à 30 km, les plus proches d’abord.",
+    "Find theaters near me" to "Trouver des cinémas près de moi",
+    "Finding theaters near you…" to "Recherche de cinémas près de vous…",
+    "Allow location in Settings to see theaters near you." to "Autorisez la localisation dans les Réglages pour voir les cinémas proches.",
+    "Couldn’t find theaters near you right now." to "Impossible de trouver des cinémas proches pour le moment.",
+    "No theaters found within 30 km." to "Aucun cinéma à moins de 30 km.",
+    "%1\$s km" to "%1\$s km",
+    "Directions" to "Itinéraire",
 )

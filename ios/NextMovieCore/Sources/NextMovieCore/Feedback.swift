@@ -22,6 +22,8 @@ public struct TitleDetails: Decodable, Sendable {
     public let status: String?
     /// Shows: the next episode's air date (yyyy-MM-dd), if announced.
     public let nextAirDate: String?
+    /// Movies playing in theaters now in the viewer's country ("Where to watch" offers nearby theaters).
+    public let inTheaters: Bool?
 
     /// What to say when a title has no streaming, rental or purchase listing in the viewer's country:
     /// coming soon with its date and network, newly released and not listed yet, or nil (not available).

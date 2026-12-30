@@ -7580,6 +7580,72 @@
           }
         }
       }
+    },
+    "In theaters near you": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "در سینماهای نزدیک شما"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cines cerca de ti"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au cinéma près de chez vous"
+          }
+        }
+      }
+    },
+    "Find theaters near me": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "پیدا کردن سینماهای نزدیک من"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar cines cerca de mí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouver des cinémas près de moi"
+          }
+        }
+      }
+    },
+    "Theaters up to 30 km away, closest first.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سینماها تا ۳۰ کیلومتر، نزدیک‌ترین اول."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cines a hasta 30 km, los más cercanos primero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinémas jusqu’à 30 km, les plus proches d’abord."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

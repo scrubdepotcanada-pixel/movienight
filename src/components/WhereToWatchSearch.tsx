@@ -4,6 +4,7 @@ import JustWatchCredit from "@/components/JustWatchCredit";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { longDate, upcomingNote, type UpcomingDetails } from "@/lib/upcoming";
+import NearbyTheaters from "@/components/NearbyTheaters";
 
 type Kind = "movie" | "show";
 
@@ -186,6 +187,7 @@ function ResultRow({ item, kind, countryName, expanded, onToggle }: {
               <JustWatchCredit className="mt-2" />
             </>
           )}
+          {kind === "movie" && <NearbyTheaters movieId={item.id} title={title} className="mt-3" />}
           {kind === "movie" && (
             <Link href={`/movies/${item.id}`} className="mt-2 inline-block text-sm text-purple-200 underline">Trailer, rating and details</Link>
           )}

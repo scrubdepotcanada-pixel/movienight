@@ -80,6 +80,7 @@ export default function PrivacyPage() {
               <li>If you subscribe to movie emails, we use your account email to send occasional recommendations. We record your subscription date, opt-out and delivery status. You can unsubscribe in any newsletter or on the <Link href="/newsletter" className="text-purple-300 underline">movie email page</Link>.</li>
               <li>To manage your subscription and premium features</li>
               <li>To understand which features people use (aggregate analytics via Google Analytics 4)</li>
+              <li>To show movie theaters near you, only when you tap “Find theaters near me”: your approximate location is used once for that search. On the website and Android it is sent to our server, rounded to about 1 km, and looked up in OpenStreetMap; it is not stored. The iPhone app searches Apple Maps on your device.</li>
             </ul>
           </section>
 

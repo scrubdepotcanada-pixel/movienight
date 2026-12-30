@@ -29,25 +29,7 @@ struct ShowtimesSheet: View {
                 }
 
                 Section("Theaters near you") {
-                    switch finder.state {
-                    case .idle, .locating:
-                        HStack(spacing: 10) { ProgressView(); Text("Finding theaters near you…").foregroundStyle(.secondary) }
-                    case .denied:
-                        Text("Allow location in Settings to see theaters near you. You can still use All showtimes above.")
-                            .foregroundStyle(.secondary)
-                        if let settings = URL(string: UIApplication.openSettingsURLString) {
-                            Link("Open Settings", destination: settings)
-                        }
-                    case .failed:
-                        Text("Couldn’t find theaters near you right now. Try All showtimes above.")
-                            .foregroundStyle(.secondary)
-                    case .found(let theaters) where theaters.isEmpty:
-                        Text("No theaters found nearby. Try All showtimes above.").foregroundStyle(.secondary)
-                    case .found(let theaters):
-                        ForEach(theaters) { theater in
-                            TheaterRow(theater: theater, movie: title) { browsing = BrowserPage(url: $0) }
-                        }
-                    }
+                    NearbyTheaters(finder: finder, movie: title) { browsing = BrowserPage(url: $0) }
                 }
             }
             .navigationTitle(title)
@@ -79,6 +61,35 @@ struct InAppBrowser: UIViewControllerRepresentable {
         return controller
     }
     func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+}
+
+/// Theaters within 30 km, closest first, with Showtimes and Directions (Showtimes sheet and Where to watch).
+struct NearbyTheaters: View {
+    let finder: TheaterFinder
+    let movie: String
+    let open: (URL) -> Void
+
+    var body: some View {
+        switch finder.state {
+        case .idle, .locating:
+            HStack(spacing: 10) { ProgressView(); Text("Finding theaters near you…").foregroundStyle(.secondary) }
+        case .denied:
+            Text("Allow location in Settings to see theaters near you. You can still use All showtimes above.")
+                .foregroundStyle(.secondary)
+            if let settings = URL(string: UIApplication.openSettingsURLString) {
+                Link("Open Settings", destination: settings)
+            }
+        case .failed:
+            Text("Couldn’t find theaters near you right now. Try All showtimes above.")
+                .foregroundStyle(.secondary)
+        case .found(let theaters) where theaters.isEmpty:
+            Text("No theaters found nearby. Try All showtimes above.").foregroundStyle(.secondary)
+        case .found(let theaters):
+            ForEach(theaters) { theater in
+                TheaterRow(theater: theater, movie: movie, open: open)
+            }
+        }
+    }
 }
 
 private struct TheaterRow: View {
@@ -166,7 +177,9 @@ final class TheaterFinder: NSObject, CLLocationManagerDelegate {
                                distance: placemark.location?.distance(from: location),
                                website: item.url, item: item)
             }
-            state = .found(Array(theaters.sorted { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }.prefix(12)))
+            // Up to 30 km away, closest first.
+            state = .found(Array(theaters.filter { ($0.distance ?? 0) <= 30_000 }
+                .sorted { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }.prefix(15)))
         } catch {
             state = .failed
         }
