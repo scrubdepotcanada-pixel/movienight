@@ -109,7 +109,8 @@ export default function PricingCards() {
   const [choice,choose]=useState<Choice|null>(null);
   useEffect(()=>{
     const plan=new URLSearchParams(location.search).get("review");
-    if (plan && Object.hasOwn(prices,plan)) choose(plan as Choice);
+    // No free trial any more: an old "review=trial" link just shows the plans.
+    if (plan && plan!=="trial" && Object.hasOwn(prices,plan)) choose(plan as Choice);
   },[]);
   const [loading, setLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -171,10 +172,10 @@ export default function PricingCards() {
 
   return (
     <div>
-      {!sessionLoading && (!signedIn || billing?.eligible) && <div className="mb-5 text-center">
-        <button disabled={busy} className="rounded-full bg-purple-700 px-5 py-3 font-semibold" onClick={()=>handleCheckout("trial")}>Try Premium free for 7 days</button>
-        <p className="mt-2 text-sm text-gray-300">Once per eligible Google account. No card. Ends automatically.</p>
-      </div>}
+      {!premiumActive && <p className="mx-auto mb-5 max-w-xl text-center text-sm text-gray-300">
+        Not ready to pay? In the Next Movie iPhone and Android apps, free adult profiles can watch a short ad to unlock a
+        filter for the rest of the day. Premium unlocks everything and removes ads.
+      </p>}
       {choice && !sessionLoading && (!signedIn || billing) && (!premiumActive || billing?.plan==="trial") &&
         <div className="fixed inset-0 z-[200] grid place-items-center bg-black/80 p-5">
           <section role="dialog" aria-modal="true" aria-label="Review Premium" className="max-h-[90dvh] w-full max-w-sm space-y-4 overflow-y-auto rounded-2xl bg-gray-900 p-6 text-white">

@@ -90,7 +90,7 @@ export default function TermsPage() {
               <li>Premium plans (monthly, yearly, or lifetime) are billed through Stripe. Pricing is shown on the <Link href="/premium" className="text-purple-400 hover:text-purple-300">Premium page</Link> at checkout.</li>
               <li>Monthly and yearly plans renew automatically until cancelled. You can cancel anytime from the billing portal linked on the Premium page — cancellation takes effect at the end of the current billing period.</li>
               <li>Lifetime plans are a one-time payment with no recurring charge. Future feature releases are not guaranteed.</li>
-              <li>Eligible verified Google accounts can try Premium once for seven days. No card is required. The trial ends automatically. If you choose to buy a plan, billing begins at checkout.</li>
+              <li>There is no free trial. In the Next Movie apps, free adult profiles can unlock some Premium features for a day by choosing to watch a rewarded ad; otherwise you can buy a Premium plan.</li>
               <li>We do not store your card details — Stripe handles payment processing directly.</li>
               <li>Refunds are handled case by case — email <a href="mailto:support@nextmovie.app" className="text-purple-400 hover:text-purple-300">support@nextmovie.app</a>.</li>
             </ul>
