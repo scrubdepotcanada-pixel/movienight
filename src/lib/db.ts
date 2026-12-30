@@ -31,7 +31,19 @@ export function ensureAppleSchema() {
   });
 }
 
-export async function initDB() {
+// The schema setup below is ~50 sequential statements (~2 s against Turso). Run it once per server
+// instance instead of on every request; a failure clears the cache so the next request retries.
+let schemaReady: Promise<void> | undefined;
+
+export function initDB(): Promise<void> {
+  schemaReady ??= setUpSchema().catch((error) => {
+    schemaReady = undefined;
+    throw error;
+  });
+  return schemaReady;
+}
+
+async function setUpSchema() {
   await ensureAppleSchema();
   const db = getDB();
   await db.batch([
