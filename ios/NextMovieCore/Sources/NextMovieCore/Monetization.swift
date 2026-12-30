@@ -13,6 +13,15 @@ public enum ResultsAds {
               !unit.hasPrefix("ca-app-pub-3940256099942544/") else { return nil }
         return unit
     }
+    /// Google's iOS adaptive banner demo unit, used only in Debug builds and the simulator.
+    public static let bannerTestUnit = "ca-app-pub-3940256099942544/2435281174"
+
+    /// The banner unit to load, with the same rules as `rewardedUnit`: nil (no banner) until a real unit is configured.
+    public static func bannerUnit(configured: String?, useTestAds: Bool) -> String? {
+        if useTestAds { return bannerTestUnit }
+        return rewardedUnit(configured: configured, useTestAds: false)
+    }
+
     public static func eligible(member: Member, status: PremiumStatus?) -> Bool {
         guard let status, !status.isPremium else { return false }
         if member.isWholeFamily { return true }

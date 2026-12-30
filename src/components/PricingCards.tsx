@@ -6,6 +6,7 @@ import { getUpgradePlacement, rememberUpgradePlacement, trackResults } from "@/l
 import type { PremiumStatus } from "@/lib/premium";
 import { useSession } from "next-auth/react";
 import { googleSignIn } from "@/lib/google-sign-in";
+import { REWARDED_ADS_ENABLED } from "@/lib/web-ads";
 
   const prices = {monthly:"Monthly · US$4.99/month",yearly:"Yearly · US$49.99/year",lifetime:"Lifetime · US$99.99 once",trial:"7 days free · No card or automatic renewal"};
   type Choice = keyof typeof prices;
@@ -173,8 +174,9 @@ export default function PricingCards() {
   return (
     <div>
       {!premiumActive && <p className="mx-auto mb-5 max-w-xl text-center text-sm text-gray-300">
-        Not ready to pay? In the Next Movie iPhone and Android apps, free adult profiles can watch a short ad to unlock a
-        filter for the rest of the day. Premium unlocks everything and removes ads.
+        {REWARDED_ADS_ENABLED
+          ? "Not ready to pay? Free adult profiles can watch a short ad to unlock a filter for the rest of the day, here and in the Next Movie apps. Premium unlocks everything and removes ads."
+          : "Not ready to pay? In the Next Movie iPhone and Android apps, free adult profiles can watch a short ad to unlock a filter for the rest of the day. Premium unlocks everything and removes ads."}
       </p>}
       {choice && !sessionLoading && (!signedIn || billing) && (!premiumActive || billing?.plan==="trial") &&
         <div className="fixed inset-0 z-[200] grid place-items-center bg-black/80 p-5">

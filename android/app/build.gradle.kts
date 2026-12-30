@@ -48,6 +48,7 @@ android {
             // Google's public test ads only; never the real units.
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
             buildConfigField("String", "REWARDED_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "BANNER_UNIT", "\"ca-app-pub-3940256099942544/9214589741\"")
             buildConfigField("boolean", "TEST_ADS", "true")
             applicationIdSuffix = ".debug"
             // With the upload key available, the test APK is signed with it too (one SHA-1 for Google sign-in).
@@ -62,6 +63,8 @@ android {
             manifestPlaceholders["admobAppId"] = setting("ADMOB_ANDROID_APP_ID") ?: "ca-app-pub-7449494514130870~1019771183"
             buildConfigField("String", "REWARDED_UNIT", "\"${setting("ADMOB_ANDROID_REWARDED_UNIT") ?: "ca-app-pub-7449494514130870/3362863497"}\"")
             buildConfigField("boolean", "TEST_ADS", "false")
+            // Empty until the AdMob banner unit exists: no banner is shown.
+            buildConfigField("String", "BANNER_UNIT", "\"${setting("ADMOB_ANDROID_BANNER_UNIT") ?: ""}\"")
             if (setting("ANDROID_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("upload")
             // CI only: sign the release build with the debug key so the emulator can run the shrunk (R8) app.
             else if (setting("NEXTMOVIE_RELEASE_DEBUG_SIGNED") == "true") signingConfig = signingConfigs.getByName("debug")

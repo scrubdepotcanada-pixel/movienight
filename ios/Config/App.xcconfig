@@ -6,4 +6,6 @@ GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.REPLACE_ME
 // Debug builds override these with Google's test IDs in Debug.xcconfig.
 ADMOB_APP_ID = ca-app-pub-7449494514130870~2804082997
 ADMOB_REWARDED_UNIT = ca-app-pub-7449494514130870/8479594851
+// Empty until the AdMob banner unit exists: no banner is shown.
+ADMOB_BANNER_UNIT =
 #include? "Secrets.xcconfig"

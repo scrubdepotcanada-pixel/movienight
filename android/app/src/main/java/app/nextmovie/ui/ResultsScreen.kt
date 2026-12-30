@@ -45,6 +45,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import app.nextmovie.ads.BannerAds
+import app.nextmovie.ads.ResultsBanner
 import app.nextmovie.ads.RewardedAds
 import app.nextmovie.data.EarlyPicks
 import app.nextmovie.data.Movie
@@ -157,7 +159,7 @@ fun ResultsScreen(app: AppState, nav: NavHostController, memberId: Int) {
                 }
             }
         }
-        items(showing, key = { it.id }) { movie ->
+        val card: @Composable (Movie) -> Unit = { movie ->
             val featured = !current.loading && movie == showing.first()
             ResultCard(movie, featured, saved = savedIds[movie.id] == true, onSave = {
                 scope.launch {
@@ -170,7 +172,11 @@ fun ResultsScreen(app: AppState, nav: NavHostController, memberId: Int) {
                 hidden[movie.id] = true
                 if (!current.member.isWholeFamily) scope.launch { runCatching { store.call { it.rate(movie, liked, current.member.id, current.kind, current.genre?.id?.toString() ?: "for-you") } } }
             }, onPass = { hidden[movie.id] = true }, onDetails = { nav.openTitle(movie, current.kind) })
-        }
+                }
+        // One banner after the 3rd pick, for the same free audiences as rewarded ads.
+        items(showing.take(3), key = { it.id }) { card(it) }
+        if (eligible && BannerAds.available && showing.size > 3) item(key = "banner") { ResultsBanner(childDirected = current.member.isWholeFamily) }
+        items(showing.drop(3), key = { it.id }) { card(it) }
         if (!current.loading && showing.isEmpty()) item { Text(t("No picks match these filters. Try clearing them."), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { JustWatchCredit() }
     }

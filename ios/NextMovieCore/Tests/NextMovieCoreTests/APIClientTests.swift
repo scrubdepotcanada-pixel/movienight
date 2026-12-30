@@ -557,6 +557,10 @@ final class RewardedUnitTests: XCTestCase {
         XCTAssertNil(ResultsAds.rewardedUnit(configured: ResultsAds.testUnit, useTestAds: false))
         XCTAssertNil(ResultsAds.rewardedUnit(configured: "$(ADMOB_REWARDED_UNIT)", useTestAds: false))
         XCTAssertNil(ResultsAds.rewardedUnit(configured: nil, useTestAds: false))
+        XCTAssertEqual(ResultsAds.bannerUnit(configured: nil, useTestAds: true), ResultsAds.bannerTestUnit)
+        XCTAssertEqual(ResultsAds.bannerUnit(configured: real, useTestAds: false), real)
+        XCTAssertNil(ResultsAds.bannerUnit(configured: "", useTestAds: false))
+        XCTAssertNil(ResultsAds.bannerUnit(configured: ResultsAds.bannerTestUnit, useTestAds: false))
         XCTAssertNil(ResultsAds.rewardedUnit(configured: "ca-app-pub-7449494514130870~2804082997", useTestAds: false))
     }
 }

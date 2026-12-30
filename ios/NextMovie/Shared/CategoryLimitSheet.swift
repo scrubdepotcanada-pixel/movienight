@@ -164,7 +164,7 @@ enum RewardedAdLoader {
         return view
     }
 
-    private static var started = false
+    static var started = false
 
     static func load(member: Member, store: SessionStore) async throws -> RewardedAd {
         func checkAccess() throws {

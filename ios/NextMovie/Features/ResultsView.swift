@@ -234,8 +234,13 @@ struct ResultsView: View {
                         .font(.headline)
                         .padding(.top, 8)
                         .listRowSeparator(.hidden)
-                    ForEach(visible.dropFirst()) { movie in
+                    ForEach(Array(visible.dropFirst().enumerated()), id: \.element.id) { index, movie in
                         row(movie, featured: false)
+                        // One banner after the 3rd pick, for the same free audiences as rewarded ads.
+                        if index == 1, visible.count > 3, eligible, BannerAdConfig.unit != nil {
+                            ResultsBanner(member: member)
+                                .listRowSeparator(.hidden)
+                        }
                     }
                 }
             }

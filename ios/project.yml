@@ -54,6 +54,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         GADApplicationIdentifier: $(ADMOB_APP_ID)
         NextMovieRewardedUnit: $(ADMOB_REWARDED_UNIT)
+        NextMovieBannerUnit: $(ADMOB_BANNER_UNIT)
         GADDelayAppMeasurementInit: true
         GIDClientID: $(GOOGLE_IOS_CLIENT_ID)
         CFBundleURLTypes:

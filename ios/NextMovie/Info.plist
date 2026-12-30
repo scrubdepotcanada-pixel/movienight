@@ -48,6 +48,8 @@
 	<string>Next Movie uses your location to show movie theaters near you. It isn't stored or shared.</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Allow Google to measure how ads perform across apps and websites. You can decline and still earn rewards.</string>
+	<key>NextMovieBannerUnit</key>
+	<string>$(ADMOB_BANNER_UNIT)</string>
 	<key>NextMovieRewardedUnit</key>
 	<string>$(ADMOB_REWARDED_UNIT)</string>
 	<key>UILaunchScreen</key>

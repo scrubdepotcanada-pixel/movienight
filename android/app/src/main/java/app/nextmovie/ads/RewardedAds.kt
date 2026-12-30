@@ -27,7 +27,7 @@ object RewardedAds {
     val available get() = BuildConfig.TEST_ADS || Regex("^ca-app-pub-\\d+/\\d+$").matches(BuildConfig.REWARDED_UNIT) &&
         !BuildConfig.REWARDED_UNIT.startsWith("ca-app-pub-3940256099942544/")
 
-    private suspend fun consent(activity: Activity): Boolean = suspendCancellableCoroutine { cont ->
+    internal suspend fun consent(activity: Activity): Boolean = suspendCancellableCoroutine { cont ->
         val info = UserMessagingPlatform.getConsentInformation(activity)
         info.requestConsentInfoUpdate(activity, ConsentRequestParameters.Builder().build(), {
             UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { if (cont.isActive) cont.resume(info.canRequestAds()) }
@@ -39,8 +39,8 @@ object RewardedAds {
 
     fun showPrivacyOptions(activity: Activity) = UserMessagingPlatform.showPrivacyOptionsForm(activity) { }
 
-    suspend fun show(activity: Activity, childDirected: Boolean): Result {
-        if (!available || !consent(activity)) return Result.UNAVAILABLE
+    /** Family-safe settings for the shared Whole Family screen, then starts the SDK (once). */
+    internal suspend fun configure(activity: Activity, childDirected: Boolean) {
         MobileAds.setRequestConfiguration(RequestConfiguration.Builder().apply {
             if (childDirected) {
                 setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
@@ -48,6 +48,11 @@ object RewardedAds {
             }
         }.build())
         suspendCancellableCoroutine { cont -> MobileAds.initialize(activity) { if (cont.isActive) cont.resume(Unit) } }
+    }
+
+    suspend fun show(activity: Activity, childDirected: Boolean): Result {
+        if (!available || !consent(activity)) return Result.UNAVAILABLE
+        configure(activity, childDirected)
         val ad = suspendCancellableCoroutine<RewardedAd?> { cont ->
             RewardedAd.load(activity, BuildConfig.REWARDED_UNIT, AdRequest.Builder().build(), object : RewardedAdLoadCallback() {
                 override fun onAdLoaded(ad: RewardedAd) { if (cont.isActive) cont.resume(ad) }
