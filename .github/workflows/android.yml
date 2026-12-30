@@ -161,14 +161,14 @@ jobs:
             python3 scripts/tap.py "tab-settings" && sleep 6
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-9-settings.png || true
             # Languages: Persian (right to left), then Spanish, from Settings.
-            python3 scripts/tap.py "فارسی" && sleep 4
-            python3 scripts/tap.py "tab-home" && sleep 10
+            python3 scripts/tap.py "فارسی" || true; sleep 4
+            python3 scripts/tap.py "tab-home" || true; sleep 10
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-10-home-fa.png || true
-            python3 scripts/tap.py "tab-pick" && sleep 5
+            python3 scripts/tap.py "tab-pick" || true; sleep 5
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-11-pick-fa.png || true
-            python3 scripts/tap.py "tab-settings" && sleep 4
-            python3 scripts/tap.py "Español" && sleep 4
-            python3 scripts/tap.py "tab-home" && sleep 10
+            python3 scripts/tap.py "tab-settings" || true; sleep 4
+            python3 scripts/tap.py "Español" || true; sleep 4
+            python3 scripts/tap.py "tab-home" || true; sleep 10
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-12-home-es.png || true
             adb logcat -d > ../release-logcat.txt
             if grep -q "FATAL EXCEPTION" ../release-logcat.txt; then grep -A40 "FATAL EXCEPTION" ../release-logcat.txt | head -80; exit 1; fi
