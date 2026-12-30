@@ -22,9 +22,9 @@ android {
         versionCode = setting("NEXTMOVIE_VERSION_CODE")?.toInt() ?: 1
         versionName = "1.0"
         // Web OAuth client id: Android's Credential Manager issues Google ID tokens for it.
-        // Public value (it appears in the website's Google sign-in link).
+        // Web client in the same Google Cloud project as the Android clients (nextmovie-493523). Public value.
         buildConfigField("String", "GOOGLE_SERVER_CLIENT_ID",
-            "\"${setting("GOOGLE_SERVER_CLIENT_ID") ?: "861822612781-7alq64h2p99o7p8rkgsdeslib1eo9mka.apps.googleusercontent.com"}\"")
+            "\"${setting("GOOGLE_SERVER_CLIENT_ID") ?: "940558986463-cr0ref3lhl9d5aff4b7ni84rjn66jr8o.apps.googleusercontent.com"}\"")
         buildConfigField("String", "API_BASE", "\"https://www.nextmovie.app\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Screenshots from the emulator test are kept in build/outputs/connected_android_test_additional_output.

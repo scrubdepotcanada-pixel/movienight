@@ -16,11 +16,18 @@ const remoteKeys: Record<IdentityProvider, JWTVerifyGetKey> = {
   apple: createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys")),
 };
 
+/**
+ * Web OAuth client in the Google Cloud project that holds the Android clients (nextmovie-493523). The Android
+ * app asks Credential Manager for ID tokens issued to it. Public value (client ids aren't secret).
+ * The website keeps its own web client (AUTH_GOOGLE_ID); both are accepted.
+ */
+const ANDROID_SERVER_CLIENT_ID = "940558986463-cr0ref3lhl9d5aff4b7ni84rjn66jr8o.apps.googleusercontent.com";
+
 function audiences(provider: IdentityProvider): string[] {
   // Google: the iPhone client, plus the web client that Android's Credential Manager issues ID tokens for
   // (Android passes it as the server client id), plus an optional dedicated Android/server client.
   const raw = provider === "google"
-    ? [process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_SERVER_CLIENT_ID, process.env.AUTH_GOOGLE_ID].filter(Boolean).join(",")
+    ? [process.env.GOOGLE_IOS_CLIENT_ID, process.env.GOOGLE_ANDROID_SERVER_CLIENT_ID ?? ANDROID_SERVER_CLIENT_ID, process.env.AUTH_GOOGLE_ID].filter(Boolean).join(",")
     : process.env.APPLE_BUNDLE_ID ?? "app.nextmovie";
   return (raw ?? "").split(",").map((v) => v.trim()).filter(Boolean);
 }
