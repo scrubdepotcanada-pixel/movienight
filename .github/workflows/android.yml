@@ -99,3 +99,53 @@ jobs:
           path: |
             android/app/build/outputs/connected_android_test_additional_output/
             android/app/build/reports/androidTests/
+
+  release-launch:
+    # The Play build is shrunk by R8; open it on an emulator and keep the log, so crashes show up before Play.
+    if: ${{ inputs.emulator }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the release app (debug-signed for the emulator)
+        working-directory: android
+        env:
+          NEXTMOVIE_RELEASE_DEBUG_SIGNED: "true"
+        run: ./gradlew assembleRelease --console=plain
+      - name: Open it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          working-directory: android
+          script: |
+            adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher || true
+            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell monkey -p app.nextmovie -c android.intent.category.LAUNCHER 1
+            sleep 20
+            adb shell screencap -p /sdcard/launch.png && adb pull /sdcard/launch.png ../release-launch.png || true
+            adb logcat -d > ../release-logcat.txt
+            if grep -q "FATAL EXCEPTION" ../release-logcat.txt; then grep -A40 "FATAL EXCEPTION" ../release-logcat.txt | head -60; exit 1; fi
+            echo "RELEASE APP OPENED WITHOUT A CRASH"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-release-launch
+          path: |
+            release-launch.png
+            release-logcat.txt
+            android/app/build/outputs/mapping/release/mapping.txt
+
