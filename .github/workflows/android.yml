@@ -146,13 +146,13 @@ jobs:
             # Dana's steps: create a profile, choose 3 movies, Find picks.
             python3 scripts/tap.py "tab-pick" && sleep 8
             python3 scripts/tap.py "create-profile" && sleep 3
-            python3 scripts/tap.py "Name" && adb shell input text "Dana" && sleep 1
+            python3 scripts/tap.py "Name" && adb shell input text "Sam" && sleep 1
             python3 scripts/tap.py "Save" && sleep 6
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-4-profiles.png || true
-            python3 scripts/tap.py "profile-Dana" && sleep 10
+            python3 scripts/tap.py "profile-Sam" && sleep 10
             for i in 0 1 2; do python3 scripts/tap.py "poster-tile" 30 $i; sleep 1; done
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-5-pick-3.png || true
-            python3 scripts/tap.py "find-recommendations" && sleep 6
+            python3 scripts/tap.py "find-recommendations" && sleep 2
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-6-early.png || true
             sleep 30
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-7-results.png || true
