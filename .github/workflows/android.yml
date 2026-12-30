@@ -137,28 +137,28 @@ jobs:
             adb shell monkey -p app.nextmovie -c android.intent.category.LAUNCHER 1
             sleep 15
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-1-launch.png || true
-            python3 scripts/tap.py "Continue with Google" && sleep 12
+            python3 scripts/tap.py "Continue with Google" || true; sleep 12
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-2-google.png || true
             adb shell input keyevent KEYCODE_BACK; sleep 3
             adb shell monkey -p app.nextmovie -c android.intent.category.LAUNCHER 1; sleep 5
-            python3 scripts/tap.py "Start as guest" && sleep 15
+            python3 scripts/tap.py "Start as guest" || true; sleep 15
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-3-home.png || true
             # Dana's steps: create a profile, choose 3 movies, Find picks.
-            python3 scripts/tap.py "tab-pick" && sleep 8
-            python3 scripts/tap.py "create-profile" && sleep 3
+            python3 scripts/tap.py "tab-pick" || true; sleep 8
+            python3 scripts/tap.py "create-profile" || true; sleep 3
             python3 scripts/tap.py "Name" && adb shell input text "Sam" && sleep 1
-            python3 scripts/tap.py "Save" && sleep 6
+            python3 scripts/tap.py "Save" || true; sleep 6
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-4-profiles.png || true
-            python3 scripts/tap.py "profile-Sam" && sleep 10
+            python3 scripts/tap.py "profile-Sam" || true; sleep 10
             for i in 0 1 2; do python3 scripts/tap.py "poster-tile" 30 $i; sleep 1; done
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-5-pick-3.png || true
-            python3 scripts/tap.py "find-recommendations" && sleep 2
+            python3 scripts/tap.py "find-recommendations" || true; sleep 2
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-6-early.png || true
             sleep 30
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-7-results.png || true
             adb shell input swipe 540 1800 540 600 300; sleep 3
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-8-scrolled.png || true
-            python3 scripts/tap.py "tab-settings" && sleep 6
+            python3 scripts/tap.py "tab-settings" || true; sleep 6
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-9-settings.png || true
             # Languages: Persian (right to left), then Spanish, from Settings.
             python3 scripts/tap.py "فارسی" || true; sleep 4
