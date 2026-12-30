@@ -31,6 +31,10 @@ class SmokeTest {
 
     @Test
     fun guestFlow() {
+        try { flow() } catch (e: Throwable) { shot("zz-failure"); throw e }
+    }
+
+    private fun flow() {
         val app = rule.activity.application as NextMovieApp
         if (app.store.signedIn) rule.runOnUiThread { app.store.signOut() }
         rule.waitUntilAtLeastOneExists(hasTestTag("start-guest"), 30_000)
