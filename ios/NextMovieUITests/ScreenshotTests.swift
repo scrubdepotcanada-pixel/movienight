@@ -158,7 +158,12 @@ final class ScreenshotTests: XCTestCase {
         let banner = app.descendants(matching: .any)["results-banner"]
         for _ in 0..<3 { app.swipeUp(); sleep(2) }
         if tapIfPresent(app.buttons["Continue"], timeout: 15) { shot("05a-ad-consent") }
-        _ = tapIfPresent(XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Ask App Not to Track"], timeout: 10)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<15 {
+            if tapIfPresent(springboard.buttons["Ask App Not to Track"], timeout: 1) || tapIfPresent(app.buttons["Ask App Not to Track"], timeout: 1) { break }
+            sleep(1)
+        }
+        sleep(3)
         for _ in 0..<6 where !banner.exists {
             app.swipeUp()
             sleep(3)
