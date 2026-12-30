@@ -30,11 +30,11 @@ export async function GET(req: NextRequest) {
     payingSubscribers,
     paymentHistory,
   ] = await Promise.all([
-    db.execute("SELECT COUNT(*) as count FROM families WHERE google_id IS NOT NULL"),
+    db.execute("SELECT COUNT(*) as count FROM families WHERE google_id IS NOT NULL AND COALESCE(suspected_bot, 0) = 0"),
     db.execute("SELECT COUNT(DISTINCT COALESCE(ip_address, id)) as count FROM families WHERE google_id IS NULL"),
     db.execute(`
       SELECT
-        (SELECT COUNT(*) FROM families WHERE google_id IS NOT NULL)
+        (SELECT COUNT(*) FROM families WHERE google_id IS NOT NULL AND COALESCE(suspected_bot, 0) = 0)
         +
         (SELECT COUNT(DISTINCT COALESCE(ip_address, id)) FROM families WHERE google_id IS NULL)
         as count
@@ -45,7 +45,7 @@ export async function GET(req: NextRequest) {
     db.execute("SELECT COUNT(*) as count FROM watched_movies"),
     db.execute("SELECT COUNT(*) as count FROM watchlist"),
     db.execute("SELECT COUNT(*) as count FROM swipe_sessions"),
-    db.execute("SELECT id, email, name, created_at FROM families WHERE google_id IS NOT NULL ORDER BY created_at DESC LIMIT 20"),
+    db.execute("SELECT id, email, name, created_at FROM families WHERE google_id IS NOT NULL AND COALESCE(suspected_bot, 0) = 0 ORDER BY created_at DESC LIMIT 20"),
     db.execute(`
       SELECT f.id, f.email, f.name, f.created_at, f.premium_until, f.subscription_plan,
         (SELECT COUNT(*) FROM members WHERE family_id = f.id) as member_count,
@@ -77,7 +77,7 @@ export async function GET(req: NextRequest) {
           SELECT MAX(r.created_at) as ts FROM recommendations r JOIN members m ON r.member_id = m.id WHERE m.family_id = f.id
         )) as last_active
       FROM families f
-      WHERE f.google_id IS NOT NULL
+      WHERE f.google_id IS NOT NULL AND COALESCE(f.suspected_bot, 0) = 0
       ORDER BY f.created_at DESC
       LIMIT 50
     `),

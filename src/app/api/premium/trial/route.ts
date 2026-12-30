@@ -1,6 +1,7 @@
 import {auth} from "@/auth";
 import db from "@/lib/db";
 import {getOrCreateFamily,isAdminEmail} from "@/lib/session";
+import {isLikelyBotEmail} from "@/lib/bot-signups";
 
 export async function POST(req:Request) {
   const session=await auth();
@@ -9,6 +10,9 @@ export async function POST(req:Request) {
   const body=await req.json().catch(()=>null);
   if (body?.email!==session.user.email || isAdminEmail(session.user.email))
     return Response.json({error:"Check your account and Premium status."},{status:403});
+  // Automated sign-ups (lib/bot-signups.ts) can't start a free trial; they can still buy Premium.
+  if (isLikelyBotEmail(session.user.email))
+    return Response.json({error:"This account can't start a free trial. Premium plans are still available."},{status:403});
   const family=await getOrCreateFamily();
   if (!family) return Response.json({error:"Account unavailable."},{status:409});
   const args=[family,session.user.id];

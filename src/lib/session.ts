@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { v4 as uuidv4 } from "uuid";
 import db, { initDB } from "./db";
+import { isLikelyBotEmail } from "./bot-signups";
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "oreekoblentz@gmail.com,scrubdepotcanada@gmail.com")
   .split(",")
@@ -26,7 +27,12 @@ function notifyNewSignup(jar: Awaited<ReturnType<typeof cookies>>, user: { name:
   } catch {}
   after(async () => {
     try {
-      const count = await db.execute("SELECT COUNT(*) AS n FROM families WHERE google_id IS NOT NULL");
+      // Automated sign-ups are marked and skipped: no alert, and they don't count toward the total.
+      if (isLikelyBotEmail(user.email)) {
+        await db.execute({ sql: "UPDATE families SET suspected_bot = 1 WHERE lower(email) = ?", args: [user.email!.toLowerCase()] });
+        return;
+      }
+      const count = await db.execute("SELECT COUNT(*) AS n FROM families WHERE google_id IS NOT NULL AND COALESCE(suspected_bot, 0) = 0");
       const { sendNewSignupAlertEmail } = await import("./email");
       await sendNewSignupAlertEmail(SIGNUP_ALERT_EMAILS, { ...user, totalAccounts: Number(count.rows[0].n) });
     } catch (err) {

@@ -10,7 +10,7 @@ import { sendGeneralFeedbackRequestEmail } from "@/lib/email";
 const ELIGIBLE_RECIPIENTS_SQL = `
   SELECT email, name
   FROM families
-  WHERE google_id IS NOT NULL
+  WHERE google_id IS NOT NULL AND COALESCE(suspected_bot, 0) = 0
     AND email IS NOT NULL
     AND general_feedback_email_sent_at IS NULL
     AND NOT (subscription_plan = 'gifted' AND gifted_at IS NOT NULL AND expiry_email_sent_at IS NULL)
