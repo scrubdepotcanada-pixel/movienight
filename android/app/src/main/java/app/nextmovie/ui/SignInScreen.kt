@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import android.app.Activity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -47,38 +48,38 @@ fun SignInScreen(store: SessionStore) {
 
     fun run(block: suspend () -> Unit) = scope.launch {
         busy = true; error = null
-        runCatching { block() }.onFailure { error = it.message ?: "Something went wrong. Please try again." }
+        runCatching { block() }.onFailure { error = it.message ?: t("Something went wrong. Please try again.") }
         busy = false
     }
 
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Text("🍿", fontSize = 64.sp)
-        Text("Next Movie", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
-        Text("Pick 3 movies you love. Get picks the whole family can watch tonight.", textAlign = TextAlign.Center,
+        Text(t("Next Movie"), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+        Text(t("Pick 3 movies you love. Get picks the whole family can watch tonight."), textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 28.dp))
 
         Button(onClick = { run { GoogleSignIn.idToken(activity)?.let { store.signIn(store.api.exchangeGoogle(it)); store.refresh() } } },
-            enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp).testTag("google-sign-in")) { Text("Continue with Google") }
+            enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp).testTag("google-sign-in")) { Text(t("Continue with Google")) }
 
         Spacer(Modifier.height(20.dp))
-        OutlinedTextField(value = email, onValueChange = { email = it; codeSent = false }, label = { Text("Email") }, singleLine = true,
+        OutlinedTextField(value = email, onValueChange = { email = it; codeSent = false }, label = { Text(t("Email")) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth().testTag("email"))
         if (codeSent) {
-            OutlinedTextField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) }, label = { Text("6-digit code") }, singleLine = true,
+            OutlinedTextField(value = code, onValueChange = { code = it.filter(Char::isDigit).take(6) }, label = { Text(t("6-digit code")) }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("code"))
             Button(onClick = { run { store.signIn(store.api.verifyEmailCode(email.trim(), code)); store.refresh() } },
-                enabled = !busy && code.length == 6, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)) { Text("Sign in") }
-            TextButton(onClick = { run { store.api.sendEmailCode(email.trim()) } }, enabled = !busy) { Text("Send a new code") }
+                enabled = !busy && code.length == 6, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)) { Text(t("Sign in")) }
+            TextButton(onClick = { run { store.api.sendEmailCode(email.trim()) } }, enabled = !busy) { Text(t("Send a new code")) }
         } else {
             OutlinedButton(onClick = { run { store.api.sendEmailCode(email.trim()); codeSent = true } },
-                enabled = !busy && email.contains("@"), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)) { Text("Email me a sign-in code") }
+                enabled = !busy && email.contains("@"), modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)) { Text(t("Email me a sign-in code")) }
         }
 
         TextButton(onClick = { run { store.signIn(store.api.guestSession()); store.refresh() } }, enabled = !busy,
-            modifier = Modifier.padding(top = 16.dp).testTag("start-guest")) { Text("Start as guest") }
+            modifier = Modifier.padding(top = 16.dp).testTag("start-guest")) { Text(t("Start as guest")) }
         if (busy) CircularProgressIndicator(Modifier.padding(top = 12.dp))
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 12.dp)) }
-        Text("By continuing you agree to the Terms and Privacy Policy at nextmovie.app.", fontSize = 11.sp, textAlign = TextAlign.Center,
+        Text(t("By continuing you agree to the Terms and Privacy Policy at nextmovie.app."), fontSize = 11.sp, textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 20.dp))
     }
 }

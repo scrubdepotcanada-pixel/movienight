@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,57 +54,56 @@ fun SettingsScreen(app: AppState, nav: NavHostController) {
     val guest = store.session?.isGuest == true
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("Settings", style = MaterialTheme.typography.headlineMedium) }
+        item { Text(t("Settings"), style = MaterialTheme.typography.headlineMedium) }
         item {
-            Section("Account") {
-                Text(if (guest) "Guest" else store.session?.user?.name ?: store.session?.user?.email ?: "Signed in", style = MaterialTheme.typography.titleMedium)
+            Section(t("Account")) {
+                Text(if (guest) t("Guest") else store.session?.user?.name ?: store.session?.user?.email ?: t("Signed in"), style = MaterialTheme.typography.titleMedium)
                 store.session?.user?.email?.takeIf { !guest }?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (guest) Button(onClick = { store.signOut() }) { Text("Sign in to save across devices") }
+                if (guest) Button(onClick = { store.signOut() }) { Text(t("Sign in to save across devices")) }
             }
         }
         item {
-            Section("Premium") {
-                Text(if (store.isPremium) "Premium is active${store.premium?.plan?.let { " · $it" } ?: ""}" else "All filters, Family Swipe and streaming alerts. No rewarded ads.",
+            Section(t("Premium")) {
+                Text(if (store.isPremium) t("Premium is active") + (store.premium?.plan?.let { " · " + t(it) } ?: "") else t("All filters, Family Swipe and streaming alerts. No rewarded ads."),
                     fontSize = 14.sp)
-                Button(onClick = { nav.navigate("premium") }, modifier = Modifier.testTag("open-premium")) { Text(if (store.isPremium) "Manage" else "See Premium plans") }
+                Button(onClick = { nav.navigate("premium") }, modifier = Modifier.testTag("open-premium")) { Text(if (store.isPremium) t("Manage") else t("See Premium plans")) }
             }
         }
         item {
-            Section("Language") {
-                Text("Titles, overviews and picks", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Section(t("Language")) {
+                Text(t("Titles, overviews and picks"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(null to "English", "fa" to "فارسی", "es" to "Español", "fr" to "Français").forEach { (code, label) ->
                         FilterChip(selected = store.language == code, onClick = { store.chooseLanguage(code) }, label = { Text(label) })
                     }
                 }
-                Text("Streaming country: ${store.country}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("Streaming country: %1\$s", store.country), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (RewardedAds.privacyOptionsRequired(activity)) item {
-            Section("Ads") { OutlinedButton(onClick = { RewardedAds.showPrivacyOptions(activity) }) { Text("Ad privacy choices") } }
+            Section(t("Ads")) { OutlinedButton(onClick = { RewardedAds.showPrivacyOptions(activity) }) { Text(t("Ad privacy choices")) } }
         }
         item {
-            Section("About") {
+            Section(t("About")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/privacy") }) { Text("Privacy") }
-                    TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/terms") }) { Text("Terms") }
-                    TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/faq") }) { Text("Help") }
+                    TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/privacy") }) { Text(t("Privacy")) }
+                    TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/terms") }) { Text(t("Terms")) }
+                    TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/faq") }) { Text(t("Help")) }
                 }
                 DataAttribution()
             }
         }
-        item { OutlinedButton(onClick = { store.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(if (guest) "Leave guest mode" else "Sign out") } }
+        item { OutlinedButton(onClick = { store.signOut() }, modifier = Modifier.fillMaxWidth()) { Text(if (guest) t("Leave guest mode") else t("Sign out")) } }
         if (!guest) item {
             Button(onClick = { confirmDelete = true }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth().testTag("delete-account")) { Text("Delete account") }
+                modifier = Modifier.fillMaxWidth().testTag("delete-account")) { Text(t("Delete account")) }
         }
         error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
     }
-    if (confirmDelete) AlertDialog(onDismissRequest = { if (!deleting) confirmDelete = false }, title = { Text("Delete your account?") }, text = {
+    if (confirmDelete) AlertDialog(onDismissRequest = { if (!deleting) confirmDelete = false }, title = { Text(t("Delete your account?")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("This permanently deletes your profiles, picks, ratings and saved titles on every device. " +
-                "A Google Play subscription isn’t cancelled automatically: cancel it in Google Play → Subscriptions.")
-            OutlinedTextField(deleteText, { deleteText = it }, label = { Text("Type DELETE") }, singleLine = true)
+            Text(t("This permanently deletes your profiles, picks, ratings and saved titles on every device. A Google Play subscription isn’t cancelled automatically: cancel it in Google Play → Subscriptions."))
+            OutlinedTextField(deleteText, { deleteText = it }, label = { Text(t("Type DELETE")) }, singleLine = true)
             if (deleting) CircularProgressIndicator()
         }
     }, confirmButton = {
@@ -114,8 +114,8 @@ fun SettingsScreen(app: AppState, nav: NavHostController) {
                     .onFailure { error = it.message; confirmDelete = false }
                 deleting = false
             }
-        }) { Text("Delete") }
-    }, dismissButton = { TextButton(onClick = { confirmDelete = false }, enabled = !deleting) { Text("Cancel") } })
+        }) { Text(t("Delete")) }
+    }, dismissButton = { TextButton(onClick = { confirmDelete = false }, enabled = !deleting) { Text(t("Cancel")) } })
 }
 
 @Composable
@@ -136,30 +136,30 @@ fun PremiumScreen(app: AppState) {
     LaunchedEffect(Unit) { billing.loadProducts() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Next Movie Premium", style = MaterialTheme.typography.headlineMedium)
-            Text("Every filter (runtime, rating, language, actor), Family Swipe, streaming alerts, more profiles and saved categories. No ads.",
+            Text(t("Next Movie Premium"), style = MaterialTheme.typography.headlineMedium)
+            Text(t("Every filter (runtime, rating, language, actor), Family Swipe, streaming alerts, more profiles and saved categories. No ads."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
         }
-        if (store.isPremium) item { Text("✓ Premium is active on this account (website, iPhone and Android).", color = Purple) }
+        if (store.isPremium) item { Text(t("✓ Premium is active on this account (website, iPhone and Android)."), color = Purple) }
         Plan.entries.forEach { plan ->
             item {
                 Button(onClick = { billing.buy(activity, plan) }, enabled = !billing.working && !store.isPremium && billing.products.containsKey(plan),
                     modifier = Modifier.fillMaxWidth().height(56.dp).testTag("plan-${plan.productId}")) {
-                    Text(billing.price(plan)?.let { "${plan.name.lowercase().replaceFirstChar(Char::uppercase)} · $it" } ?: plan.fallbackLabel)
+                    Text(billing.price(plan)?.let { t(plan.name.lowercase().replaceFirstChar(Char::uppercase)) + " · " + it } ?: t(plan.fallbackLabel))
                 }
             }
         }
         item {
-            OutlinedButton(onClick = { scope.launch { billing.restore() } }, enabled = !billing.working, modifier = Modifier.fillMaxWidth()) { Text("Restore purchases") }
+            OutlinedButton(onClick = { scope.launch { billing.restore() } }, enabled = !billing.working, modifier = Modifier.fillMaxWidth()) { Text(t("Restore purchases")) }
         }
         if (billing.working) item { CircularProgressIndicator() }
         billing.message?.let { item { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
         item {
-            Text("Subscriptions renew automatically until cancelled in Google Play → Payments & subscriptions. Lifetime is a one-time purchase.",
+            Text(t("Subscriptions renew automatically until cancelled in Google Play → Payments & subscriptions. Lifetime is a one-time purchase."),
                 fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row {
-                TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/terms") }) { Text("Terms") }
-                TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/privacy") }) { Text("Privacy") }
+                TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/terms") }) { Text(t("Terms")) }
+                TextButton(onClick = { openInApp(activity, "https://www.nextmovie.app/privacy") }) { Text(t("Privacy")) }
             }
         }
     }

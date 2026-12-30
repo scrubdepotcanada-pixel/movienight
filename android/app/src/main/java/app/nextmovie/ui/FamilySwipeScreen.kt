@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,16 +49,16 @@ fun FamilySwipeScreen(app: AppState) {
     val voters = store.members.filter { it.id in chosen }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Family Swipe", style = MaterialTheme.typography.headlineMedium)
+        Text(t("Family Swipe"), style = MaterialTheme.typography.headlineMedium)
         val r = round
         when {
             matches != null -> {
-                Text(if (matches!!.isEmpty()) "No perfect match this round. Try another!" else "Everyone said yes to:", style = MaterialTheme.typography.titleMedium)
+                Text(if (matches!!.isEmpty()) t("No perfect match this round. Try another!") else t("Everyone said yes to:"), style = MaterialTheme.typography.titleMedium)
                 matches!!.forEach { Text("🎉 $it", fontSize = 18.sp) }
-                Button(onClick = { round = null; matches = null; voter = 0; index = 0 }) { Text("New round") }
+                Button(onClick = { round = null; matches = null; voter = 0; index = 0 }) { Text(t("New round")) }
             }
             r == null -> {
-                Text("Who's voting?", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(t("Who's voting?"), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 store.members.forEach { m ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = m.id in chosen, onCheckedChange = { if (it) chosen.add(m.id) else chosen.remove(m.id) })
@@ -67,7 +68,7 @@ fun FamilySwipeScreen(app: AppState) {
                 Button(enabled = chosen.size >= 2 && !busy, onClick = {
                     busy = true
                     scope.launch { runCatching { store.call { it.startRound(chosen.toList()) } }.onSuccess { round = it }.onFailure { error = it.message }; busy = false }
-                }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text("Start round") }
+                }, modifier = Modifier.fillMaxWidth().height(48.dp)) { Text(t("Start round")) }
             }
             else -> {
                 val member = voters.getOrNull(voter)
@@ -87,8 +88,8 @@ fun FamilySwipeScreen(app: AppState) {
                             scope.launch { runCatching { store.call { it.vote(r.sessionId, member.id, movie.id, yes) } } }
                             if (index + 1 < r.candidates.size) index++ else { index = 0; voter++ }
                         }
-                        OutlinedButton(onClick = { vote(false) }, modifier = Modifier.weight(1f).height(56.dp)) { Text("👎 No") }
-                        Button(onClick = { vote(true) }, modifier = Modifier.weight(1f).height(56.dp)) { Text("👍 Yes") }
+                        OutlinedButton(onClick = { vote(false) }, modifier = Modifier.weight(1f).height(56.dp)) { Text(t("👎 No")) }
+                        Button(onClick = { vote(true) }, modifier = Modifier.weight(1f).height(56.dp)) { Text(t("👍 Yes")) }
                     }
                 }
             }

@@ -10,6 +10,7 @@
 		3385C4D1837DBE5E799F746F /* ResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8953D7DE64CD7298BEF992A9 /* ResultsView.swift */; };
 		36BB5C586D0A3F7DA5150D7E /* PosterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E64AA43BE85F116F35F58E19 /* PosterView.swift */; };
 		3ADEAEC3F4A1496BDB897CCB /* NextMovieApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E50B560C8B619CEF163FC62D /* NextMovieApp.swift */; };
+		40244B4A1431EAA9F85E6004 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0FB756D405DB8A339A681693 /* InfoPlist.xcstrings */; };
 		4E21B928A7F0941B7B2AE58A /* PickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B69521C0700879FC5A7EBEB3 /* PickerView.swift */; };
 		554A44D0D0B8E4D3034CBDB3 /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D2F1A817161F4D08945FC00 /* SignInView.swift */; };
 		559BA6F7650A7A0F88579EC6 /* DiscoverHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6265D1086F2F30F0D81143E /* DiscoverHomeView.swift */; };
@@ -49,6 +50,7 @@
 
 /* Begin PBXFileReference section */
 		07A6BD51BE00644453F1DC39 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
+		0FB756D405DB8A339A681693 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		1ADDECAACFC94AEAB953F52F /* CategoryLimitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryLimitSheet.swift; sourceTree = "<group>"; };
 		22088150E29149A140B4D5C6 /* NextMovieCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NextMovieCore; path = NextMovieCore; sourceTree = SOURCE_ROOT; };
 		231D8B3D31B3A2B9818704D4 /* NextMovieUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NextMovieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -179,6 +181,7 @@
 			children = (
 				3534F6A62DBC81ADA47EE0C3 /* Assets.xcassets */,
 				F69365B6100A6CBD8EE2EC51 /* Info.plist */,
+				0FB756D405DB8A339A681693 /* InfoPlist.xcstrings */,
 				6D6F0C974CC1CEBD1157FB39 /* Localizable.xcstrings */,
 				52FD262C65B85A014D75151C /* NextMovie.entitlements */,
 				75BD10490CCE61AACB618E32 /* PrivacyInfo.xcprivacy */,
@@ -302,6 +305,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7AEA63A330C119363E58FD70 /* Assets.xcassets in Resources */,
+				40244B4A1431EAA9F85E6004 /* InfoPlist.xcstrings in Resources */,
 				EA616FDB45F9D930D16882A0 /* Localizable.xcstrings in Resources */,
 				EFF72E8E538ADFC9EF13C291 /* PrivacyInfo.xcprivacy in Resources */,
 			);

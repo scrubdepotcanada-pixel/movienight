@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
@@ -71,7 +72,7 @@ fun AppRoot(store: SessionStore, billing: Billing) {
             TABS.forEach { tab ->
                 val selected = entry?.destination?.route?.startsWith(tab.route) == true
                 NavigationBarItem(selected = selected, onClick = { nav.goTab(tab.route) }, icon = { Icon(tab.icon, null) },
-                    label = { Text(tab.label) }, modifier = Modifier.testTag("tab-${tab.route}"))
+                    label = { Text(t(tab.label)) }, modifier = Modifier.testTag("tab-${tab.route}"))
             }
         }
     }) { padding ->

@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,11 +65,11 @@ fun openInApp(context: Context, url: String) {
 fun DataAttribution(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Column(modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("TMDB", color = Color(0xFF01B4E4), fontSize = 16.sp, style = MaterialTheme.typography.titleMedium)
-        Text("This product uses the TMDB API but is not endorsed or certified by TMDB.", fontSize = 11.sp, textAlign = TextAlign.Center,
+        Text(t("TMDB"), color = Color(0xFF01B4E4), fontSize = 16.sp, style = MaterialTheme.typography.titleMedium)
+        Text(t("This product uses the TMDB API but is not endorsed or certified by TMDB."), fontSize = 11.sp, textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row { Text("Streaming availability data provided by JustWatch.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        androidx.compose.material3.TextButton(onClick = { openInApp(context, "https://www.justwatch.com") }) { Text("JustWatch", fontSize = 12.sp) }
+        Row { Text(t("Streaming availability data provided by JustWatch."), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        androidx.compose.material3.TextButton(onClick = { openInApp(context, "https://www.justwatch.com") }) { Text(t("JustWatch"), fontSize = 12.sp) }
     }
 }
 
@@ -76,6 +77,6 @@ fun DataAttribution(modifier: Modifier = Modifier) {
 fun JustWatchCredit() {
     val context = LocalContext.current
     androidx.compose.material3.TextButton(onClick = { openInApp(context, "https://www.justwatch.com") }) {
-        Text("Streaming data: JustWatch", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(t("Streaming data: JustWatch"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

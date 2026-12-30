@@ -30,6 +30,8 @@ class SessionStore(private val context: Context) {
     var requestedTab by mutableStateOf<String?>(null)
 
     val api = Api(context, session, language)
+
+    init { app.nextmovie.i18n.Lang.code = language }
     val signedIn get() = session != null
     val isPremium get() = premium?.isPremium == true
 
@@ -50,6 +52,8 @@ class SessionStore(private val context: Context) {
         language = code?.takeIf { it in CONTENT_LANGUAGES }
         prefs.edit().putString("language", language).apply()
         api.language = language
+        // The screens switch with the content, like the iPhone app's language picker.
+        app.nextmovie.i18n.Lang.code = language
     }
 
     /** Runs an API call; an expired session signs out so the app shows sign-in again. */

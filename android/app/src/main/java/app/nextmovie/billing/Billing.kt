@@ -1,5 +1,6 @@
 package app.nextmovie.billing
 
+import app.nextmovie.i18n.t
 import android.app.Activity
 import android.content.Context
 import androidx.compose.runtime.getValue
@@ -61,7 +62,7 @@ class Billing(context: Context, private val store: SessionStore) {
     }
 
     suspend fun loadProducts() {
-        if (!connect()) { message = "Google Play isn’t available right now."; return }
+        if (!connect()) { message = t("Google Play isn’t available right now."); return }
         val found = mutableMapOf<Plan, ProductDetails>()
         for ((type, plans) in Plan.entries.groupBy { if (it.subscription) BillingClient.ProductType.SUBS else BillingClient.ProductType.INAPP }) {
             val params = QueryProductDetailsParams.newBuilder().setProductList(plans.map {
@@ -71,7 +72,7 @@ class Billing(context: Context, private val store: SessionStore) {
             result.productDetailsList.orEmpty().forEach { details -> Plan.entries.firstOrNull { it.productId == details.productId }?.let { found[it] = details } }
         }
         products = found
-        if (found.isEmpty()) message = "Premium plans aren’t available on Google Play yet."
+        if (found.isEmpty()) message = t("Premium plans aren’t available on Google Play yet.")
     }
 
     fun price(plan: Plan): String? = products[plan]?.let { d ->
@@ -79,8 +80,8 @@ class Billing(context: Context, private val store: SessionStore) {
     }
 
     fun buy(activity: Activity, plan: Plan) {
-        val details = products[plan] ?: run { message = "That plan isn’t available yet."; return }
-        if (store.session?.isGuest != false) { message = "Sign in to buy Premium, so it’s saved to your account."; return }
+        val details = products[plan] ?: run { message = t("That plan isn’t available yet."); return }
+        if (store.session?.isGuest != false) { message = t("Sign in to buy Premium, so it’s saved to your account."); return }
         working = true
         scope.launch {
             val token = runCatching { store.call { it.purchaseToken() } }.getOrElse { working = false; message = it.message; return@launch }
@@ -102,19 +103,19 @@ class Billing(context: Context, private val store: SessionStore) {
             owned += client.queryPurchasesAsync(QueryPurchasesParams.newBuilder().setProductType(type).build()).purchasesList
         }
         deliver(owned)
-        if (showResult) message = if (store.isPremium) "Premium is active." else if (owned.isEmpty()) "No purchases found on this Google account." else message
+        if (showResult) message = if (store.isPremium) t("Premium is active.") else if (owned.isEmpty()) t("No purchases found on this Google account.") else message
     }
 
     private suspend fun deliver(purchases: List<Purchase>) {
         working = true
         for (purchase in purchases) {
             if (purchase.purchaseState != Purchase.PurchaseState.PURCHASED) {
-                if (purchase.purchaseState == Purchase.PurchaseState.PENDING) message = "Purchase pending. Premium starts once Google Play confirms it."
+                if (purchase.purchaseState == Purchase.PurchaseState.PENDING) message = t("Purchase pending. Premium starts once Google Play confirms it.")
                 continue
             }
             for (productId in purchase.products) {
                 runCatching { store.call { it.validatePlayPurchase(productId, purchase.purchaseToken) } }
-                    .onFailure { message = it.message ?: "Couldn’t confirm the purchase. Use Restore purchases." }
+                    .onFailure { message = it.message ?: t("Couldn’t confirm the purchase. Use Restore purchases.") }
             }
             // The server acknowledges after verifying; this is a backstop so Google never refunds a delivered purchase.
             if (!purchase.isAcknowledged && store.call { it.premium() }.isPremium) {
@@ -129,8 +130,8 @@ class Billing(context: Context, private val store: SessionStore) {
         working = false
         message = when (result.responseCode) {
             BillingClient.BillingResponseCode.USER_CANCELED -> null
-            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> { scope.launch { restore() }; "You already own this. Restoring…" }
-            else -> "Google Play couldn’t complete the purchase (${result.debugMessage.ifBlank { result.responseCode.toString() }})."
+            BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> { scope.launch { restore() }; t("You already own this. Restoring…") }
+            else -> t("Google Play couldn’t complete the purchase (%1\$s).", result.debugMessage.ifBlank { result.responseCode.toString() })
         }
     }
 }

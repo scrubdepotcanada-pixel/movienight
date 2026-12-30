@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,11 +67,11 @@ fun SearchScreen(app: AppState, nav: NavHostController) {
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("Where to watch", style = MaterialTheme.typography.headlineMedium)
-            OutlinedTextField(query, { query = it }, placeholder = { Text("Search movies or shows") }, singleLine = true,
+            Text(t("Where to watch"), style = MaterialTheme.typography.headlineMedium)
+            OutlinedTextField(query, { query = it }, placeholder = { Text(t("Search movies or shows")) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("search-field"))
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                listOf(MediaKind.MOVIE to "Movies", MediaKind.SHOW to "Shows").forEachIndexed { i, (k, l) ->
+                listOf(MediaKind.MOVIE to t("Movies"), MediaKind.SHOW to t("Shows")).forEachIndexed { i, (k, l) ->
                     SegmentedButton(selected = kind == k, onClick = { kind = k }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(l) }
                 }
             }
@@ -107,16 +108,16 @@ fun TitleScreen(app: AppState, nav: NavHostController, id: Int, kind: MediaKind,
                 Poster(d?.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, name, Modifier.width(120.dp))
                 Column(Modifier.weight(1f)) {
                     Text(name, style = MaterialTheme.typography.headlineSmall)
-                    Text(listOfNotNull(d?.releaseDate?.take(4), d?.certification, d?.runtime?.let { "$it min" },
-                        d?.seasons?.let { if (it == 1) "1 season" else "$it seasons" }, d?.voteAverage?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }).joinToString(" · "),
+                    Text(listOfNotNull(d?.releaseDate?.take(4), d?.certification, d?.runtime?.let { t("%1\$s min", it) },
+                        d?.seasons?.let { if (it == 1) t("1 season") else t("%1\$s seasons", it) }, d?.voteAverage?.takeIf { it > 0 }?.let { "★ %.1f".format(it) }).joinToString(" · "),
                         fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     d?.genres?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), fontSize = 13.sp) }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                        OutlinedButton(onClick = { openInApp(context, d?.trailerUrl ?: "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode("$name trailer", "UTF-8")) }) { Text("▶ Trailer") }
+                        OutlinedButton(onClick = { openInApp(context, d?.trailerUrl ?: "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode("$name trailer", "UTF-8")) }) { Text(t("▶ Trailer")) }
                         OutlinedButton(onClick = {
                             val pick = SavedPick(id, name, kind.api); val was = saved; saved = !was
                             scope.launch { runCatching { store.call { if (was) it.removeSaved(pick) else it.save(pick) } }.onFailure { saved = was } }
-                        }) { Text(if (saved) "♥ Saved" else "♡ Save") }
+                        }) { Text(if (saved) "♥ " + t("Saved") else "♡ " + t("Save")) }
                     }
                 }
             }
@@ -126,23 +127,23 @@ fun TitleScreen(app: AppState, nav: NavHostController, id: Int, kind: MediaKind,
             Button(onClick = {
                 store.likeThis = Movie(id = id, title = name, posterPath = d?.posterPath, genreIds = d?.genreIds) to kind
                 store.requestedTab = "pick"
-            }, modifier = Modifier.fillMaxWidth().height(48.dp).testTag("more-like-this")) { Text(if (kind == MediaKind.SHOW) "✨ More shows like this" else "✨ More movies like this") }
+            }, modifier = Modifier.fillMaxWidth().height(48.dp).testTag("more-like-this")) { Text("✨ " + if (kind == MediaKind.SHOW) t("More shows like this") else t("More movies like this")) }
         }
         val p = providers
         when {
             p == null -> item { CircularProgressIndicator() }
             p.flatrate.isNullOrEmpty() && p.rent.isNullOrEmpty() && p.buy.isNullOrEmpty() -> item {
-                Text(upcomingText(d, kind) ?: "Not available to stream, rent or buy in ${store.country} right now.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(upcomingText(d, kind) ?: t("Not available to stream, rent or buy in %1\$s right now.", store.country), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             else -> {
-                listOf("Stream · included with a subscription" to p.flatrate, "Rent" to p.rent, "Buy" to p.buy).forEach { (label, list) ->
+                listOf(t("Stream · included with a subscription") to p.flatrate, t("Rent") to p.rent, t("Buy") to p.buy).forEach { (label, list) ->
                     if (!list.isNullOrEmpty()) item { ProviderGroup(label, list) }
                 }
             }
         }
         item { JustWatchCredit() }
-        d?.director?.let { item { Text((if (kind == MediaKind.SHOW) "Created by " else "Directed by ") + it, style = MaterialTheme.typography.titleSmall) } }
-        d?.cast?.takeIf { it.isNotEmpty() }?.let { cast -> item { Text("Cast: " + cast.joinToString(", ") { it.name }, fontSize = 13.sp) } }
+        d?.director?.let { item { Text(if (kind == MediaKind.SHOW) t("Created by %1\$s", it) else t("Directed by %1\$s", it), style = MaterialTheme.typography.titleSmall) } }
+        d?.cast?.takeIf { it.isNotEmpty() }?.let { cast -> item { Text(t("Cast: %1\$s", cast.joinToString(", ") { it.name }), fontSize = 13.sp) } }
     }
 }
 
@@ -151,10 +152,11 @@ private fun upcomingText(d: TitleDetails?, kind: MediaKind): String? {
     val today = LocalDate.now().toString()
     val next = d.nextAirDate ?: d.releaseDate ?: return null
     val network = d.networks?.take(2)?.joinToString(", ")
-    if (next >= today) return "📅 Coming soon · " + if (kind == MediaKind.MOVIE) "In theaters $next" else "Premieres $next" + (network?.let { " on $it" } ?: "")
+    if (next >= today) return "📅 " + t("Coming soon") + " · " + if (kind == MediaKind.MOVIE) t("In theaters %1\$s", next)
+        else network?.let { t("Premieres %1\$s on %2\$s", next, it) } ?: t("Premieres %1\$s", next)
     val released = d.releaseDate ?: return null
     return if (runCatching { LocalDate.parse(released).plusDays(30) >= LocalDate.now() }.getOrDefault(false))
-        "✨ Just released $released${network?.let { " on $it" } ?: ""}. Where to watch isn’t listed yet. Check back soon." else null
+        "✨ " + (network?.let { t("Premiered %1\$s on %2\$s", released, it) } ?: t("Released %1\$s", released)) + ". " + t("Where to watch isn’t listed yet. Check back soon.") else null
 }
 
 @Composable

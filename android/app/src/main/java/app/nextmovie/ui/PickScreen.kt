@@ -1,5 +1,6 @@
 package app.nextmovie.ui
 
+import app.nextmovie.i18n.t
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,7 +84,7 @@ fun PickScreen(app: AppState, nav: NavHostController) {
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Who's watching?", style = MaterialTheme.typography.headlineMedium) }
+        item { Text(t("Who's watching?"), style = MaterialTheme.typography.headlineMedium) }
         like?.let { (movie, _) ->
             item {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Purple.copy(alpha = 0.18f)).padding(12.dp),
@@ -91,23 +92,23 @@ fun PickScreen(app: AppState, nav: NavHostController) {
                     Poster(movie.posterUrl(185), movie.displayTitle, Modifier.size(46.dp, 69.dp))
                     Column(Modifier.weight(1f)) {
                         Text("More like ${movie.displayTitle}", style = MaterialTheme.typography.titleMedium)
-                        Text("Tap who's watching to pick 2 more with it.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(t("Tap who's watching to pick 2 more with it."), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    TextButton(onClick = { store.likeThis = null }) { Text("Cancel") }
+                    TextButton(onClick = { store.likeThis = null }) { Text(t("Cancel")) }
                 }
             }
         }
-        if (store.members.isNotEmpty()) item { ProfileRow(Member.wholeFamily(store.members), "Whole Family") { nav.navigate("picker/0") } }
+        if (store.members.isNotEmpty()) item { ProfileRow(Member.wholeFamily(store.members), t("Whole Family")) { nav.navigate("picker/0") } }
         items(store.members, key = { it.id }) { member -> ProfileRow(member, member.name) { nav.navigate("picker/${member.id}") } }
         item {
             OutlinedButton(onClick = {
                 val limit = store.premium?.memberLimit
-                if (limit != null && store.members.size >= limit) error = "Free accounts can have $limit profiles. Premium adds more." else adding = true
+                if (limit != null && store.members.size >= limit) error = t("Free accounts can have %1\$s profiles. Premium adds more.", limit) else adding = true
             }, modifier = Modifier.fillMaxWidth().height(48.dp).testTag("create-profile")) { Text(if (store.members.isEmpty()) "Create a profile" else "Add a profile") }
         }
         if (store.members.size >= 2) item {
             Button(onClick = { if (store.isPremium) nav.navigate("swipe") else nav.navigate("premium") }, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text(if (store.isPremium) "👆  Family Swipe" else "👆  Family Swipe · Premium")
+                Text(if (store.isPremium) "👆  " + t("Family Swipe") else "👆  " + t("Family Swipe") + " · Premium")
             }
         }
         error?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
@@ -126,7 +127,7 @@ private fun ProfileRow(member: Member, name: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Card).clickable(onClick = onClick).padding(14.dp).testTag("profile-$name"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(member.avatar ?: "🙂", fontSize = 32.sp)
-        Column { Text(name, style = MaterialTheme.typography.titleMedium); Text(ratingLabel(member.effectiveMaxRating), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column { Text(name, style = MaterialTheme.typography.titleMedium); Text(t(ratingLabel(member.effectiveMaxRating)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -138,21 +139,21 @@ private fun NewProfileDialog(onDismiss: () -> Unit, onSave: (NewMember) -> Unit)
     val avatars = listOf("🦊", "🐼", "🦁", "🐸", "🐙", "🦄", "🐯", "🐨")
     var avatar by remember { mutableStateOf(avatars.first()) }
     val effective = rating ?: Member.defaultRating(age.toIntOrNull())
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("New profile") }, text = {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(t("New profile")) }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(name, { name = it.take(30) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.testTag("profile-name"))
-            OutlinedTextField(age, { age = it.filter(Char::isDigit).take(2) }, label = { Text("Age (optional)") }, singleLine = true)
+            OutlinedTextField(name, { name = it.take(30) }, label = { Text(t("Name")) }, singleLine = true, modifier = Modifier.testTag("profile-name"))
+            OutlinedTextField(age, { age = it.filter(Char::isDigit).take(2) }, label = { Text(t("Age (optional)")) }, singleLine = true)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 avatars.forEach { a -> Text(a, fontSize = 28.sp, modifier = Modifier.clip(CircleShape).border(2.dp, if (a == avatar) Purple else Color.Transparent, CircleShape).clickable { avatar = a }.padding(4.dp)) }
             }
-            Text("Highest rating: ${ratingLabel(effective)}", fontSize = 13.sp)
+            Text(t("Highest rating: %1\$s", t(ratingLabel(effective))), fontSize = 13.sp)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("G", "PG", "PG-13", "R", "ALL").forEach { r -> FilterChip(selected = effective == r, onClick = { rating = r }, label = { Text(ratingLabel(r)) }) }
+                listOf("G", "PG", "PG-13", "R", "ALL").forEach { r -> FilterChip(selected = effective == r, onClick = { rating = r }, label = { Text(t(ratingLabel(r))) }) }
             }
         }
     }, confirmButton = {
-        TextButton(onClick = { onSave(NewMember(name.trim(), avatar, age.toIntOrNull(), effective)) }, enabled = name.isNotBlank()) { Text("Save") }
-    }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+        TextButton(onClick = { onSave(NewMember(name.trim(), avatar, age.toIntOrNull(), effective)) }, enabled = name.isNotBlank()) { Text(t("Save")) }
+    }, dismissButton = { TextButton(onClick = onDismiss) { Text(t("Cancel")) } })
 }
 
 /** Pick 3: posters by genre, Movies or Shows, or describe a mood. */
@@ -197,21 +198,21 @@ fun PickerScreen(app: AppState, nav: NavHostController, memberId: Int) {
                         Text("🍿", fontSize = 36.sp)
                         Column {
                             Text("Pick 3 ${if (kind == MediaKind.SHOW) "shows" else "movies"} ${member.name} loves", style = MaterialTheme.typography.titleMedium)
-                            Text("Tap the posters below. We’ll find what to watch next.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(t("Tap the posters below. We’ll find what to watch next."), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     preselected?.let { Text("✨ More like ${it.displayTitle} · already picked. Pick 2 more you love.", color = Purple, fontSize = 13.sp) }
                     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf(MediaKind.MOVIE to "Movies", MediaKind.SHOW to "Shows").forEachIndexed { i, (k, label) ->
+                        listOf(MediaKind.MOVIE to t("Movies"), MediaKind.SHOW to t("Shows")).forEachIndexed { i, (k, label) ->
                             SegmentedButton(selected = kind == k, onClick = { if (kind != k) { kind = k; genre = null; page = 1; selected.clear() } },
                                 shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(label) }
                         }
                     }
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(selected = genre == null, onClick = { genre = null; page = 1 }, label = { Text("All") })
-                        genresFor(kind).forEach { g -> FilterChip(selected = genre?.id == g.id, onClick = { genre = g; page = 1 }, label = { Text(g.name) }) }
+                        FilterChip(selected = genre == null, onClick = { genre = null; page = 1 }, label = { Text(t("All")) })
+                        genresFor(kind).forEach { g -> FilterChip(selected = genre?.id == g.id, onClick = { genre = g; page = 1 }, label = { Text(t(g.name)) }) }
                     }
-                    TextButton(onClick = { mood = "" }) { Text("✨ Describe a mood instead") }
+                    TextButton(onClick = { mood = "" }) { Text(t("✨ Describe a mood instead")) }
                 }
             }
             items(grid, key = { it.id }) { movie ->
@@ -224,21 +225,21 @@ fun PickerScreen(app: AppState, nav: NavHostController, memberId: Int) {
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                    if (loading) CircularProgressIndicator() else OutlinedButton(onClick = { page++ }) { Text("Show more") }
+                    if (loading) CircularProgressIndicator() else OutlinedButton(onClick = { page++ }) { Text(t("Show more")) }
                 }
             }
         }
         Row(Modifier.fillMaxWidth().background(Background).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (selected.size <= 3) "${selected.size} of 3 picks" else "${selected.size} picks", modifier = Modifier.weight(1f))
+            Text(if (selected.size <= 3) t("%1\$s of 3 picks", selected.size) else t("%1\$s picks", selected.size), modifier = Modifier.weight(1f))
             Button(onClick = { start() }, enabled = selected.size >= 3, modifier = Modifier.testTag("find-recommendations")) {
-                Text(if (selected.size >= 3) "Find picks" else "Pick ${3 - selected.size} more")
+                Text(if (selected.size >= 3) t("Find picks") else t("Pick %1\$s more", 3 - selected.size))
             }
         }
     }
     mood?.let { text ->
-        AlertDialog(onDismissRequest = { mood = null }, title = { Text("Describe a mood") }, text = {
-            OutlinedTextField(text, { mood = it.take(200) }, placeholder = { Text("Funny but not dumb, under 2 hours") })
-        }, confirmButton = { TextButton(onClick = { val m = text.trim(); mood = null; if (m.isNotEmpty()) start(m) }, enabled = text.isNotBlank()) { Text("Find picks") } },
-            dismissButton = { TextButton(onClick = { mood = null }) { Text("Cancel") } })
+        AlertDialog(onDismissRequest = { mood = null }, title = { Text(t("Describe a mood")) }, text = {
+            OutlinedTextField(text, { mood = it.take(200) }, placeholder = { Text(t("Funny but not dumb, under 2 hours")) })
+        }, confirmButton = { TextButton(onClick = { val m = text.trim(); mood = null; if (m.isNotEmpty()) start(m) }, enabled = text.isNotBlank()) { Text(t("Find picks")) } },
+            dismissButton = { TextButton(onClick = { mood = null }) { Text(t("Cancel")) } })
     }
 }
