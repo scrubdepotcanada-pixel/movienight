@@ -147,7 +147,7 @@ jobs:
             python3 scripts/tap.py "tab-pick" && sleep 8
             python3 scripts/tap.py "create-profile" && sleep 3
             python3 scripts/tap.py "Name" && adb shell input text "Dana" && sleep 1
-            python3 scripts/tap.py "R · Adults" && python3 scripts/tap.py "Save" && sleep 6
+            python3 scripts/tap.py "Save" && sleep 6
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-4-profiles.png || true
             python3 scripts/tap.py "profile-Dana" && sleep 10
             for i in 0 1 2; do python3 scripts/tap.py "poster-tile" 30 $i; sleep 1; done
