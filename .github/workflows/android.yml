@@ -143,12 +143,27 @@ jobs:
             adb shell monkey -p app.nextmovie -c android.intent.category.LAUNCHER 1; sleep 5
             python3 scripts/tap.py "Start as guest" && sleep 15
             adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-3-home.png || true
-            python3 scripts/tap.py "Pick" && sleep 8
-            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-4-pick.png || true
-            python3 scripts/tap.py "Settings" && sleep 6
-            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-5-settings.png || true
+            # Dana's steps: create a profile, choose 3 movies, Find picks.
+            python3 scripts/tap.py "tab-pick" && sleep 8
+            python3 scripts/tap.py "create-profile" && sleep 3
+            python3 scripts/tap.py "profile-name" && adb shell input text "Dana" && sleep 1
+            python3 scripts/tap.py "R · Adults" && python3 scripts/tap.py "Save" && sleep 6
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-4-profiles.png || true
+            python3 scripts/tap.py "profile-Dana" && sleep 10
+            for i in 0 1 2; do python3 scripts/tap.py "poster-tile" 30 $i; sleep 1; done
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-5-pick-3.png || true
+            python3 scripts/tap.py "find-recommendations" && sleep 6
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-6-early.png || true
+            sleep 30
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-7-results.png || true
+            adb shell input swipe 540 1800 540 600 300; sleep 3
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-8-scrolled.png || true
+            python3 scripts/tap.py "tab-settings" && sleep 6
+            adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png ../release-9-settings.png || true
             adb logcat -d > ../release-logcat.txt
             if grep -q "FATAL EXCEPTION" ../release-logcat.txt; then grep -A40 "FATAL EXCEPTION" ../release-logcat.txt | head -80; exit 1; fi
+            pidof_app=$(adb shell pidof app.nextmovie || true)
+            [[ -n "$pidof_app" ]] || { echo "::error::Next Movie is no longer running"; tail -200 ../release-logcat.txt; exit 1; }
             echo "RELEASE APP: NO CRASH"
       - uses: actions/upload-artifact@v4
         if: always()

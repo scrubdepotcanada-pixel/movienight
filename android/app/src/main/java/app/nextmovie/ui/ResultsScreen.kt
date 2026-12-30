@@ -85,14 +85,14 @@ fun ResultsScreen(app: AppState, nav: NavHostController, memberId: Int) {
             else {
                 val final = store.call { api ->
                     api.recommendations(session.kind, session.favorites, profile, session.genre, session.member.serviceIds, familyCap,
-                        onEarly = { early -> app.results[key] = app.results[key]!!.copy(early = early) })
-                }.movies
+                        onEarly = { early -> app.results[key]?.let { app.results[key] = it.copy(early = early.distinctBy { m -> m.id }) } })
+                }.movies.distinctBy { it.id }
                 val early = app.results[key]?.early.orEmpty()
                 if (early.isEmpty()) final else EarlyPicks.merge(early, final)
             }
-        }.onSuccess { movies -> app.results[key] = app.results[key]!!.copy(movies = movies, early = emptyList(), loading = false) }
-            .onFailure { e -> val early = app.results[key]?.early.orEmpty()
-                app.results[key] = app.results[key]!!.copy(movies = early, early = emptyList(), loading = false, error = if (early.isEmpty()) e.message else null) }
+        }.onSuccess { movies -> app.results[key]?.let { app.results[key] = it.copy(movies = movies.distinctBy { m -> m.id }, early = emptyList(), loading = false) } }
+            .onFailure { e -> app.results[key]?.let { s -> val early = s.early
+                app.results[key] = s.copy(movies = early, early = emptyList(), loading = false, error = if (early.isEmpty()) e.message else null) } }
     }
     LaunchedEffect(Unit) {
         runCatching { store.call { it.savedPicks() }.picks.filter { it.kind == session.kind.api }.forEach { savedIds[it.id] = true } }
@@ -111,7 +111,7 @@ fun ResultsScreen(app: AppState, nav: NavHostController, memberId: Int) {
         .let { list -> if (current.loading || current.movies.isEmpty()) list else {
             val onServices = list.filter { it.streams(current.member.serviceIds) }
             onServices + (list - onServices.toSet())
-        } }
+        } }.distinctBy { it.id }
 
     if (current.loading && current.early.isEmpty()) {
         Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {

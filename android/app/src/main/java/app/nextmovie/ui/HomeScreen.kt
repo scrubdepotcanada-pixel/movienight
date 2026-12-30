@@ -85,7 +85,7 @@ fun HomeScreen(app: AppState, nav: NavHostController) {
                     Text(if (feed.showtimes != false) "Tap Showtimes to see theaters and times near you." else "Here’s what’s playing in theaters now.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                items(listOfNotNull(feed.pick) + feed.trending, key = { it.id }) { title -> TheaterRow(title, feed.showtimes != false, nav) }
+                items((listOfNotNull(feed.pick) + feed.trending).distinctBy { "${it.kind}-${it.id}" }, key = { "${it.kind}-${it.id}" }) { title -> TheaterRow(title, feed.showtimes != false, nav) }
             }
             else -> {
                 feed.pick?.let { pick -> item { Hero(pick, nav) } }

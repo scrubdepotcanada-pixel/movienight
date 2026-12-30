@@ -178,10 +178,10 @@ val STREAMING_SERVICES = listOf(StreamingService(8, "Netflix"), StreamingService
 object EarlyPicks {
     fun merge(early: List<Movie>, final: List<Movie>, seen: Int = 2): List<Movie> {
         val shown = early.map { it.id }.toSet()
-        val newAi = final.filter { it.recommendationSource == "ai" && it.id !in shown }
+        val newAi = final.filter { it.recommendationSource == "ai" && it.id !in shown }.distinctBy { it.id }
         if (newAi.isEmpty()) return early.take(maxOf(final.size, 1))
         val cut = seen.coerceIn(0, early.size)
-        val merged = (listOf(newAi.first()) + early.take(cut) + newAi.drop(1) + early.drop(cut)).toMutableList()
+        val merged = (listOf(newAi.first()) + early.take(cut) + newAi.drop(1) + early.drop(cut)).distinctBy { it.id }.toMutableList()
         val aiIds = newAi.map { it.id }.toSet()
         val target = maxOf(final.size, newAi.size)
         var i = merged.lastIndex

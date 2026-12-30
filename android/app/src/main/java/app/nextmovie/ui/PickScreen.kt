@@ -175,7 +175,7 @@ fun PickerScreen(app: AppState, nav: NavHostController, memberId: Int) {
         loading = true
         runCatching { store.call { it.popularGrid(kind, page, member.effectiveMaxRating, genre?.id) } }.onSuccess { next ->
             if (page == 1) grid.clear()
-            grid.addAll(next.filter { m -> grid.none { it.id == m.id } })
+            grid.addAll(next.distinctBy { it.id }.filter { m -> grid.none { it.id == m.id } })
             preselected?.takeIf { kind == like?.second }?.let { p -> grid.removeAll { it.id == p.id }; grid.add(0, p) }
         }
         loading = false

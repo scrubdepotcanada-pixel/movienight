@@ -138,7 +138,9 @@ async function recommend(req: NextRequest, progress: (stage: RecommendationStage
     if (serviceFilter && !providers.flatrate?.some((provider) => matchesProvider(provider, serviceId))) return null;
     return { ...movie, certification, providers, reason: movie.reason || `Rated ${certification}` };
   }))).filter((movie): movie is RankedMovie => movie !== null);
-  const early = rankMovieRecommendations(quickChecked.filter((m) => fresh(m) && matchesGenre(m)), preferred).slice(0, limit);
+  // A related title can come from more than one pick; send each once (app lists need unique titles).
+  const uniqueQuick = [...new Map(quickChecked.map((m) => [m.id, m])).values()];
+  const early = rankMovieRecommendations(uniqueQuick.filter((m) => fresh(m) && matchesGenre(m)), preferred).slice(0, limit);
   if (early.length >= 6 && !canceled()) partial({ movies: early, region, limit });
 
   const { suggestions, finished: tmdbStarted, modelMovies } = await aiRequest;

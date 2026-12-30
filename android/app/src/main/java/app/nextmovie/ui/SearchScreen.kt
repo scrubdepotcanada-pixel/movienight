@@ -61,7 +61,7 @@ fun SearchScreen(app: AppState, nav: NavHostController) {
         if (query.trim().length < 2) { results = emptyList(); return@LaunchedEffect }
         delay(350)
         busy = true
-        results = runCatching { app.store.call { it.search(query, kind) } }.getOrDefault(emptyList())
+        results = runCatching { app.store.call { it.search(query, kind) } }.getOrDefault(emptyList()).distinctBy { it.id }
         busy = false
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

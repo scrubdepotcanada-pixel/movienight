@@ -50,3 +50,15 @@ class EarlyPicksTest {
         assertTrue(parse<PremiumStatus>("""{"isPremium":true,"memberLimit":5}""").isPremium)
     }
 }
+
+class DuplicateTest {
+    private fun m(id: Int, src: String) = Movie(id = id, title = "$id", recommendationSource = src)
+
+    @Test fun mergeNeverRepeatsATitle() {
+        // The same title recommended for two picks, in both early and final lists.
+        val early = listOf(m(1, "related"), m(2, "related"), m(1, "related"), m(3, "related"))
+        val final = listOf(m(9, "ai"), m(9, "ai"), m(8, "ai"), m(2, "related"))
+        val merged = EarlyPicks.merge(early, final)
+        assertEquals(merged.map { it.id }.distinct(), merged.map { it.id })
+    }
+}

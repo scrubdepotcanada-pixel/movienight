@@ -60,7 +60,7 @@ fun SavedScreen(app: AppState, nav: NavHostController) {
                 } else TextButton(onClick = { nav.navigate("premium") }) { Text("Premium") }
             }
         }
-        val picks = saved?.picks.orEmpty()
+        val picks = saved?.picks.orEmpty().distinctBy { "${it.kind}-${it.id}" }
         if (saved != null && picks.isEmpty()) item { Text("Tap ♡ on any pick to save it here.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(picks, key = { "${it.kind}-${it.id}" }) { pick ->
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Card)
