@@ -64,7 +64,7 @@ android {
             buildConfigField("String", "REWARDED_UNIT", "\"${setting("ADMOB_ANDROID_REWARDED_UNIT") ?: "ca-app-pub-7449494514130870/3362863497"}\"")
             buildConfigField("boolean", "TEST_ADS", "false")
             // Empty until the AdMob banner unit exists: no banner is shown.
-            buildConfigField("String", "BANNER_UNIT", "\"${setting("ADMOB_ANDROID_BANNER_UNIT") ?: ""}\"")
+            buildConfigField("String", "BANNER_UNIT", "\"${setting("ADMOB_ANDROID_BANNER_UNIT") ?: "ca-app-pub-7449494514130870/9656044763"}\"")
             if (setting("ANDROID_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("upload")
             // CI only: sign the release build with the debug key so the emulator can run the shrunk (R8) app.
             else if (setting("NEXTMOVIE_RELEASE_DEBUG_SIGNED") == "true") signingConfig = signingConfigs.getByName("debug")
