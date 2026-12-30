@@ -58,8 +58,9 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Real AdMob app and rewarded unit for Next Movie (Android). Without them, no ad is offered.
-            manifestPlaceholders["admobAppId"] = setting("ADMOB_ANDROID_APP_ID") ?: "ca-app-pub-3940256099942544~3347511713"
-            buildConfigField("String", "REWARDED_UNIT", "\"${setting("ADMOB_ANDROID_REWARDED_UNIT") ?: ""}\"")
+            // Public ids (they ship inside the app). Secrets of the same name override them.
+            manifestPlaceholders["admobAppId"] = setting("ADMOB_ANDROID_APP_ID") ?: "ca-app-pub-7449494514130870~1019771183"
+            buildConfigField("String", "REWARDED_UNIT", "\"${setting("ADMOB_ANDROID_REWARDED_UNIT") ?: "ca-app-pub-7449494514130870/3362863497"}\"")
             buildConfigField("boolean", "TEST_ADS", "false")
             if (setting("ANDROID_KEYSTORE_PATH") != null) signingConfig = signingConfigs.getByName("upload")
         }
