@@ -169,9 +169,12 @@ final class ScreenshotTests: XCTestCase {
             sleep(3)
         }
         let bannerShown = banner.waitForExistence(timeout: 30)
+        // Bring it on screen for the screenshot.
+        for _ in 0..<8 where bannerShown && !banner.isHittable { app.swipeDown(); sleep(1) }
+        sleep(2)
         shot("05b-results-banner")
-        XCTAssertTrue(bannerShown, "Banner: no banner after the 3rd pick for a free adult guest profile")
-        for _ in 0..<6 { app.swipeDown() }
+        XCTAssertTrue(bannerShown, "Banner: no ad delivered after the 3rd pick for a free adult guest profile")
+        for _ in 0..<15 { app.swipeDown() }
         sleep(2)
 
         // Saved picks: heart the top pick, then find it in the Saved tab.

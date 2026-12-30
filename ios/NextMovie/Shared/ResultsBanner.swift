@@ -15,6 +15,7 @@ struct ResultsBanner: View {
     @Environment(SessionStore.self) private var store
     @State private var ready = false
     @State private var failed = false
+    @State private var loaded = false
 
     /// The list row's width (screen minus the list's side insets).
     private var adSize: AdSize { currentOrientationAnchoredAdaptiveBanner(width: UIScreen.main.bounds.width - 40) }
@@ -24,9 +25,10 @@ struct ResultsBanner: View {
         ZStack {
             Color.clear.frame(height: 1)
             if ready, !failed, let unit = BannerAdConfig.unit {
-                BannerRepresentable(unit: unit, size: adSize) { failed = true }
+                BannerRepresentable(unit: unit, size: adSize, onLoad: { loaded = true }) { failed = true }
                     .frame(width: adSize.size.width, height: adSize.size.height)
-                    .accessibilityIdentifier("results-banner")
+                    // Marked only once Google has delivered an ad (checked by the UI test).
+                    .accessibilityIdentifier(loaded ? "results-banner" : "results-banner-loading")
             }
         }
         .frame(maxWidth: .infinity)
@@ -59,9 +61,10 @@ struct ResultsBanner: View {
 private struct BannerRepresentable: UIViewRepresentable {
     let unit: String
     let size: AdSize
+    let onLoad: () -> Void
     let onFail: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(onFail: onFail) }
+    func makeCoordinator() -> Coordinator { Coordinator(onLoad: onLoad, onFail: onFail) }
 
     func makeUIView(context: Context) -> BannerView {
         let view = BannerView(adSize: size)
@@ -75,8 +78,10 @@ private struct BannerRepresentable: UIViewRepresentable {
     func updateUIView(_ view: BannerView, context: Context) {}
 
     final class Coordinator: NSObject, BannerViewDelegate {
+        let onLoad: () -> Void
         let onFail: () -> Void
-        init(onFail: @escaping () -> Void) { self.onFail = onFail }
+        init(onLoad: @escaping () -> Void, onFail: @escaping () -> Void) { self.onLoad = onLoad; self.onFail = onFail }
+        func bannerViewDidReceiveAd(_ bannerView: BannerView) { onLoad() }
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) { onFail() }
     }
 }
