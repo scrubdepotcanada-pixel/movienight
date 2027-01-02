@@ -73,13 +73,34 @@ const movieItem = (m: TmdbMovie, date: string | null, rating: string | null, ser
   id: m.id, kind: "movie", title: m.title, date, poster: m.poster_path ? POSTER + m.poster_path : null, rating, services,
 });
 
-/** Movies released in theaters in this country between two dates, within the rating cap, most popular first. */
+type ReleaseDates = { results?: { iso_3166_1: string; release_dates: { type: number; release_date: string; certification: string }[] }[] };
+
+/** A movie's first theatrical and digital release dates in a country, and its US rating (TMDB). */
+async function releaseFacts(id: number, region: string) {
+  const data = await tmdb<ReleaseDates>(`/movie/${id}/release_dates`);
+  const of = (code: string) => data?.results?.find((r) => r.iso_3166_1 === code)?.release_dates ?? [];
+  const first = (types: number[]) => of(region).filter((d) => types.includes(d.type)).map((d) => d.release_date.slice(0, 10)).sort()[0] ?? null;
+  const us = of("US");
+  const rating = (us.find((d) => d.type === 3 && d.certification) ?? us.find((d) => d.certification))?.certification ?? null;
+  return { theatrical: first([2, 3]), digital: first([4]), rating };
+}
+
+/** Family-safe for movies: a known US rating within the cap; unrated titles only for adult households. */
+const movieAllowed = (rating: string | null, cap: EmailCap) =>
+  rating ? CAP_ORDER.indexOf(rating as EmailCap) >= 0 && CAP_ORDER.indexOf(rating as EmailCap) <= CAP_ORDER.indexOf(cap) : cap === "R";
+
+/**
+ * Movies whose FIRST theatrical release in this country falls between two dates (so re-releases
+ * don't count), within the rating cap, most popular first.
+ */
 async function theatrical(region: string, cap: EmailCap, from: string, to: string, count: number) {
   const data = await tmdb<{ results: TmdbMovie[] }>("/discover/movie", {
-    region, with_release_type: "2|3", "release_date.gte": from, "release_date.lte": to,
-    certification_country: "US", "certification.lte": cap, include_adult: "false", sort_by: "popularity.desc",
+    region, with_release_type: "2|3", "release_date.gte": from, "release_date.lte": to, include_adult: "false", sort_by: "popularity.desc",
   });
-  return (data?.results ?? []).slice(0, count).map((m) => movieItem(m, m.release_date ?? null, null));
+  const checked = await Promise.all((data?.results ?? []).slice(0, 15).map(async (m) => ({ m, facts: await releaseFacts(m.id, region) })));
+  return checked
+    .filter(({ facts }) => facts.theatrical && facts.theatrical >= from && facts.theatrical <= to && movieAllowed(facts.rating, cap))
+    .slice(0, count).map(({ m, facts }) => movieItem(m, facts.theatrical, facts.rating));
 }
 
 const expand = (ids: number[]) => [...new Set(ids.flatMap((id) => ALIASES[id] ?? [id]))];
@@ -102,11 +123,15 @@ async function newOnServices(region: string, cap: EmailCap, services: number[], 
   const common = { watch_region: region, with_watch_providers: providers, with_watch_monetization_types: "flatrate", sort_by: "popularity.desc" };
   const [movies, shows] = await Promise.all([
     tmdb<{ results: TmdbMovie[] }>("/discover/movie", { ...common, region, with_release_type: "4",
-      "release_date.gte": day(edition, -14), "release_date.lte": edition, certification_country: "US", "certification.lte": cap, include_adult: "false" }),
+      "release_date.gte": day(edition, -14), "release_date.lte": edition, include_adult: "false" }),
     tmdb<{ results: TmdbShow[] }>("/discover/tv", { ...common, "first_air_date.gte": day(edition, -14), "first_air_date.lte": edition, include_adult: "false" }),
   ]);
-  const movieItems = await Promise.all((movies?.results ?? []).slice(0, 4).map(async (m) =>
-    movieItem(m, m.release_date ?? null, null, await onServices("movie", m.id, region, services))));
+  // Movies: a digital release in this country in the last 14 days, within the rating cap.
+  const candidates = await Promise.all((movies?.results ?? []).slice(0, 10).map(async (m) => ({ m, facts: await releaseFacts(m.id, region) })));
+  const recent = candidates.filter(({ facts }) => facts.digital && facts.digital >= day(edition, -14) && facts.digital <= edition
+    && movieAllowed(facts.rating, cap)).slice(0, 4);
+  const movieItems = await Promise.all(recent.map(async ({ m, facts }) =>
+    movieItem(m, facts.digital, facts.rating, await onServices("movie", m.id, region, services))));
   const showItems: Item[] = [];
   for (const s of (shows?.results ?? []).slice(0, 8)) {
     if (showItems.length >= 4) break;
@@ -187,5 +212,6 @@ export async function buildWeekly(region: string, cap: EmailCap, services: { id:
 export async function serviceNames(region: string, ids: number[]) {
   const data = await tmdb<{ results: { provider_id: number; provider_name: string }[] }>("/watch/providers/movie", { watch_region: region });
   const names = new Map((data?.results ?? []).map((p) => [p.provider_id, p.provider_name]));
-  return ids.flatMap((id) => (names.get(id) ? [{ id, name: names.get(id)! }] : []));
+  // Prime Video is listed as 9 or 119 depending on the country.
+  return ids.flatMap((id) => { const name = names.get(id) ?? ALIASES[id]?.map((a) => names.get(a)).find(Boolean); return name ? [{ id, name }] : []; });
 }
