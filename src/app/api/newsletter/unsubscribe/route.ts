@@ -13,9 +13,11 @@ function page(content: string) {
     <h1>Next Movie</h1>${content}</body></html>`, { headers });
 }
 
-// A mail scanner opening the link must not change a subscription.
+// One click for people: the page submits itself. Mail scanners that only fetch links (no JavaScript)
+// don't change anything; Gmail and Apple Mail use the List-Unsubscribe-Post header instead.
 export function GET() {
-  return page(`<form method="post"><button style="font:inherit;padding:12px">Unsubscribe from movie picks</button></form>`);
+  return page(`<form id="u" method="post"><p>Unsubscribing…</p><noscript><button style="font:inherit;padding:12px">Unsubscribe from Next Movie emails</button></noscript></form>
+    <script>document.getElementById("u").submit()</script>`);
 }
 
 export async function POST(request: Request) {
@@ -27,6 +29,6 @@ export async function POST(request: Request) {
     args: [token],
   });
   return page(result.rows.length
-    ? "<p>You’re unsubscribed from Next Movie’s movie picks.</p>"
+    ? '<p>You’re unsubscribed from Next Movie emails. <a style="color:#d8b4fe" href="/newsletter">Changed your mind?</a></p>'
     : '<p>This link has expired. <a style="color:#d8b4fe" href="/newsletter">Manage your email preferences</a>.</p>');
 }

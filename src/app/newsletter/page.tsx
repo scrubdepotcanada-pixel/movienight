@@ -6,6 +6,7 @@ import db, { initDB } from "@/lib/db";
 import { getOrCreateFamily, isAdminEmail } from "@/lib/session";
 import { editions, eligibleSubscribers } from "@/lib/newsletter";
 import SiteFooter from "@/components/SiteFooter";
+import { getWatchRegion } from "@/lib/server-watch-region";
 
 export const metadata = { title: "Movie Picks by Email", robots: { index: false } };
 
@@ -16,12 +17,13 @@ async function preference(enabled: boolean) {
   if (!user?.id || !email) throw new Error("Please sign in again.");
   if (enabled) {
     await getOrCreateFamily();
+    const region = await getWatchRegion();
     await db.execute({
-      sql: `INSERT INTO newsletter_subscriptions (email, token) VALUES (?, ?)
+      sql: `INSERT INTO newsletter_subscriptions (email, token, region) VALUES (?, ?, ?)
             ON CONFLICT(email) DO UPDATE SET subscribed_at = CURRENT_TIMESTAMP,
-              unsubscribed_at = NULL, token = excluded.token
+              unsubscribed_at = NULL, token = excluded.token, region = excluded.region
             WHERE newsletter_subscriptions.unsubscribed_at IS NOT NULL`,
-      args: [email, crypto.randomUUID()],
+      args: [email, crypto.randomUUID(), region],
     });
   } else {
     await db.execute({
@@ -69,20 +71,32 @@ export default async function NewsletterPage() {
       args: [email],
     });
     subscribed = result.rows.length > 0;
+    // Keep the weekly email's country current with where the subscriber uses Next Movie.
+    if (subscribed) await db.execute({ sql: "UPDATE newsletter_subscriptions SET region = ? WHERE email = ?", args: [await getWatchRegion(), email] });
   }
   return (
     <div className="min-h-screen bg-gray-950 text-white">
       <main className="mx-auto max-w-2xl px-5 py-12">
         <Link href="/" className="font-bold text-purple-300">Next Movie</Link>
-        <h1 className="mt-8 text-3xl font-bold">Movie picks by email</h1>
-        <p className="my-5 text-gray-300">Get occasional emails from Next Movie with new releases, holiday favorites and ideas for family movie night. Unsubscribe anytime.</p>
+        <h1 className="mt-8 text-3xl font-bold">Weekly movie night email</h1>
+        <p className="mt-5 text-gray-300">Every Friday, for your country and your streaming services:</p>
+        <ul className="my-3 list-disc space-y-1 pl-6 text-gray-300">
+          <li>New in theaters</li>
+          <li>Coming soon to theaters</li>
+          <li>Leaving Netflix, Prime Video and your other services, when leaving dates are known</li>
+          <li>New on your services</li>
+        </ul>
+        <p className="mb-5 text-gray-300">Family-safe: only titles rated for your youngest profile. Set your services on your profiles in the app. Unsubscribe in one click from any email.</p>
         {email ? (
           <form action={preference.bind(null, !subscribed)}>
             <p className="mb-4 break-words">{subscribed ? "Subscribed" : "Email"} · {email}</p>
-            <button className="rounded-xl bg-purple-700 px-5 py-3 font-semibold">{subscribed ? "Unsubscribe" : "Subscribe to movie picks"}</button>
+            <button className="rounded-xl bg-purple-700 px-5 py-3 font-semibold">{subscribed ? "Unsubscribe" : "Get the weekly email"}</button>
           </form>
         ) : user ? <p>Sign in with an account that provides an email address.</p> : (
           <GoogleSignInButton redirectTo="/newsletter" className="rounded-xl bg-purple-700 px-5 py-3 font-semibold">Sign in with Google to manage emails</GoogleSignInButton>
+        )}
+        {isAdminEmail(email) && (
+          <p className="mt-8 text-sm text-gray-400">Admin: <Link className="text-purple-300 underline" href="/api/newsletter/sample?region=CA&cap=PG&services=8,9,337" prefetch={false}>preview a sample weekly email</Link></p>
         )}
         {isAdminEmail(email) && <NewsletterAdmin />}
       </main>

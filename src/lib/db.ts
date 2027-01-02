@@ -298,6 +298,8 @@ async function setUpSchema() {
     "ALTER TABLE swipe_sessions ADD COLUMN member_ids TEXT",
     // 1 = sign-up looked automated (see lib/bot-signups.ts): no alert, not counted, no free trial.
     "ALTER TABLE families ADD COLUMN suspected_bot INTEGER DEFAULT 0",
+    // Streaming country for the weekly email, saved when someone subscribes or opens email settings.
+    "ALTER TABLE newsletter_subscriptions ADD COLUMN region TEXT",
   ];
   for (const sql of migrations) {
     try {
