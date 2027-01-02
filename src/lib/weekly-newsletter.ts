@@ -65,7 +65,7 @@ async function tmdb<T>(path: string, params: Record<string, string | number | un
   return res?.ok ? ((await res.json()) as T) : null;
 }
 
-type TmdbMovie = { id: number; title: string; release_date?: string; poster_path?: string | null };
+type TmdbMovie = { id: number; title: string; release_date?: string; poster_path?: string | null; vote_average?: number; vote_count?: number };
 type TmdbShow = { id: number; name: string; first_air_date?: string; poster_path?: string | null };
 type Providers = { results?: Record<string, { flatrate?: { provider_id: number; provider_name: string }[] }> };
 
@@ -237,13 +237,14 @@ export async function personalPick(region: string, cap: EmailCap, services: numb
   // Candidates suggested by more of their favorites come first, then by popularity order.
   const votes = new Map<number, { m: TmdbMovie; because: string; score: number }>();
   const lists = await Promise.all(resolved.map((s) => tmdb<{ results: TmdbMovie[] }>(`/movie/${s.id}/recommendations`).then((r) => ({ s, r }))));
-  for (const { s, r } of lists) (r?.results ?? []).slice(0, 12).forEach((m, rank) => {
-    if (exclude.has(m.id)) return;
+  for (const { s, r } of lists) (r?.results ?? []).slice(0, 20).forEach((m, rank) => {
+    // Well-liked movies only: 6.5+ from at least 200 TMDB votes.
+    if (exclude.has(m.id) || (m.vote_average ?? 0) < 6.5 || (m.vote_count ?? 0) < 200) return;
     const v = votes.get(m.id) ?? { m, because: s.title, score: 0 };
     v.score += 20 - rank;
     votes.set(m.id, v);
   });
-  const ranked = [...votes.values()].sort((a, b) => b.score - a.score).slice(0, 8);
+  const ranked = [...votes.values()].sort((a, b) => b.score - a.score).slice(0, 10);
   for (const { m, because } of ranked) {
     const [facts, on] = await Promise.all([releaseFacts(m.id, region), onServices("movie", m.id, region, services)]);
     if (!on.length || !movieAllowed(facts.rating, cap)) continue;
