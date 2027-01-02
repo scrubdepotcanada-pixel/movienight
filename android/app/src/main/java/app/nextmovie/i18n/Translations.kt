@@ -211,6 +211,8 @@ internal val FA: Map<String, String> = mapOf(
     "No theaters found within 30 km." to "در ۳۰ کیلومتری سینمایی پیدا نشد.",
     "%1\$s km" to "%1\$s کیلومتر",
     "Directions" to "مسیریابی",
+    "Weekly movie email" to "ایمیل هفتگی فیلم",
+    "Every Friday: your pick of the week, new in theaters, coming soon and new on your services. Family-safe for your profiles. Unsubscribe anytime." to "هر جمعه: پیشنهاد هفته، تازه‌های سینما، به‌زودی و تازه‌های سرویس‌های شما. مناسب پروفایل‌های خانواده. هر وقت خواستید لغو کنید.",
 )
 
 internal val ES: Map<String, String> = mapOf(
@@ -422,6 +424,8 @@ internal val ES: Map<String, String> = mapOf(
     "No theaters found within 30 km." to "No hay cines a menos de 30 km.",
     "%1\$s km" to "%1\$s km",
     "Directions" to "Cómo llegar",
+    "Weekly movie email" to "Correo semanal de películas",
+    "Every Friday: your pick of the week, new in theaters, coming soon and new on your services. Family-safe for your profiles. Unsubscribe anytime." to "Cada viernes: tu película de la semana, estrenos en cines, próximos estrenos y novedades en tus servicios. Apto para los perfiles de tu familia. Cancela cuando quieras.",
 )
 
 internal val FR: Map<String, String> = mapOf(
@@ -633,4 +637,6 @@ internal val FR: Map<String, String> = mapOf(
     "No theaters found within 30 km." to "Aucun cinéma à moins de 30 km.",
     "%1\$s km" to "%1\$s km",
     "Directions" to "Itinéraire",
+    "Weekly movie email" to "E-mail hebdomadaire de films",
+    "Every Friday: your pick of the week, new in theaters, coming soon and new on your services. Family-safe for your profiles. Unsubscribe anytime." to "Chaque vendredi : votre film de la semaine, les nouveautés au cinéma, les prochaines sorties et les nouveautés sur vos services. Adapté aux profils de votre famille. Désabonnement à tout moment.",
 )

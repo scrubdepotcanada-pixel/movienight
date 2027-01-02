@@ -23,6 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +69,22 @@ fun SettingsScreen(app: AppState, nav: NavHostController) {
                 Text(if (store.isPremium) t("Premium is active") + (store.premium?.plan?.let { " · " + t(it) } ?: "") else t("All filters, Family Swipe and streaming alerts. No rewarded ads."),
                     fontSize = 14.sp)
                 Button(onClick = { nav.navigate("premium") }, modifier = Modifier.testTag("open-premium")) { Text(if (store.isPremium) t("Manage") else t("See Premium plans")) }
+            }
+        }
+        if (!guest) item {
+            var weekly by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(Unit) { weekly = runCatching { store.call { it.weeklyEmail() } }.getOrNull()?.takeIf { it.available }?.enabled }
+            weekly?.let { enabled ->
+                Section(t("Weekly movie email")) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(t("Every Friday: your pick of the week, new in theaters, coming soon and new on your services. Family-safe for your profiles. Unsubscribe anytime."),
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                        Switch(checked = enabled, modifier = Modifier.testTag("weekly-email"), onCheckedChange = { value ->
+                            weekly = value
+                            scope.launch { runCatching { store.call { it.setWeeklyEmail(value) } }.onFailure { weekly = !value } }
+                        })
+                    }
+                }
             }
         }
         item {

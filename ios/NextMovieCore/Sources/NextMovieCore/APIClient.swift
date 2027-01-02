@@ -297,6 +297,21 @@ public struct APIClient: Sendable {
         let _: EmptyResponse = try await send("POST", "/api/mobile/purchases", body: Body(signedTransaction: signedTransaction))
     }
 
+    public struct WeeklyEmail: Decodable, Sendable {
+        public let available: Bool
+        public let enabled: Bool
+    }
+
+    /// The weekly movie email (opt-in). `available` is false for guests, who have no email address.
+    public func weeklyEmail() async throws -> WeeklyEmail {
+        try await send("GET", "/api/newsletter/preference")
+    }
+
+    public func setWeeklyEmail(_ enabled: Bool) async throws {
+        struct Body: Encodable { let enabled: Bool }
+        let _: EmptyResponse = try await send("PUT", "/api/newsletter/preference", body: Body(enabled: enabled))
+    }
+
     public func setAlerts(_ enabled: Bool) async throws {
         struct Body: Encodable { let enabled: Bool }
         let _: EmptyResponse = try await send("PUT", "/api/saved-picks/alerts", body: Body(enabled: enabled))

@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import GoogleSignInButton from "@/components/GoogleSignInButton";
 import db, { initDB } from "@/lib/db";
 import { getOrCreateFamily, isAdminEmail } from "@/lib/session";
-import { editions, eligibleSubscribers } from "@/lib/newsletter";
+import { editions, eligibleSubscribers, setWeeklyEmail } from "@/lib/newsletter";
 import SiteFooter from "@/components/SiteFooter";
 import { getWatchRegion } from "@/lib/server-watch-region";
 
@@ -15,22 +15,8 @@ async function preference(enabled: boolean) {
   const user = (await auth())?.user;
   const email = user?.email?.trim().toLowerCase();
   if (!user?.id || !email) throw new Error("Please sign in again.");
-  if (enabled) {
-    await getOrCreateFamily();
-    const region = await getWatchRegion();
-    await db.execute({
-      sql: `INSERT INTO newsletter_subscriptions (email, token, region) VALUES (?, ?, ?)
-            ON CONFLICT(email) DO UPDATE SET subscribed_at = CURRENT_TIMESTAMP,
-              unsubscribed_at = NULL, token = excluded.token, region = excluded.region
-            WHERE newsletter_subscriptions.unsubscribed_at IS NOT NULL`,
-      args: [email, crypto.randomUUID(), region],
-    });
-  } else {
-    await db.execute({
-      sql: "UPDATE newsletter_subscriptions SET unsubscribed_at = CURRENT_TIMESTAMP WHERE email = ? AND unsubscribed_at IS NULL",
-      args: [email],
-    });
-  }
+  await getOrCreateFamily();
+  await setWeeklyEmail(email, enabled, await getWatchRegion());
   revalidatePath("/newsletter");
 }
 

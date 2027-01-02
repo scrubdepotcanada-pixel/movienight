@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var confirmingDelete = false
     @State private var deleting = false
     @State private var deleteError: String?
+    @State private var weeklyEmail: Bool?
 
     var body: some View {
         NavigationStack {
@@ -52,6 +53,20 @@ struct SettingsView: View {
                     if let restoreMessage { Text(restoreMessage) }
                     Button("Manage Apple subscriptions") { subscriptions = true }
                 }
+                if !store.guest, let enabled = weeklyEmail {
+                    Section {
+                        Toggle("Weekly movie email", isOn: Binding(get: { enabled }, set: { value in
+                            weeklyEmail = value
+                            Task {
+                                do { try await store.call { try await $0.setWeeklyEmail(value) } }
+                                catch { weeklyEmail = !value }
+                            }
+                        }))
+                        .accessibilityIdentifier("weekly-email")
+                    } footer: {
+                        Text("Every Friday: your pick of the week, new in theaters, coming soon and new on your services. Family-safe for your profiles. Unsubscribe anytime.")
+                    }
+                }
                 Picker("Streaming country", selection: Binding(get: { store.country }, set: { store.selectRegion($0) })) {
                     if !["US", "CA"].contains(store.country) { Text(store.country).tag(store.country) }
                     Text("United States").tag("US")
@@ -85,6 +100,10 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .task {
+                guard !store.guest else { return }
+                if let value = try? await store.call({ try await $0.weeklyEmail() }), value.available { weeklyEmail = value.enabled }
+            }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismissSettings() } } }
             .manageSubscriptionsSheet(isPresented: $subscriptions)
             .sheet(isPresented: $showPlans) { PremiumPlansView() }

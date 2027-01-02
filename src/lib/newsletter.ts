@@ -43,3 +43,32 @@ export const eligibleSubscribers = `
     SELECT 1 FROM families f WHERE f.google_id IS NOT NULL AND lower(trim(f.email)) = s.email
       AND COALESCE(f.suspected_bot, 0) = 0
   )`;
+
+/**
+ * Turn the weekly email on or off for a signed-in account's email (website and apps share this).
+ * Turning it on (re)sets the streaming country to the one they're using now.
+ */
+export async function setWeeklyEmail(email: string, enabled: boolean, region: string) {
+  const { default: db } = await import("./db");
+  if (enabled) {
+    await db.execute({
+      sql: `INSERT INTO newsletter_subscriptions (email, token, region) VALUES (?, ?, ?)
+            ON CONFLICT(email) DO UPDATE SET region = excluded.region,
+              subscribed_at = CASE WHEN newsletter_subscriptions.unsubscribed_at IS NOT NULL THEN CURRENT_TIMESTAMP ELSE newsletter_subscriptions.subscribed_at END,
+              token = CASE WHEN newsletter_subscriptions.unsubscribed_at IS NOT NULL THEN excluded.token ELSE newsletter_subscriptions.token END,
+              unsubscribed_at = NULL`,
+      args: [email, crypto.randomUUID(), region],
+    });
+  } else {
+    await db.execute({
+      sql: "UPDATE newsletter_subscriptions SET unsubscribed_at = CURRENT_TIMESTAMP WHERE email = ? AND unsubscribed_at IS NULL",
+      args: [email],
+    });
+  }
+}
+
+export async function weeklyEmailEnabled(email: string) {
+  const { default: db } = await import("./db");
+  const result = await db.execute({ sql: "SELECT 1 FROM newsletter_subscriptions WHERE email = ? AND unsubscribed_at IS NULL", args: [email] });
+  return result.rows.length > 0;
+}

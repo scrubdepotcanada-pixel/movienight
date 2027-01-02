@@ -190,6 +190,9 @@ class Api(private val context: Context, var session: SessionToken? = null, var l
         }
         sendIgnoring("DELETE", "/api/saved-picks", buildJsonObject { put("id", pick.id); put("kind", pick.kind) })
     }
+    /** The weekly movie email (opt-in). Not available for guests, who have no email address. */
+    suspend fun weeklyEmail(): WeeklyEmail = get("/api/newsletter/preference")
+    suspend fun setWeeklyEmail(enabled: Boolean) = sendIgnoring("PUT", "/api/newsletter/preference", buildJsonObject { put("enabled", enabled) })
     suspend fun setAlerts(enabled: Boolean) = sendIgnoring("PUT", "/api/saved-picks/alerts", buildJsonObject { put("enabled", enabled) })
 
     // ── Premium and rewards ──

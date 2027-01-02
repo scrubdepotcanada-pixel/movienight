@@ -146,6 +146,7 @@ data class HomeFeed(val tab: String = "", val region: String? = null, val worldw
                     val pick: HomeTitle? = null, val trending: List<HomeTitle> = emptyList())
 
 @Serializable data class Credit(val name: String, val character: String? = null)
+@Serializable data class WeeklyEmail(val available: Boolean = false, val enabled: Boolean = false)
 @Serializable data class Theater(val name: String, val distanceKm: Double, val lat: Double, val lon: Double, val address: String? = null, val website: String? = null)
 @Serializable data class TheatersResponse(val theaters: List<Theater> = emptyList())
 @Serializable

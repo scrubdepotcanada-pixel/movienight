@@ -7646,6 +7646,50 @@
           }
         }
       }
+    },
+    "Weekly movie email": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ایمیل هفتگی فیلم"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Correo semanal de películas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "E-mail hebdomadaire de films"
+          }
+        }
+      }
+    },
+    "Every Friday: your pick of the week, new in theaters, coming soon and new on your services. Family-safe for your profiles. Unsubscribe anytime.": {
+      "localizations": {
+        "fa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هر جمعه: پیشنهاد هفته، تازه‌های سینما، به‌زودی و تازه‌های سرویس‌های شما. مناسب پروفایل‌های خانواده. هر وقت خواستید لغو کنید."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada viernes: tu película de la semana, estrenos en cines, próximos estrenos y novedades en tus servicios. Apto para los perfiles de tu familia. Cancela cuando quieras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque vendredi : votre film de la semaine, les nouveautés au cinéma, les prochaines sorties et les nouveautés sur vos services. Adapté aux profils de votre famille. Désabonnement à tout moment."
+          }
+        }
+      }
     }
   },
   "version": "1.0"
