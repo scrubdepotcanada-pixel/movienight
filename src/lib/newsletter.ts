@@ -41,4 +41,5 @@ export const eligibleSubscribers = `
   SELECT s.email, s.token FROM newsletter_subscriptions s
   WHERE s.unsubscribed_at IS NULL AND EXISTS (
     SELECT 1 FROM families f WHERE f.google_id IS NOT NULL AND lower(trim(f.email)) = s.email
+      AND COALESCE(f.suspected_bot, 0) = 0
   )`;
