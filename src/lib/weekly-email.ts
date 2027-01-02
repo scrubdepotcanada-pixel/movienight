@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { WATCH_REGIONS } from "./watch-region";
-import type { Item, WeeklyContent } from "./weekly-newsletter";
+import type { Item, PersonalPick, WeeklyContent } from "./weekly-newsletter";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = "Next Movie <support@nextmovie.app>";
@@ -25,10 +25,11 @@ function section(title: string, items: Item[], detail: (i: Item) => string) {
   return `<h2 style="margin:28px 0 4px;font-size:18px;color:#c084fc">${esc(title)}</h2><table width="100%" cellpadding="0" cellspacing="0">${rows}</table>`;
 }
 
-export function weeklyContent(c: WeeklyContent, unsubscribe: string) {
+export function weeklyContent(c: WeeklyContent, unsubscribe: string, pick: PersonalPick | null = null) {
   const country = WATCH_REGIONS[c.region] ?? c.region;
   const services = c.services.map((s) => s.name).join(", ") || "Netflix, Prime Video and Disney+";
   const blocks = [
+    pick ? section("Your pick this week", [pick], (i) => `Because you liked ${(i as PersonalPick).because} · on ${i.services.join(", ")}`) : "",
     section(`New in theaters in ${country}`, c.theaters, (i) => `In theaters since ${longDate(i.date)}`),
     section("Coming soon to theaters", c.comingSoon, (i) => `Opens ${longDate(i.date)}`),
     c.leaving?.length ? section("Leaving soon", c.leaving, (i) => `Leaves ${i.services.join(", ")} ${longDate(i.date)}`) : "",
@@ -54,19 +55,20 @@ You get this because you turned on weekly movie emails at nextmovie.app. Update 
   const list = (title: string, items: Item[], detail: (i: Item) => string) =>
     items.length ? `\n${title}\n${items.map((i) => `- ${i.title}: ${detail(i)} ${link(i)}`).join("\n")}\n` : "";
   const text = `Next Movie · This week for ${country}\n` +
+    (pick ? `\nYour pick this week: ${pick.title} (because you liked ${pick.because}) on ${pick.services.join(", ")} ${link(pick)}\n` : "") +
     list(`New in theaters in ${country}`, c.theaters, (i) => `in theaters since ${longDate(i.date)}`) +
     list("Coming soon to theaters", c.comingSoon, (i) => `opens ${longDate(i.date)}`) +
     list("Leaving soon", c.leaving ?? [], (i) => `leaves ${i.services.join(", ")} ${longDate(i.date)}`) +
     list("New on your services", c.newOnServices, (i) => `on ${i.services.join(", ")}`) +
     `\n${sources.join(" ")}\nUnsubscribe: ${unsubscribe}\n`;
   const lead = c.theaters[0]?.title ?? c.newOnServices[0]?.title;
-  const subject = lead ? `This week: ${lead} and more for movie night` : "This week’s movie night guide";
-  return { subject, html, text, empty: !c.theaters.length && !c.comingSoon.length && !c.newOnServices.length && !c.leaving?.length };
+  const subject = pick ? `Your pick this week: ${pick.title}` : lead ? `This week: ${lead} and more for movie night` : "This week’s movie night guide";
+  return { subject, html, text, empty: !pick && !c.theaters.length && !c.comingSoon.length && !c.newOnServices.length && !c.leaving?.length };
 }
 
-export async function sendWeekly(c: WeeklyContent, email: string, token: string, hash: string) {
+export async function sendWeekly(c: WeeklyContent, email: string, token: string, hash: string, pick: PersonalPick | null = null) {
   const unsubscribe = `${SITE}/api/newsletter/unsubscribe?token=${encodeURIComponent(token)}`;
-  const { subject, html, text } = weeklyContent(c, unsubscribe);
+  const { subject, html, text } = weeklyContent(c, unsubscribe, pick);
   const result = await resend.emails.send({
     from: FROM, to: email, subject, html, text,
     // Gmail / Apple Mail one-click unsubscribe (RFC 8058).

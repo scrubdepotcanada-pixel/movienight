@@ -1,6 +1,6 @@
 import db, { initDB } from "@/lib/db";
 import { eligibleSubscribers, recipientHash } from "@/lib/newsletter";
-import { buildWeekly, DEFAULT_SERVICES, editionDate, familyCap, serviceNames, type WeeklyContent } from "@/lib/weekly-newsletter";
+import { buildWeekly, DEFAULT_SERVICES, editionDate, familyCap, personalPick, serviceNames, type WeeklyContent } from "@/lib/weekly-newsletter";
 import { sendWeekly, weeklyContent } from "@/lib/weekly-email";
 import { watchRegion } from "@/lib/watch-region";
 
@@ -48,14 +48,33 @@ export async function GET(request: Request) {
     const cacheKey = `${region}|${cap}|${ids.join(",")}`;
     if (!cache.has(cacheKey)) cache.set(cacheKey, serviceNames(region, ids).then((services) => buildWeekly(region, cap, services, edition)));
     const content = await cache.get(cacheKey)!.catch(() => null);
-    if (!content || weeklyContent(content, "").empty) { skippedEmpty++; continue; }
-    const ok = await sendWeekly(content, email, String(row.token), hash).catch(() => false);
+    const pick = await pickFor(String(row.family_id), hash, region, content?.cap ?? cap, ids).catch(() => null);
+    if (!content || weeklyContent(content, "", pick).empty) { skippedEmpty++; continue; }
+    const ok = await sendWeekly(content, email, String(row.token), hash, pick).catch(() => false);
     if (ok) {
       await db.execute({ sql: "INSERT OR IGNORE INTO newsletter_deliveries (edition, recipient_hash) VALUES (?, ?)", args: [key, hash] });
+      if (pick) await db.execute({ sql: "INSERT OR IGNORE INTO newsletter_picks (recipient_hash, tmdb_id, edition) VALUES (?, ?, ?)", args: [hash, pick.id, key] });
       delivered++;
     } else failed++;
     await new Promise((r) => setTimeout(r, 550)); // Resend's default rate limit
   }
   if (failed) console.error("Weekly newsletter failures", key, failed);
   return Response.json({ edition: key, accepted: delivered, failed, skippedEmpty });
+}
+
+/** The family's taste (recent saves and likes) and everything they've already seen, rated or been sent. */
+async function pickFor(familyId: string, hash: string, region: string, cap: Parameters<typeof personalPick>[1], services: number[]) {
+  const [saved, liked, seen] = await Promise.all([
+    db.execute({ sql: `SELECT p.media_id AS id, p.title FROM saved_picks p JOIN families f ON f.google_id = p.account_id
+                       WHERE f.id = ? AND p.kind = 'movie' ORDER BY p.saved_at DESC LIMIT 3`, args: [familyId] }),
+    db.execute({ sql: `SELECT l.title FROM liked_movies l JOIN members m ON m.id = l.member_id
+                       WHERE m.family_id = ? AND COALESCE(l.content_type, 'movie') = 'movie' ORDER BY l.created_at DESC LIMIT 5`, args: [familyId] }),
+    db.execute({ sql: `SELECT w.tmdb_id AS id FROM watched_movies w JOIN members m ON m.id = w.member_id WHERE m.family_id = ?
+                       UNION SELECT d.tmdb_id FROM disliked_movies d JOIN members m ON m.id = d.member_id WHERE m.family_id = ?
+                       UNION SELECT p.media_id FROM saved_picks p JOIN families f ON f.google_id = p.account_id WHERE f.id = ?
+                       UNION SELECT tmdb_id FROM newsletter_picks WHERE recipient_hash = ?`, args: [familyId, familyId, familyId, hash] }),
+  ]);
+  const seeds = [...saved.rows.map((r) => ({ id: Number(r.id), title: String(r.title) })), ...liked.rows.map((r) => ({ title: String(r.title) }))];
+  if (!seeds.length) return null;
+  return personalPick(region, cap, services, seeds, new Set(seen.rows.map((r) => Number(r.id))));
 }

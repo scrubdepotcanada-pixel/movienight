@@ -300,6 +300,8 @@ async function setUpSchema() {
     "ALTER TABLE families ADD COLUMN suspected_bot INTEGER DEFAULT 0",
     // Streaming country for the weekly email, saved when someone subscribes or opens email settings.
     "ALTER TABLE newsletter_subscriptions ADD COLUMN region TEXT",
+    // "Your pick this week" history, so the same movie is never suggested twice.
+    "CREATE TABLE IF NOT EXISTS newsletter_picks (recipient_hash TEXT NOT NULL, tmdb_id INTEGER NOT NULL, edition TEXT NOT NULL, PRIMARY KEY (recipient_hash, tmdb_id))",
   ];
   for (const sql of migrations) {
     try {

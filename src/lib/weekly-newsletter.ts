@@ -215,3 +215,39 @@ export async function serviceNames(region: string, ids: number[]) {
   // Prime Video is listed as 9 or 119 depending on the country.
   return ids.flatMap((id) => { const name = names.get(id) ?? ALIASES[id]?.map((a) => names.get(a)).find(Boolean); return name ? [{ id, name }] : []; });
 }
+
+export type PersonalPick = Item & { because: string };
+
+/**
+ * "Your pick this week": one movie like the ones the family liked or saved, that they haven't watched,
+ * rated, saved or been sent before, streaming on their services, within their rating cap. Uses TMDB's
+ * recommendations for up to 3 of their most recent favorites. Returns null rather than padding.
+ */
+export async function personalPick(region: string, cap: EmailCap, services: number[],
+  seeds: { id?: number; title: string }[], exclude: Set<number>): Promise<PersonalPick | null> {
+  const resolved: { id: number; title: string }[] = [];
+  for (const seed of seeds) {
+    if (resolved.length >= 3) break;
+    if (seed.id) { resolved.push({ id: seed.id, title: seed.title }); continue; }
+    const found = await tmdb<{ results: TmdbMovie[] }>("/search/movie", { query: seed.title, include_adult: "false" });
+    const hit = found?.results?.[0];
+    if (hit) resolved.push({ id: hit.id, title: hit.title });
+  }
+  for (const s of resolved) exclude.add(s.id);
+  // Candidates suggested by more of their favorites come first, then by popularity order.
+  const votes = new Map<number, { m: TmdbMovie; because: string; score: number }>();
+  const lists = await Promise.all(resolved.map((s) => tmdb<{ results: TmdbMovie[] }>(`/movie/${s.id}/recommendations`).then((r) => ({ s, r }))));
+  for (const { s, r } of lists) (r?.results ?? []).slice(0, 12).forEach((m, rank) => {
+    if (exclude.has(m.id)) return;
+    const v = votes.get(m.id) ?? { m, because: s.title, score: 0 };
+    v.score += 20 - rank;
+    votes.set(m.id, v);
+  });
+  const ranked = [...votes.values()].sort((a, b) => b.score - a.score).slice(0, 8);
+  for (const { m, because } of ranked) {
+    const [facts, on] = await Promise.all([releaseFacts(m.id, region), onServices("movie", m.id, region, services)]);
+    if (!on.length || !movieAllowed(facts.rating, cap)) continue;
+    return { ...movieItem(m, m.release_date ?? null, facts.rating, on), because };
+  }
+  return null;
+}
