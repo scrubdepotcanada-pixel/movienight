@@ -8,7 +8,9 @@ const SITE = "https://www.nextmovie.app";
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const longDate = (d: string | null) => d ? new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "";
-const link = (i: Item) => i.kind === "movie" ? `${SITE}/movies/${i.id}` : `${SITE}/?show=${i.id}`;
+// Movies open their page; shows open Where to watch for that title (the site has no show pages).
+const link = (i: Item) => i.kind === "movie" ? `${SITE}/movies/${i.id}` : `${SITE}/watch?type=show&q=${encodeURIComponent(i.title)}`;
+const withRating = (i: Item, text: string) => (i.rating ? `${i.rating} · ` : "") + text;
 const CAP_TEXT = { G: "G (little kids)", PG: "PG", "PG-13": "PG-13", R: "R" } as const;
 
 function section(title: string, items: Item[], detail: (i: Item) => string) {
@@ -18,7 +20,7 @@ function section(title: string, items: Item[], detail: (i: Item) => string) {
       ${i.poster ? `<a href="${link(i)}"><img src="${esc(i.poster)}" width="56" height="84" alt="" style="border-radius:8px;display:block"></a>` : ""}
     </td><td style="padding:8px 0 8px 12px;vertical-align:top">
       <a href="${link(i)}" style="color:#f3f4f6;font-weight:700;font-size:16px;text-decoration:none">${esc(i.title)}</a>
-      <p style="margin:4px 0 0;color:#9ca3af;font-size:14px">${esc(detail(i))}</p>
+      <p style="margin:4px 0 0;color:#9ca3af;font-size:14px">${esc(withRating(i, detail(i)))}</p>
     </td></tr>`).join("");
   return `<h2 style="margin:28px 0 4px;font-size:18px;color:#c084fc">${esc(title)}</h2><table width="100%" cellpadding="0" cellspacing="0">${rows}</table>`;
 }
@@ -40,7 +42,7 @@ export function weeklyContent(c: WeeklyContent, unsubscribe: string) {
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%">
 <tr><td style="padding-bottom:20px;text-align:center;font-size:22px;font-weight:800;color:#a855f7">🎬 Next Movie · This week</td></tr>
 <tr><td style="background:#111827;border:1px solid #1f2937;border-radius:20px;padding:28px">
-<p style="margin:0;color:#d1d5db;font-size:15px">Your Friday guide for ${esc(country)} and ${esc(services)}. Family-safe: everything is rated ${CAP_TEXT[c.cap]} or lower, based on your youngest profile.</p>
+<p style="margin:0;color:#d1d5db;font-size:15px">Your Friday guide for ${esc(country)} and ${esc(services)}. ${c.cap === "R" ? "Your profiles are all adults, so every rating is included." : `Family-safe: everything is rated ${CAP_TEXT[c.cap]} or lower, based on your youngest profile.`}</p>
 ${blocks}
 <p style="margin:28px 0 0"><a href="${SITE}/" style="background:#7c3aed;color:#fff;padding:12px 18px;border-radius:12px;text-decoration:none;font-weight:700">Find tonight’s movie</a></p>
 </td></tr>
